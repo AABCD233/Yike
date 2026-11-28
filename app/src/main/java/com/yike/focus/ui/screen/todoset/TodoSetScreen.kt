@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.DropdownMenu
@@ -112,8 +113,7 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                     Column {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = { expandedId = if (expandedId == set.id) null else set.id },
-                            showIndication = true,
+                            showIndication = false,
                         ) {
                             Row(
                                 modifier = Modifier
@@ -146,8 +146,19 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                                 androidx.compose.material3.IconButton(onClick = { menuSet = set }, modifier = Modifier.size(36.dp)) {
                                     Icon(Icons.Rounded.MoreVert, contentDescription = "更多操作", tint = colorScheme.onSurfaceVariantSummary)
                                 }
-                                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colorScheme.onSurfaceVariantSummary)
-                                Spacer(Modifier.width(8.dp))
+                                androidx.compose.material3.IconButton(
+                                    onClick = {
+                                        expandedId = if (expandedId == set.id) null else set.id
+                                    },
+                                    modifier = Modifier.size(36.dp),
+                                ) {
+                                    Icon(
+                                        if (expandedId == set.id) Icons.Rounded.ExpandMore else Icons.Rounded.ChevronRight,
+                                        contentDescription = if (expandedId == set.id) "收起" else "展开",
+                                        tint = colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                                Spacer(Modifier.width(4.dp))
                             }
                         }
                         if (expandedId == set.id) {
@@ -264,6 +275,13 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                         TextButton(
                             text = "下移",
                             onClick = { TodoStore.moveTodo(todo, up = false); refresh++ },
+                        )
+                        TextButton(
+                            text = "移出",
+                            onClick = {
+                                TodoStore.assignTodoToSet(todo.id, null)
+                                refresh++
+                            },
                         )
                     }
                 }

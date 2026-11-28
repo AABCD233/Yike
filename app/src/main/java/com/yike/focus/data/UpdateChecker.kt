@@ -79,12 +79,20 @@ object UpdateChecker {
                         dialogState.value = info
                     }
                 } else if (!silent) {
-                    error.value = "已经是最新版本 ${currentVersion()}"
+                    toast("已经是最新版本 ${currentVersion()}")
                 }
             }.onFailure {
-                if (!silent) error.value = "检查失败：${it.message ?: "网络错误"}"
+                if (!silent) toast("检查失败：${it.message ?: "网络错误"}")
             }
             checking.value = false
+        }
+    }
+
+    private fun toast(text: String) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            runCatching {
+                android.widget.Toast.makeText(templateApp, text, android.widget.Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

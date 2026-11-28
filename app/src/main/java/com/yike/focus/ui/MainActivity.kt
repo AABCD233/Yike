@@ -164,13 +164,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
             com.yike.focus.ui.component.UpdateDialog()
-            if (com.yike.focus.data.UpdateChecker.error.value != null) {
-                com.yike.focus.ui.component.miuix.TipDialog(
-                    show = true,
-                    text = com.yike.focus.data.UpdateChecker.error.value ?: "",
-                    onDismiss = { com.yike.focus.data.UpdateChecker.error.value = null },
-                )
-            }
             FocusLeavingReminder()
             DesktopGuard()
             AppForegroundTracker()
