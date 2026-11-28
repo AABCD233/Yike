@@ -8,7 +8,6 @@
   <a href="https://github.com/AABCD233/Yike/releases/latest">
     <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-releases-4D6BFE?style=flat-square" alt="下载">
   </a>
-  <img src="https://img.shields.io/badge/version-1.0.0-black?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="license">
   <img src="https://img.shields.io/badge/Android-12%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="android">
   <a href="https://github.com/deepseek-ai/deepseek-harness">
