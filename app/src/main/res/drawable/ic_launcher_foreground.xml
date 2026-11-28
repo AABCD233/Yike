@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 留缺口的一圈，开口朝上 -->
+    <path
+        android:strokeColor="#2A2A33"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:pathData="M54,28.00 A26,26 0 1,1 31.49,67.00" />
+    <!-- 中心朱砂点 -->
+    <path
+        android:fillColor="#C8432B"
+        android:pathData="M47,54 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z" />
+</vector>
