@@ -111,7 +111,19 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                     container = colorScheme.secondaryContainer,
                     titleColor = colorScheme.onSecondaryContainer,
                     subtitleColor = colorScheme.onSurfaceVariantSummary,
-                    onClick = { pickDuration = true },
+                    onClick = {
+                        if (!LockAccessibility.enabled(context)) {
+                            Toast.makeText(context, "没有无障碍权限，请授予一刻的无障碍权限", Toast.LENGTH_LONG).show()
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        } else {
+                            pickDuration = true
+                        }
+                    },
                 )
             }
             item {

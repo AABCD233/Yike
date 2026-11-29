@@ -295,6 +295,7 @@ fun AddTodoDialog(
                         onCreate(
                             Todo(
                                 id = initial?.id ?: 0L,
+                                setId = initial?.setId,
                                 title = title.trim(),
                                 kind = kind,
                                 timerMode = mode,

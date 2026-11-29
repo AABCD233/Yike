@@ -13,7 +13,14 @@ import kotlin.concurrent.thread
 /** 检查 GitHub Releases 是否有新版本，并支持走加速镜像下载 */
 object UpdateChecker {
 
-    private const val API = "https://api.github.com/repos/AABCD233/Yike/releases/latest"
+    private const val API_PATH = "/repos/AABCD233/Yike/releases/latest"
+
+    /** 依次尝试直连和几个镜像，任何一个成功就停 */
+    private val apiUrls = listOf(
+        "https://api.github.com$API_PATH",
+        "https://gh-proxy.com/https://api.github.com$API_PATH",
+        "https://ghfast.top/https://api.github.com$API_PATH",
+    )
 
     data class Info(
         val version: String,
@@ -60,11 +67,24 @@ object UpdateChecker {
         error.value = null
         thread {
             runCatching {
-                val conn = URL(API).openConnection() as HttpURLConnection
-                conn.setRequestProperty("User-Agent", "Yike")
-                conn.connectTimeout = 12000
-                conn.readTimeout = 12000
-                val text = conn.inputStream.bufferedReader().use { it.readText() }
+                var text: String? = null
+                var lastError: Exception? = null
+                for (u in apiUrls) {
+                    try {
+                        val conn = URL(u).openConnection() as HttpURLConnection
+                        conn.setRequestProperty("User-Agent", "Yike")
+                        conn.setRequestProperty("Accept", "application/vnd.github+json")
+                        conn.connectTimeout = 8000
+                        conn.readTimeout = 8000
+                        if (conn.responseCode in 200..299) {
+                            text = conn.inputStream.bufferedReader().use { it.readText() }
+                            break
+                        }
+                    } catch (e: Exception) {
+                        lastError = e
+                    }
+                }
+                if (text == null) throw lastError ?: IllegalStateException("无法连接 GitHub")
                 val obj = JSONObject(text)
                 val tag = obj.getString("tag_name").removePrefix("v")
                 val body = obj.optString("body", "")
@@ -82,7 +102,10 @@ object UpdateChecker {
                     toast("已经是最新版本 ${currentVersion()}")
                 }
             }.onFailure {
-                if (!silent) toast("检查失败：${it.message ?: "网络错误"}")
+                if (!silent) {
+                    val reason = it.message?.takeIf { m -> m.isNotBlank() } ?: "无法连接 GitHub，请稍后重试"
+                    toast("检查失败：$reason")
+                }
             }
             checking.value = false
         }

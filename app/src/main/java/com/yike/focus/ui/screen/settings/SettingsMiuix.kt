@@ -67,6 +67,8 @@ fun SettingPagerMiuix(
     val loadingDialog = rememberLoadingDialog()
     val showSendLogDialog = rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    var autoCheck by remember { mutableStateOf(com.yike.focus.data.UpdateChecker.autoCheck) }
+    var useAccel by remember { mutableStateOf(com.yike.focus.data.UpdateChecker.useAccel) }
 
     Scaffold(
         topBar = {
@@ -109,8 +111,11 @@ fun SettingPagerMiuix(
                                     tint = colorScheme.onBackground
                                 )
                             },
-                            checked = com.yike.focus.data.UpdateChecker.autoCheck,
-                            onCheckedChange = { on -> com.yike.focus.data.UpdateChecker.autoCheck = on }
+                            checked = autoCheck,
+                            onCheckedChange = { on ->
+                                autoCheck = on
+                                com.yike.focus.data.UpdateChecker.autoCheck = on
+                            }
                         )
                         ArrowPreference(
                             title = "立即检查更新",
@@ -128,8 +133,11 @@ fun SettingPagerMiuix(
                         SwitchPreference(
                             title = "使用 GitHub 加速下载",
                             summary = "下载新版本时走国内镜像",
-                            checked = com.yike.focus.data.UpdateChecker.useAccel,
-                            onCheckedChange = { on -> com.yike.focus.data.UpdateChecker.useAccel = on }
+                            checked = useAccel,
+                            onCheckedChange = { on ->
+                                useAccel = on
+                                com.yike.focus.data.UpdateChecker.useAccel = on
+                            }
                         )
                     }
 

@@ -144,9 +144,10 @@ class FloatingBubbleService : Service() {
 
     private fun timerText(): String {
         val state = FocusTimer.state.value ?: return "一刻"
-        val remaining = FocusTimer.remainingSeconds(state)
-        val m = remaining / 60
-        val s = remaining % 60
+        val seconds = if (state.isCountdown) FocusTimer.remainingSeconds(state)
+        else FocusTimer.elapsedSeconds(state)
+        val m = seconds / 60
+        val s = seconds % 60
         return "%02d:%02d".format(m, s)
     }
 

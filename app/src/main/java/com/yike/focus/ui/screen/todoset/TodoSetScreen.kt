@@ -80,6 +80,9 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
     var editing by remember { mutableStateOf<TodoSet?>(null) }
     var creating by remember { mutableStateOf(false) }
     var addTo by remember { mutableStateOf<TodoSet?>(null) }
+    var cardMenu by remember { mutableStateOf<Todo?>(null) }
+    var editingTodo by remember { mutableStateOf<Todo?>(null) }
+    var deletingTodo by remember { mutableStateOf<Todo?>(null) }
     var newTodoFor by remember { mutableStateOf<TodoSet?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
@@ -180,6 +183,7 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                                             todo = todo,
                                             running = false,
                                             refreshKey = refresh,
+                                            onLongPress = { cardMenu = todo },
                                             onStart = {
                                                 if (FocusTimer.state.value != null) {
                                                     navController.push(Route.Focus)
@@ -340,6 +344,64 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                 }
             }
         }
+    }
+
+    cardMenu?.let { todo ->
+        OverlayDialog(
+            show = true,
+            title = todo.title,
+            summary = "要做什么？",
+            onDismissRequest = { cardMenu = null },
+        ) {
+            Column {
+                listOf(
+                    "编辑" to { editingTodo = todo; cardMenu = null },
+                    "移出待办清单" to {
+                        TodoStore.assignTodoToSet(todo.id, null)
+                        refresh++
+                        cardMenu = null
+                    },
+                    "删除待办" to { deletingTodo = todo; cardMenu = null },
+                ).forEach { (label, action) ->
+                    Text(
+                        label,
+                        fontSize = 14.sp,
+                        color = colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { action() }
+                            .padding(vertical = 12.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    editingTodo?.let { todo ->
+        AddTodoDialog(
+            onDismiss = { editingTodo = null },
+            initial = todo,
+            onCreate = { updated ->
+                TodoStore.updateTodo(updated)
+                refresh++
+                editingTodo = null
+            },
+        )
+    }
+
+    deletingTodo?.let { todo ->
+        ConfirmDialog(
+            show = true,
+            title = "删除待办",
+            summary = "删除「${todo.title}」？已有的专注记录会保留。",
+            confirmText = "删除",
+            onDismiss = { deletingTodo = null },
+            onConfirm = {
+                TodoStore.deleteTodo(todo.id)
+                refresh++
+                deletingTodo = null
+            },
+        )
     }
 
     newTodoFor?.let { set ->

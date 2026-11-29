@@ -8,6 +8,7 @@
   <a href="https://github.com/AABCD233/Yike/releases/latest">
     <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-releases-4D6BFE?style=flat-square" alt="下载">
   </a>
+  <img src="https://img.shields.io/badge/version-1.0.0-black?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="license">
   <img src="https://img.shields.io/badge/Android-12%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="android">
   <a href="https://github.com/deepseek-ai/deepseek-harness">
@@ -15,16 +16,15 @@
   </a>
 </p>
 
-一个番茄类学习app。有待办、专注计时、锁机、统计等功能，不联网也能用。
+一个安静的番茄钟。待办、专注计时、锁机、统计，都在一台手机上，不联网也能用。
 
-> **⚠️ 关于这个项目：由 AI 构建。**
-> 开发初期，功能不完善，可能有bug
+> **⚠️ 关于这个项目：它主要由 AI 写成。**
+> 代码由 AI 生成、由人（我）一句句提需求、测试、改 bug 推进。功能能跑，但结构不一定优雅，边缘情况不一定稳，出问题请别把它当成商业级产品。
+> 数据都存本地，重要记录建议定期用「备份」导出。
 
 ## 截图
 
-<img src="docs/screens/home.webp" width="49%"> 
-
-<img src="docs/screens/focus.webp" width="49%">
+<img src="docs/screens/home.webp" width="49%"> <img src="docs/screens/focus.webp" width="49%">
 
 <img src="docs/screens/lock.webp" width="49%">
 
@@ -35,7 +35,7 @@
 - 三种计时：倒计时、正向计时、不计时（点一下直接打卡）
 - 每条待办单独设时长、休息、轮数、提醒、背景图
 
-### 待办清单
+### 待办集
 - 一组待办放在一起，可以设置整组的休息时长、连续执行
 - 待办可以从别处挑进来，也能在集内排序
 
@@ -79,8 +79,8 @@
 
 ## 已知限制
 
-- 阻止多任务和桌面可能有bug
-- 锁机功能尚不完善
+- 「禁止桌面和多任务」依赖系统对无障碍的支持，部分 ROM 会残留短暂闪动
+- 第三方应用没有系统权限，无法真正屏蔽 Home 手势；我们的做法是用常驻覆盖层盖住，观感上接近锁机
 
 ## 声明与致谢
 

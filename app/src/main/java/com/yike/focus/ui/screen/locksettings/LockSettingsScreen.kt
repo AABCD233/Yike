@@ -55,28 +55,9 @@ fun LockSettingsScreen() {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("锁机时允许打开白名单应用", fontSize = 15.sp, color = colorScheme.onSurface)
-                        Text(
-                            "关掉后锁机页不显示白名单入口，所有应用都会被拉回",
-                            fontSize = 12.sp,
-                            color = colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                    Switch(checked = allowWhite, onCheckedChange = {
-                        allowWhite = it
-                        LockSettings.allowWhitelist = it
-                    })
-                }
-            }
-        }
-
-        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
                         Text("显示「提前结束」按钮", fontSize = 15.sp, color = colorScheme.onSurface)
                         Text(
-                            "开启后锁机页右上方会出现提前结束，每月最多用 3 次；关闭则完全无退路",
+                            "开启后锁机页右上角会出现「提前结束」按钮；关闭则没有任何退出入口",
                             fontSize = 12.sp,
                             color = colorScheme.onSurfaceVariantSummary,
                         )

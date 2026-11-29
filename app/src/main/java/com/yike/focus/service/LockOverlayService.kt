@@ -83,8 +83,11 @@ class LockOverlayService : Service() {
             val st = FocusTimer.state.value
             val expired = st == null || (st.isCountdown && FocusTimer.remainingSeconds(st) <= 0)
             if (expired) {
-                if (st != null) FocusTimer.stop(abandoned = false)
-                stopSelf()
+                if (st != null) {
+                    FocusTimer.stop(abandoned = false)
+                    com.yike.focus.data.SoundFx.done(this)
+                    showFinishDialog()
+                }
                 return
             }
             watchdog.postDelayed(this, 1000)
@@ -145,6 +148,14 @@ class LockOverlayService : Service() {
 
         runCatching {
             wm.addView(view, params)
+            // 把状态栏和导航栏一起藏掉，避免锁机页顶部漏出系统栏
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                view.windowInsetsController?.let { c ->
+                    c.systemBarsBehavior =
+                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    c.hide(android.view.WindowInsets.Type.systemBars())
+                }
+            }
             composeView = view
             owner.onResume()
         }
@@ -161,6 +172,28 @@ class LockOverlayService : Service() {
         owner.onPause()
         owner.onDestroy()
         super.onDestroy()
+    }
+
+    private fun showFinishDialog() {
+        runCatching {
+            val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("锁机结束")
+                .setMessage("时间到了，可以拿起手机了。")
+                .setCancelable(false)
+                .setPositiveButton("好") { d, _ ->
+                    d.dismiss()
+                    stopSelf()
+                    runCatching {
+                        startActivity(
+                            Intent(this, MainActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        )
+                    }
+                }
+                .create()
+            dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+            dialog.show()
+        }
     }
 
     private fun buildNotification(): Notification {

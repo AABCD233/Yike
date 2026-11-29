@@ -104,6 +104,7 @@ fun FocusScreen(navController: Navigator) {
         label = "aodY",
     )
     val activeTodoId = state?.todoId ?: 0L
+    var skipConfirm by remember { mutableStateOf(false) }
     var bgPreset by remember(activeTodoId) { mutableStateOf(FocusLook.presetOf(activeTodoId)) }
     var bgImage by remember(activeTodoId) { mutableStateOf(FocusLook.imageOf(activeTodoId)) }
     val bgBitmap = remember(bgImage) {
@@ -276,9 +277,41 @@ fun FocusScreen(navController: Navigator) {
     // 严格模式：返回手势也不能退出
     BackHandler(enabled = strictMode && FocusTimer.state.value?.mode == com.yike.focus.data.TimerMode.COUNTDOWN) { }
 
+    if (skipConfirm) {
+        com.yike.focus.ui.component.miuix.ConfirmDialog(
+            show = true,
+            title = "跳过这一轮",
+            summary = "这一轮不计入完成，直接进入下一步。",
+            confirmText = "跳过",
+            dismissText = "继续专注",
+            onConfirm = {
+                skipConfirm = false
+                val activeTodo = s.todoId?.let { TodoStore.todo(it) }
+                FocusTimer.stop(abandoned = true)
+                MusicPlayer.stop()
+                MusicPlaylist.release()
+                val set = activeTodo?.setId?.let { id -> TodoStore.todoSets().firstOrNull { it.id == id } }
+                val next = if (set?.autoNext == true) {
+                    TodoStore.todos(set.id).firstOrNull {
+                        it.id != activeTodo?.id && TodoStore.todayCount(it.id) == 0
+                    }
+                } else null
+                if (next != null) {
+                    FocusTimer.start(next)
+                } else if (PomodoroSettings.autoBreak) {
+                    FocusTimer.startRest(activeTodo?.breakMin ?: 5)
+                } else {
+                    navController.pop()
+                }
+            },
+            onDismiss = { skipConfirm = false },
+        )
+    }
+
     LaunchedEffect(s.isCountdown, remaining, s.isPaused) {
         if (s.isCountdown && remaining == 0 && !s.isPaused) {
             val done = FocusTimer.stop(abandoned = false)
+            if (!isRest) com.yike.focus.data.SoundFx.done(context)
             MusicPlayer.stop()
             MusicPlaylist.release()
             if (!isRest) {
@@ -466,6 +499,8 @@ fun FocusScreen(navController: Navigator) {
                     ActionPill(text = "重开", onBackground = onBackground) { FocusTimer.restart() }
                     Spacer(Modifier.size(12.dp))
                 }
+                ActionPill(text = "跳过", onBackground = onBackground) { skipConfirm = true }
+                Spacer(Modifier.size(12.dp))
                 ActionPill(
                     text = if (strictMode && remaining > 0) "严格模式中" else "停止",
                     onBackground = onBackground,
