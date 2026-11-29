@@ -206,7 +206,7 @@ fun FocusScreen(navController: Navigator) {
     }
 
     val s = state
-    val inSet = s.fromSet && activeTodoId != 0L
+    val inSet = s?.fromSet == true && activeTodoId != 0L
 
     if (s == null) {
         if (finishedTitle == null) {
