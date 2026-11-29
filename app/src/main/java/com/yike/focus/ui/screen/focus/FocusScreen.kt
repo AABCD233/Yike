@@ -105,6 +105,9 @@ fun FocusScreen(navController: Navigator) {
     )
     val activeTodoId = state?.todoId ?: 0L
     var skipConfirm by remember { mutableStateOf(false) }
+    val inSet = remember(activeTodoId) {
+        activeTodoId != 0L && TodoStore.todo(activeTodoId)?.setId != null
+    }
     var bgPreset by remember(activeTodoId) { mutableStateOf(FocusLook.presetOf(activeTodoId)) }
     var bgImage by remember(activeTodoId) { mutableStateOf(FocusLook.imageOf(activeTodoId)) }
     val bgBitmap = remember(bgImage) {
@@ -243,7 +246,7 @@ fun FocusScreen(navController: Navigator) {
                     isLongBreak = isLongBreak,
                     onBreak = {
                         finishedTitle = null
-                        FocusTimer.startRest(breakMin, long = isLongBreak)
+                        FocusTimer.startRest(breakMin, long = isLongBreak, todoId = s.todoId, todoTitle = s.title)
                     },
                     onClose = { navController.pop() },
                 )
@@ -328,7 +331,7 @@ fun FocusScreen(navController: Navigator) {
             val long = rounds > 0 && doneToday > 0 && doneToday % rounds == 0
             val minutes = if (long) t?.longBreakMin ?: PomodoroSettings.longBreakMinutes
             else t?.breakMin ?: PomodoroSettings.breakMinutes
-            FocusTimer.startRest(minutes, long = long)
+            FocusTimer.startRest(minutes, long = long, todoId = s.todoId, todoTitle = s.title)
         }
 
         if (isRest) {
@@ -426,7 +429,7 @@ fun FocusScreen(navController: Navigator) {
                         activeTodo?.breakMin ?: PomodoroSettings.breakMinutes
                     }
                     finishedTitle = null
-                    FocusTimer.startRest(breakMin, long = long)
+                    FocusTimer.startRest(breakMin, long = long, todoId = s.todoId, todoTitle = s.title)
                 }
             } else {
                 // 休息结束：开了「自动开始下一个」就直接接着上一个任务
@@ -572,35 +575,51 @@ fun FocusScreen(navController: Navigator) {
             }
             Spacer(Modifier.weight(1f))
 
+            // 主操作：一个大的暂停/继续按钮；次操作放一行文字按钮（Miuix 风格，不照搬别家）
+            if (!strictMode) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.72f)
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(colorScheme.primary)
+                        .clickable { if (s.isPaused) FocusTimer.resume() else FocusTimer.pause() }
+                        .padding(vertical = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (s.isPaused) "继续" else "暂停",
+                        color = colorScheme.onPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!strictMode) {
-                    ActionPill(
-                        text = if (s.isPaused) "继续" else "暂停",
-                        onBackground = onBackground,
-                        onClick = { if (s.isPaused) FocusTimer.resume() else FocusTimer.pause() },
-                    )
-                    Spacer(Modifier.size(12.dp))
-                    ActionPill(text = "重开", onBackground = onBackground) { FocusTimer.restart() }
-                    Spacer(Modifier.size(12.dp))
+                    TextAction("重开", onBackground) { FocusTimer.restart() }
+                    Spacer(Modifier.width(18.dp))
+                    if (inSet) {
+                        TextAction("跳过", onBackground) { skipConfirm = true }
+                        Spacer(Modifier.width(18.dp))
+                    }
                 }
-                ActionPill(text = "跳过", onBackground = onBackground) { skipConfirm = true }
-                Spacer(Modifier.size(12.dp))
-                ActionPill(
-                    text = if (strictMode && remaining > 0) "严格模式中" else "停止",
-                    onBackground = onBackground,
-                    primary = true,
-                    onClick = {
-                        if (strictMode && remaining > 0) return@ActionPill
+                TextAction(
+                    if (strictMode && remaining > 0) "严格模式中" else "停止",
+                    onBackground,
+                ) {
+                    if (!strictMode || remaining <= 0) {
                         MusicPlayer.stop()
-            MusicPlaylist.release()
+                        MusicPlaylist.release()
                         FocusTimer.stop(abandoned = false)
                         navController.pop()
-                    },
-                )
+                    }
+                }
             }
             Spacer(Modifier.height(28.dp))
         }
@@ -720,6 +739,20 @@ fun FocusScreen(navController: Navigator) {
         }
     }
 
+}
+
+@Composable
+private fun TextAction(text: String, onBackground: Color, onClick: () -> Unit) {
+    Text(
+        text,
+        color = onBackground.copy(alpha = 0.85f),
+        fontSize = 14.sp,
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(onBackground.copy(alpha = 0.10f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+    )
 }
 
 @Composable

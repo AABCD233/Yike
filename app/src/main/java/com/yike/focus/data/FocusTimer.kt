@@ -107,10 +107,10 @@ object FocusTimer {
         persist()
     }
 
-    fun startRest(minutes: Int, long: Boolean = false) {
+    fun startRest(minutes: Int, long: Boolean = false, todoId: Long? = null, todoTitle: String = "休息") {
         _state.value = State(
-            todoId = null,
-            title = "休息",
+            todoId = todoId,
+            title = todoTitle,
             mode = TimerMode.COUNTDOWN,
             totalSeconds = minutes * 60,
             startWall = System.currentTimeMillis(),
