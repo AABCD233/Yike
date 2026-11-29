@@ -138,6 +138,20 @@ fun SettingPagerMiuix(
                                 }
                             }
                         )
+                        ArrowPreference(
+                            title = "预览更新弹窗（测试用）",
+                            summary = "不发版也能检查弹窗样式，验证完会删",
+                            onClick = {
+                                com.yike.focus.data.UpdateChecker.latest.value =
+                                    com.yike.focus.data.UpdateChecker.Latest(
+                                        tag = "9.9.9",
+                                        htmlUrl = "",
+                                        apkUrl = "https://github.com/AABCD233/Yike/releases/download/v1.2.6/yike-1.2.6.apk",
+                                        newer = true,
+                                        notes = "这是一个测试用的更新说明。\n\n如果能看到这个弹窗，说明界面显示正常。",
+                                    )
+                            },
+                        )
                         SwitchPreference(
                             title = "使用 GitHub 加速下载",
                             summary = "下载新版本时走国内镜像",
