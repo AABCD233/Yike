@@ -246,7 +246,12 @@ fun FocusScreen(navController: Navigator) {
                     isLongBreak = isLongBreak,
                     onBreak = {
                         finishedTitle = null
-                        FocusTimer.startRest(breakMin, long = isLongBreak, todoId = s.todoId, todoTitle = s.title)
+                        FocusTimer.startRest(
+                            breakMin,
+                            long = isLongBreak,
+                            todoId = PomodoroSettings.lastTodoId.takeIf { it != 0L },
+                            todoTitle = finishedTitle ?: "休息",
+                        )
                     },
                     onClose = { navController.pop() },
                 )
