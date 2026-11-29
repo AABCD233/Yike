@@ -33,10 +33,10 @@ object UpdateChecker {
 
     private const val API_PATH = "/repos/AABCD233/Yike/releases/latest"
 
-    private val mirrors = listOf(
-        "",
-        "https://gh-proxy.com/",
-        "https://ghfast.top/",
+    private val apiBases = listOf(
+        "https://api.github.com",
+        "https://gh-proxy.com/https://api.github.com",
+        "https://ghfast.top/https://api.github.com",
     )
 
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -106,8 +106,8 @@ object UpdateChecker {
           try {
             var lastError: String? = null
             var found: Latest? = null
-            for (prefix in mirrors) {
-                val url = prefix + "api.github.com" + API_PATH
+            for (base in apiBases) {
+                val url = base + API_PATH
                 try {
                     val text = httpGet(url)
                     val o = JSONObject(text)
@@ -121,7 +121,7 @@ object UpdateChecker {
                         }
                     }
                     if (tag.isBlank()) error("没有版本号")
-                    android.util.Log.i("YikeUpdate", "mirror ok prefix='$prefix' tag=$tag")
+                    android.util.Log.i("YikeUpdate", "mirror ok base='$base' tag=$tag")
                     found = Latest(
                         tag = tag,
                         htmlUrl = html,
@@ -132,7 +132,7 @@ object UpdateChecker {
                     break
                 } catch (e: Exception) {
                     lastError = e.message ?: "网络错误"
-                    android.util.Log.w("YikeUpdate", "mirror fail prefix='$prefix': ${e.message}")
+                    android.util.Log.w("YikeUpdate", "mirror fail base='$base': ${e.message}")
                 }
             }
             val result = found
@@ -145,7 +145,9 @@ object UpdateChecker {
             }
             if (result.newer && result.apkUrl != null) {
                 lastResult.value = "发现新版本 ${result.tag}"
+                android.util.Log.i("YikeUpdate", "show dialog for ${result.tag}")
                 latest.value = result
+                if (!silent) postToast(toast, "发现新版本 ${result.tag}")
             } else {
                 lastResult.value = "已是最新版本（${currentVersion()}）"
                 if (!silent) postToast(toast, "已是最新版本（${currentVersion()}）")
