@@ -312,20 +312,25 @@ fun FocusScreen(navController: Navigator) {
 
         fun nextTodo(t: com.yike.focus.data.Todo?): com.yike.focus.data.Todo? {
             val setId = t?.setId ?: return null
+            val set = TodoStore.todoSets().firstOrNull { it.id == setId } ?: return null
+            if (!set.autoNext) return null
             return TodoStore.todos(setId).firstOrNull { it.id != t.id && !isDone(it) }
         }
 
         fun goNextOrFinish(t: com.yike.focus.data.Todo?, abandonCurrent: Boolean) {
             FocusTimer.stop(abandoned = abandonCurrent)
+            val set = t?.setId?.let { id -> TodoStore.todoSets().firstOrNull { it.id == id } }
             val next = nextTodo(t)
             if (next != null) {
+                PomodoroSettings.resetRunRounds(next.id)
                 FocusTimer.start(next)
             } else {
-                val set = t?.setId?.let { id -> TodoStore.todoSets().firstOrNull { it.id == id } }
-                if (set != null) {
+                // 连续执行没开、或者整个清单都做完了：回清单页
+                val allDone = set != null && TodoStore.todos(set.id).all { isDone(it) }
+                if (allDone && set != null) {
                     com.yike.focus.data.RoundEvent.celebrateTitle = set.name
-                    com.yike.focus.data.RoundEvent.requestPage = 2
                 }
+                if (set != null) com.yike.focus.data.RoundEvent.requestPage = 2
                 navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
             }
         }
