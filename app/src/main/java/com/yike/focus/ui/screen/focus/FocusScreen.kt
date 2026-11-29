@@ -428,10 +428,32 @@ fun FocusScreen(navController: Navigator) {
                 val justFinished = activeTodo != null && activeTodo.totalRounds > 0 &&
                     PomodoroSettings.runRounds(activeTodo.id) >= activeTodo.totalRounds
                 if (justFinished) {
-                    // 轮数完成：回主界面，并在待办页弹完成提示
-                    com.yike.focus.data.RoundEvent.celebrateTitle = activeTodo?.title
-                    com.yike.focus.data.RoundEvent.requestPage = 0
-                    navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
+                    // 这条待办轮数跑满：如果清单开了连续执行，直接接下一个子待办
+                    val set = activeTodo?.setId?.let { id ->
+                        TodoStore.todoSets().firstOrNull { it.id == id }
+                    }
+                    val next = if (set?.autoNext == true) {
+                        TodoStore.todos(set.id).firstOrNull { t ->
+                            t.id != activeTodo?.id && (t.totalRounds <= 0 ||
+                                PomodoroSettings.runRounds(t.id) < t.totalRounds)
+                        }
+                    } else null
+                    if (next != null) {
+                        PomodoroSettings.resetRunRounds(next.id)
+                        FocusTimer.start(next)
+                    } else {
+                        val allDone = set != null && TodoStore.todos(set.id).all { t ->
+                            t.totalRounds > 0 && PomodoroSettings.runRounds(t.id) >= t.totalRounds
+                        }
+                        if (allDone && set != null) {
+                            com.yike.focus.data.RoundEvent.celebrateTitle = set.name
+                            com.yike.focus.data.RoundEvent.requestPage = 2
+                        } else {
+                            com.yike.focus.data.RoundEvent.celebrateTitle = activeTodo?.title
+                            com.yike.focus.data.RoundEvent.requestPage = 2
+                        }
+                        navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
+                    }
                 } else if (PomodoroSettings.autoBreak) {
                     // 开了自动休息：直接进休息倒计时
                     val rounds = activeTodo?.rounds ?: PomodoroSettings.roundsBeforeLong
