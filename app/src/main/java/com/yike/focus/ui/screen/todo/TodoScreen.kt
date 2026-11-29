@@ -468,7 +468,7 @@ internal fun TodoCard(
     val today = java.time.LocalDate.now().toString()
     val count = remember(todo.id, todo.title, today, refreshKey) { TodoStore.todayCount(todo.id) }
     val todaySec = remember(todo.id, todo.title, today, refreshKey) { TodoStore.todaySeconds(todo.id) }
-    val roundsDone = remember(todo.id, refreshKey, today) { PomodoroSettings.runRounds(todo.id) }
+    val roundsDone = remember(todo.id, refreshKey, today) { com.yike.focus.data.PomodoroSettings.runRounds(todo.id) }
     val finished = if (todo.timerMode == TimerMode.NONE) {
         count >= 1
     } else {
