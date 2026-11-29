@@ -3,164 +3,69 @@ package com.yike.focus.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.FileProvider
 import com.yike.focus.templateApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlin.concurrent.thread
 
-/** 检查 GitHub Releases 是否有新版本，并支持走加速镜像下载 */
+/**
+ * 应用内检查更新 / 下载 / 安装。
+ * 走 GitHub Releases API，失败会按顺序换加速镜像重试；
+ * 下载到 cacheDir，带真实进度，装完清理旧包。
+ */
 object UpdateChecker {
+
+    data class Latest(
+        val tag: String,
+        val htmlUrl: String,
+        val apkUrl: String?,
+        val newer: Boolean,
+        val notes: String = "",
+    )
 
     private const val API_PATH = "/repos/AABCD233/Yike/releases/latest"
 
-    /** 依次尝试直连和几个镜像，任何一个成功就停 */
-    private val apiUrls = listOf(
-        "https://api.github.com$API_PATH",
-        "https://gh-proxy.com/https://api.github.com$API_PATH",
-        "https://ghfast.top/https://api.github.com$API_PATH",
+    private val mirrors = listOf(
+        "",
+        "https://gh-proxy.com/",
+        "https://ghfast.top/",
     )
 
-    data class Info(
-        val version: String,
-        val notes: String,
-        val apkUrl: String,
-    )
-
-    val dialogState = mutableStateOf<Info?>(null)
-    val checking = mutableStateOf(false)
-    val error = mutableStateOf<String?>(null)
-
-    /** 下载进度：null 表示没在下载，0..100 为百分比 */
-    val downloadProgress = mutableStateOf<Int?>(null)
-    private var downloadId: Long? = null
-
+    private val scope = CoroutineScope(Dispatchers.IO)
     private fun prefs() = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** 自动检查（打开 App 时） */
+    /** 发现的新版本（有值且 newer 时弹窗） */
+    val latest = mutableStateOf<Latest?>(null)
+    val checking = mutableStateOf(false)
+    val downloading = mutableStateOf(false)
+    /** 0f..1f；null 表示不知道总大小（不确定进度） */
+    val progress = mutableStateOf<Float?>(null)
+    val error = mutableStateOf<String?>(null)
+    val installing = mutableStateOf(false)
+
     var autoCheck: Boolean
         get() = prefs().getBoolean("auto_check_update", true)
         set(value) = prefs().edit().putBoolean("auto_check_update", value).apply()
 
-    /** 下载时使用 GitHub 加速 */
     var useAccel: Boolean
         get() = prefs().getBoolean("update_use_accel", true)
         set(value) = prefs().edit().putBoolean("update_use_accel", value).apply()
-
-    /** 本次运行里点过"稍后"的版本；重启后会重新提示 */
-    var skipped: String? = null
-
-    private val mirrors = listOf(
-        "https://gh-proxy.com/",
-        "https://ghfast.top/",
-        "https://ghproxy.net/",
-    )
-
-    fun accelerate(url: String): String = mirrors.first() + url
-
-    /** 由界面每秒调用：刷新下载进度，完成后拉起安装 */
-    fun refreshDownload(context: Context) {
-        val id = downloadId ?: return
-        val dm = context.getSystemService(android.app.DownloadManager::class.java) ?: return
-        val cursor = dm.query(android.app.DownloadManager.Query().setFilterById(id)) ?: return
-        cursor.use { c ->
-            if (!c.moveToFirst()) return
-            val status = c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS))
-            val total = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-            val done = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-            if (status == android.app.DownloadManager.STATUS_SUCCESSFUL) {
-                downloadProgress.value = null
-                downloadId = null
-                runCatching {
-                    val uri = dm.getUriForDownloadedFile(id) ?: return@runCatching
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, "application/vnd.android.package-archive")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                    )
-                }
-            } else if (status == android.app.DownloadManager.STATUS_FAILED) {
-                downloadProgress.value = null
-                downloadId = null
-                toast("下载失败，可以关掉加速再试")
-            } else {
-                downloadProgress.value = if (total > 0) (done * 100 / total).toInt() else 0
-            }
-        }
-    }
 
     fun currentVersion(): String = runCatching {
         templateApp.packageManager.getPackageInfo(templateApp.packageName, 0).versionName ?: "0"
     }.getOrDefault("0")
 
-    fun checkNow(context: Context, silent: Boolean = false) {
-        if (checking.value) {
-            if (!silent) toast("正在检查更新，请稍候…")
-            return
-        }
-        checking.value = true
-        error.value = null
-        if (!silent) toast("正在检查更新…")
-        thread {
-            runCatching {
-                var text: String? = null
-                var lastError: Exception? = null
-                for (u in apiUrls) {
-                    try {
-                        val conn = URL(u).openConnection() as HttpURLConnection
-                        conn.setRequestProperty("User-Agent", "Yike")
-                        conn.setRequestProperty("Accept", "application/vnd.github+json")
-                        conn.connectTimeout = 5000
-                        conn.readTimeout = 5000
-                        if (conn.responseCode in 200..299) {
-                            text = conn.inputStream.bufferedReader().use { it.readText() }
-                            break
-                        }
-                    } catch (e: Exception) {
-                        lastError = e
-                    }
-                }
-                if (text == null) throw lastError ?: IllegalStateException("无法连接 GitHub")
-                val obj = JSONObject(text)
-                val tag = obj.getString("tag_name").removePrefix("v")
-                val body = obj.optString("body", "")
-                val asset = obj.optJSONArray("assets")?.let { arr ->
-                    (0 until arr.length()).map { arr.getJSONObject(it) }
-                        .firstOrNull { it.getString("name").endsWith(".apk") }
-                }
-                val url = asset?.getString("browser_download_url") ?: ""
-                if (isNewer(tag, currentVersion()) && url.isNotEmpty()) {
-                    val info = Info(tag, body, url)
-                    if (!silent || (skipped != tag && dialogState.value == null)) {
-                        dialogState.value = info
-                    }
-                } else if (!silent) {
-                    toast("已经是最新版本 ${currentVersion()}")
-                }
-            }.onFailure {
-                if (!silent) {
-                    val reason = it.message?.takeIf { m -> m.isNotBlank() } ?: "无法连接 GitHub，请稍后重试"
-                    toast("检查失败：$reason")
-                }
-            }
-            checking.value = false
-        }
-    }
-
-    private fun toast(text: String) {
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
-            runCatching {
-                android.widget.Toast.makeText(templateApp, text, android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
     private fun isNewer(remote: String, local: String): Boolean {
-        fun parts(v: String) = v.split(".", "-", "+").mapNotNull { it.toIntOrNull() }
-        val a = parts(remote)
-        val b = parts(local)
+        val a = remote.split(".", "-", "+").mapNotNull { it.toIntOrNull() }
+        val b = local.split(".", "-", "+").mapNotNull { it.toIntOrNull() }
         for (i in 0 until maxOf(a.size, b.size)) {
             val x = a.getOrElse(i) { 0 }
             val y = b.getOrElse(i) { 0 }
@@ -169,28 +74,149 @@ object UpdateChecker {
         return false
     }
 
-    fun openDownload(context: Context, info: Info) {
-        val url = if (useAccel) accelerate(info.apkUrl) else info.apkUrl
-        runCatching {
-            val dm = context.getSystemService(android.app.DownloadManager::class.java)
-            if (dm != null) {
-                val request = android.app.DownloadManager.Request(Uri.parse(url))
-                    .setTitle("一刻 ${info.version}")
-                    .setDescription("正在下载新版本")
-                    .setNotificationVisibility(
-                        android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+    /** 多架构 Release 下按机型挑包；只有单包时直接用它 */
+    private fun pickApk(urls: List<String>): String? {
+        if (urls.isEmpty()) return null
+        for (abi in Build.SUPPORTED_ABIS.map { it.lowercase() }) {
+            urls.firstOrNull { it.lowercase().contains(abi) }?.let { return it }
+        }
+        return urls.firstOrNull { it.contains("arm64", true) } ?: urls.firstOrNull()
+    }
+
+    fun check(silent: Boolean, toast: (String) -> Unit) {
+        if (checking.value) {
+            if (!silent) toast("正在检查更新，请稍候…")
+            return
+        }
+        checking.value = true
+        error.value = null
+        if (!silent) toast("正在检查更新…")
+        scope.launch {
+            var lastError: String? = null
+            var found: Latest? = null
+            for (prefix in mirrors) {
+                val url = prefix + "api.github.com" + API_PATH
+                try {
+                    val text = httpGet(url)
+                    val o = JSONObject(text)
+                    val tag = o.optString("tag_name").removePrefix("v")
+                    val html = o.optString("html_url")
+                    val assets = o.optJSONArray("assets")
+                    val apks = buildList {
+                        for (i in 0 until (assets?.length() ?: 0)) {
+                            val u = assets!!.getJSONObject(i).optString("browser_download_url")
+                            if (u.endsWith(".apk", true)) add(u)
+                        }
+                    }
+                    if (tag.isBlank()) error("没有版本号")
+                    found = Latest(
+                        tag = tag,
+                        htmlUrl = html,
+                        apkUrl = pickApk(apks),
+                        newer = isNewer(tag, currentVersion()),
+                        notes = o.optString("body", ""),
                     )
-                    .setDestinationInExternalPublicDir(
-                        android.os.Environment.DIRECTORY_DOWNLOADS,
-                        "yike-${info.version}.apk",
-                    )
-                    .setMimeType("application/vnd.android.package-archive")
-                downloadId = dm.enqueue(request)
-                downloadProgress.value = 0
-                toast("已开始下载")
-            } else {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    break
+                } catch (e: Exception) {
+                    lastError = e.message ?: "网络错误"
+                }
             }
+            val result = found
+            checking.value = false
+            if (result == null) {
+                if (!silent) toast("检查更新失败：${lastError ?: "无法连接 GitHub"}")
+                return@launch
+            }
+            if (result.newer && result.apkUrl != null) {
+                latest.value = result
+            } else if (!silent) {
+                toast("已是最新版本（${currentVersion()}）")
+            }
+        }
+    }
+
+    private fun httpGet(url: String): String {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.setRequestProperty("User-Agent", "Yike")
+        conn.setRequestProperty("Accept", "application/vnd.github+json")
+        conn.connectTimeout = 8000
+        conn.readTimeout = 8000
+        if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
+        return conn.inputStream.bufferedReader().use { it.readText() }
+    }
+
+    /** 下载到 cacheDir/update/app.apk，带进度 */
+    fun download(context: Context, toast: (String) -> Unit) {
+        val info = latest.value ?: return
+        val rawUrl = info.apkUrl ?: return
+        if (downloading.value) return
+        downloading.value = true
+        progress.value = 0f
+        error.value = null
+        scope.launch {
+            try {
+                val url = if (useAccel) "https://gh-proxy.com/$rawUrl" else rawUrl
+                val dir = File(context.cacheDir, "update").apply { mkdirs() }
+                val dest = File(dir, "app.apk")
+                if (dest.exists()) dest.delete()
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 20_000
+                    readTimeout = 30_000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "Mozilla/5.0")
+                }
+                if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
+                val total = conn.contentLengthLong.takeIf { it > 0 } ?: 0L
+                var written = 0L
+                conn.inputStream.use { input ->
+                    dest.outputStream().use { out ->
+                        val buf = ByteArray(256 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            out.write(buf, 0, n)
+                            written += n
+                            progress.value = if (total > 0) (written.toFloat() / total) else null
+                        }
+                    }
+                }
+                conn.disconnect()
+                if (written < 1024) error("文件太小，可能不是安装包")
+                withContext(Dispatchers.Main) { install(context, dest) }
+            } catch (e: Exception) {
+                error.value = e.message ?: "下载失败"
+                withContext(Dispatchers.Main) { toast("下载失败：${e.message ?: "网络错误"}") }
+            } finally {
+                downloading.value = false
+            }
+        }
+    }
+
+    private fun install(context: Context, file: File) {
+        installing.value = true
+        runCatching {
+            val uri: Uri = FileProvider.getUriForFile(
+                context, "${context.packageName}.fileprovider", file
+            )
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+            latest.value = null
+            progress.value = null
+        }.onFailure {
+            error.value = "无法调用安装器：${it.message}"
+        }
+        installing.value = false
+    }
+
+    /** 启动时清理上次留下的安装包 */
+    fun cleanup(context: Context) {
+        runCatching {
+            File(context.cacheDir, "update").deleteRecursively()
         }
     }
 }

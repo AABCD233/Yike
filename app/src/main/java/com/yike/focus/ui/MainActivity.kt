@@ -159,8 +159,9 @@ class MainActivity : ComponentActivity() {
             }
             RequestNotificationPermission()
             LaunchedEffect(Unit) {
+                com.yike.focus.data.UpdateChecker.cleanup(appContext)
                 if (com.yike.focus.data.UpdateChecker.autoCheck) {
-                    runCatching { com.yike.focus.data.UpdateChecker.checkNow(appContext, silent = true) }
+                    com.yike.focus.data.UpdateChecker.check(silent = true) { }
                 }
             }
             com.yike.focus.ui.component.UpdateDialog()

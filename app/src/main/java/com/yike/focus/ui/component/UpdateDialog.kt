@@ -1,5 +1,6 @@
 package com.yike.focus.ui.component
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,18 +30,18 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 @Composable
 fun UpdateDialog() {
-    val info = UpdateChecker.dialogState.value ?: return
+    val info = UpdateChecker.latest.value ?: return
     val context = LocalContext.current
+    val downloading = UpdateChecker.downloading.value
+    val progress = UpdateChecker.progress.value
+    val error = UpdateChecker.error.value
     var accel by remember { mutableStateOf(UpdateChecker.useAccel) }
 
     OverlayDialog(
         show = true,
-        title = "发现新版本 ${info.version}",
-        summary = "当前 ${UpdateChecker.currentVersion()}",
-        onDismissRequest = {
-            UpdateChecker.skipped = info.version
-            UpdateChecker.dialogState.value = null
-        },
+        title = "发现新版本 ${info.tag}",
+        summary = "当前版本 ${UpdateChecker.currentVersion()}",
+        onDismissRequest = { if (!downloading) UpdateChecker.latest.value = null },
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (info.notes.isNotBlank()) {
@@ -49,59 +51,68 @@ fun UpdateDialog() {
                     color = colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 220.dp)
+                        .heightIn(max = 180.dp)
                         .verticalScroll(rememberScrollState()),
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("使用 GitHub 加速下载", fontSize = 14.sp, color = colorScheme.onSurface)
-                    Text(
-                        "走国内镜像，下载更稳；失败可以关掉再试",
-                        fontSize = 11.sp,
-                        color = colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-                Switch(checked = accel, onCheckedChange = {
-                    accel = it
-                    UpdateChecker.useAccel = it
-                })
-            }
-            val progress = UpdateChecker.downloadProgress.value
-            androidx.compose.runtime.LaunchedEffect(progress) {
-                if (progress != null) {
-                    while (UpdateChecker.downloadProgress.value != null) {
-                        kotlinx.coroutines.delay(700)
-                        UpdateChecker.refreshDownload(context)
+
+            if (!downloading) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("使用 GitHub 加速下载", fontSize = 14.sp, color = colorScheme.onSurface)
+                        Text(
+                            "走国内镜像，下载更稳；失败可以关掉再试",
+                            fontSize = 11.sp,
+                            color = colorScheme.onSurfaceVariantSummary,
+                        )
                     }
+                    Switch(checked = accel, onCheckedChange = {
+                        accel = it
+                        UpdateChecker.useAccel = it
+                    })
                 }
             }
-            if (progress != null) {
+
+            if (downloading) {
                 Spacer(Modifier.height(12.dp))
-                Text("下载中 $progress%", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
-                Spacer(Modifier.height(6.dp))
-                androidx.compose.material3.LinearProgressIndicator(
-                    progress = { (progress / 100f).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(),
+                Text(
+                    if (progress != null) "下载中 ${(progress * 100).toInt()}%" else "下载中…",
+                    fontSize = 12.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
                 )
+                Spacer(Modifier.height(6.dp))
+                if (progress != null) {
+                    LinearProgressIndicator(
+                        progress = { progress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
             }
+
+            if (error != null && !downloading) {
+                Spacer(Modifier.height(8.dp))
+                Text("下载失败：$error", fontSize = 12.sp, color = colorScheme.error)
+            }
+
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 TextButton(
-                    text = "稍后",
-                    onClick = {
-                        UpdateChecker.skipped = info.version
-                        UpdateChecker.dialogState.value = null
-                    },
+                    text = if (downloading) "下载中" else "取消",
+                    onClick = { if (!downloading) UpdateChecker.latest.value = null },
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.height(8.dp))
                 TextButton(
-                    text = "下载",
+                    text = "下载并安装",
                     onClick = {
-                        UpdateChecker.openDownload(context, info)
-                        UpdateChecker.dialogState.value = null
+                        if (!downloading) {
+                            UpdateChecker.download(context) { msg ->
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.textButtonColorsPrimary(),

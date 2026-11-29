@@ -131,7 +131,11 @@ fun SettingPagerMiuix(
                                     tint = colorScheme.onBackground
                                 )
                             },
-                            onClick = { com.yike.focus.data.UpdateChecker.checkNow(context, silent = false) }
+                            onClick = {
+                                com.yike.focus.data.UpdateChecker.check(silent = false) { msg ->
+                                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         )
                         SwitchPreference(
                             title = "使用 GitHub 加速下载",
