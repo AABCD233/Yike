@@ -291,11 +291,15 @@ class MainActivity : ComponentActivity() {
                     }
 
                     when (uiMode) {
-                        UiMode.Material -> androidx.compose.material3.Scaffold { navDisplay() }
-                        UiMode.Miuix -> Scaffold { navDisplay() }
+                        UiMode.Material -> androidx.compose.material3.Scaffold {
+                            navDisplay()
+                            com.yike.focus.ui.component.UpdateDialog()
+                        }
+                        UiMode.Miuix -> Scaffold {
+                            navDisplay()
+                            com.yike.focus.ui.component.UpdateDialog()
+                        }
                     }
-                    // 更新弹窗必须在 Miuix 主题作用域内，否则不显示
-                    com.yike.focus.ui.component.UpdateDialog()
                 }
             }
         }
