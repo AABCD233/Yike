@@ -85,7 +85,7 @@ class LockOverlayService : Service() {
             if (expired) {
                 if (st != null) {
                     FocusTimer.stop(abandoned = false)
-                    com.yike.focus.data.SoundFx.done(this)
+                    com.yike.focus.data.SoundFx.done(this@LockOverlayService)
                     showFinishDialog()
                 }
                 return
