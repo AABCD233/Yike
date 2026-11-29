@@ -281,26 +281,37 @@ fun FocusScreen(navController: Navigator) {
         com.yike.focus.ui.component.miuix.ConfirmDialog(
             show = true,
             title = "跳过这一轮",
-            summary = if (isRest) "跳过休息，进入下一轮计时" else "跳过这一轮，进入休息",
+            summary = if (isRest) "跳过休息，直接开始下一轮计时" else "这一轮记为完成，然后进入休息",
             confirmText = "跳过",
             dismissText = "继续",
             onConfirm = {
                 skipConfirm = false
+                MusicPlayer.stop()
+                MusicPlaylist.release()
                 val todo = s.todoId?.let { TodoStore.todo(it) }
-                val total = todo?.totalRounds ?: 0
-                val doneRounds = (todo?.let { TodoStore.todayCount(it.id) } ?: 0) +
-                    (todo?.let { PomodoroSettings.skipCount(it.id) } ?: 0)
 
-                fun advanceTodo() {
-                    val set = todo?.setId?.let { id -> TodoStore.todoSets().firstOrNull { it.id == id } }
-                    val next = set?.let { st ->
-                        TodoStore.todos(st.id).firstOrNull { t ->
-                            TodoStore.todayCount(t.id) + PomodoroSettings.skipCount(t.id) == 0
-                        }
-                    }
+                fun roundsOf(t: com.yike.focus.data.Todo?): Int {
+                    if (t == null) return 0
+                    return TodoStore.todayCount(t.id) + PomodoroSettings.skipCount(t.id)
+                }
+
+                fun isDone(t: com.yike.focus.data.Todo): Boolean {
+                    val need = if (t.totalRounds > 0) t.totalRounds else 1
+                    return roundsOf(t) >= need
+                }
+
+                fun nextTodo(t: com.yike.focus.data.Todo?): com.yike.focus.data.Todo? {
+                    val setId = t?.setId ?: return null
+                    return TodoStore.todos(setId).firstOrNull { it.id != t.id && !isDone(it) }
+                }
+
+                fun goNextOrFinish(t: com.yike.focus.data.Todo?) {
+                    FocusTimer.stop(abandoned = true)
+                    val next = nextTodo(t)
                     if (next != null) {
                         FocusTimer.start(next)
                     } else {
+                        val set = t?.setId?.let { id -> TodoStore.todoSets().firstOrNull { it.id == id } }
                         if (set != null) {
                             com.yike.focus.data.RoundEvent.celebrateTitle = set.name
                             com.yike.focus.data.RoundEvent.requestPage = 2
@@ -309,22 +320,19 @@ fun FocusScreen(navController: Navigator) {
                     }
                 }
 
-                fun startRestFor(t: com.yike.focus.data.Todo?) {
+                fun startRest(t: com.yike.focus.data.Todo?, doneRounds: Int) {
+                    FocusTimer.stop(abandoned = true)
                     val rounds = t?.rounds ?: PomodoroSettings.roundsBeforeLong
                     val long = rounds > 0 && doneRounds > 0 && doneRounds % rounds == 0
                     val minutes = if (long) t?.longBreakMin ?: PomodoroSettings.longBreakMinutes
                     else t?.breakMin ?: PomodoroSettings.breakMinutes
-                    FocusTimer.stop(abandoned = true)
                     FocusTimer.startRest(minutes, long = long)
                 }
 
-                MusicPlayer.stop()
-                MusicPlaylist.release()
                 if (isRest) {
-                    // 休息中跳过：轮数到了就去下一个待办，否则继续同一待办下一轮
-                    if (todo != null && total > 0 && doneRounds >= total) {
-                        FocusTimer.stop(abandoned = true)
-                        advanceTodo()
+                    // 休息里跳过：直接开始下一轮；轮数已满就去下一个待办
+                    if (todo != null && isDone(todo)) {
+                        goNextOrFinish(todo)
                     } else if (todo != null) {
                         FocusTimer.stop(abandoned = true)
                         FocusTimer.start(todo)
@@ -333,14 +341,13 @@ fun FocusScreen(navController: Navigator) {
                         navController.pop()
                     }
                 } else {
-                    // 专注中跳过：记一轮，轮数没到就休息，到了就下一个待办
+                    // 专注里跳过：这一轮算完成，然后进休息
                     todo?.let { PomodoroSettings.addSkip(it.id) }
-                    val reached = todo != null && total in 1..(doneRounds + 1)
-                    if (todo != null && (total == 1 || reached)) {
-                        FocusTimer.stop(abandoned = true)
-                        advanceTodo()
+                    val doneRounds = roundsOf(todo)
+                    if (todo != null && isDone(todo)) {
+                        goNextOrFinish(todo)
                     } else {
-                        startRestFor(todo)
+                        startRest(todo, doneRounds)
                     }
                 }
             },
