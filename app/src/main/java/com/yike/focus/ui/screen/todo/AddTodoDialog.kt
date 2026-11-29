@@ -65,7 +65,7 @@ fun AddTodoDialog(
     var reminder by remember { mutableStateOf(initial?.reminderEnabled ?: false) }
     var reminderHour by remember { mutableStateOf(initial?.reminderHour ?: 8) }
     var reminderMinute by remember { mutableStateOf(initial?.reminderMinute ?: 0) }
-    var totalRounds by remember { mutableStateOf(initial?.totalRounds ?: 0) }
+    var totalRounds by remember { mutableStateOf(initial?.totalRounds ?: 2) }
     var habitPerWeek by remember { mutableStateOf(initial?.habitPerWeek ?: 0) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var goalDate by remember { mutableStateOf(initial?.endDate) }

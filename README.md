@@ -90,6 +90,12 @@
 
 如你觉得本项目的设计有何不妥，请通过 Issue 联系开发者。
 
+### 致谢
+
+- 格言数据来自 [一言（Hitokoto）](https://hitokoto.cn)
+- 部分界面思路参考了开源的番茄钟 [Tomato](https://github.com/nsh07/Tomato)（GPL-3.0）
+- 界面基座 [KernelSU-Style-UI-Kit](https://github.com/chenaizhang/KernelSU-Style-UI-Kit)（GPL-3.0）
+
 ## 许可
 
 界面基座来自 [KernelSU-Style-UI-Kit](https://github.com/chenaizhang/KernelSU-Style-UI-Kit)（GPL-3.0），因此本项目同样以 GPL-3.0 开源。

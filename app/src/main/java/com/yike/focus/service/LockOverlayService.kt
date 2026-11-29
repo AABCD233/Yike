@@ -86,6 +86,14 @@ class LockOverlayService : Service() {
                 if (st != null) {
                     FocusTimer.stop(abandoned = false)
                     com.yike.focus.data.SoundFx.done(this@LockOverlayService)
+                    showDoneNotification()
+                    // 先拆掉覆盖层，否则提示页会被压在下面看不见
+                    composeView?.let { v ->
+                        runCatching {
+                            (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(v)
+                        }
+                    }
+                    composeView = null
                     runCatching {
                         startActivity(
                             Intent(this@LockOverlayService, com.yike.focus.ui.screen.lock.LockFinishActivity::class.java)
@@ -199,6 +207,31 @@ class LockOverlayService : Service() {
                 .create()
             dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
             dialog.show()
+        }
+    }
+
+    private fun showDoneNotification() {
+        runCatching {
+            val manager = getSystemService(NotificationManager::class.java)
+            val ch = "lock_done"
+            if (manager.getNotificationChannel(ch) == null) {
+                manager.createNotificationChannel(
+                    NotificationChannel(ch, "锁机完成", NotificationManager.IMPORTANCE_HIGH)
+                )
+            }
+            val pending = PendingIntent.getActivity(
+                this, 1,
+                Intent(this, com.yike.focus.ui.screen.lock.LockFinishActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            manager.notify(2005, NotificationCompat.Builder(this, ch)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle("锁机结束")
+                .setContentText("时间到了，可以拿起手机了")
+                .setAutoCancel(true)
+                .setContentIntent(pending)
+                .build())
         }
     }
 

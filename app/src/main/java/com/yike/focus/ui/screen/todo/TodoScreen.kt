@@ -468,6 +468,7 @@ internal fun TodoCard(
     val today = java.time.LocalDate.now().toString()
     val count = remember(todo.id, todo.title, today, refreshKey) { TodoStore.todayCount(todo.id) }
     val todaySec = remember(todo.id, todo.title, today, refreshKey) { TodoStore.todaySeconds(todo.id) }
+    val roundsDone = remember(todo.id, refreshKey, today) { PomodoroSettings.runRounds(todo.id) }
     val finished = if (todo.timerMode == TimerMode.NONE) {
         count >= 1
     } else {
@@ -513,7 +514,8 @@ internal fun TodoCard(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        if (finished) "已完成 $count/${todo.totalRounds} 轮" else subtitleOf(todo, todaySec),
+                        if (todo.totalRounds > 0) "已完成 $roundsDone/${todo.totalRounds} 轮"
+                        else subtitleOf(todo, todaySec),
                         fontSize = 13.sp,
                         color = if (bitmap != null) Color.White.copy(alpha = 0.85f)
                         else colorScheme.onSurfaceVariantSummary,
@@ -527,7 +529,7 @@ internal fun TodoCard(
                         modifier = Modifier.padding(end = 12.dp),
                     )
                     Text(
-                        "今日 $count 次",
+                        if (todo.totalRounds > 0) "共 ${todo.totalRounds} 轮" else "今日 $count 次",
                         fontSize = 12.sp,
                         color = if (bitmap != null) Color.White.copy(alpha = 0.8f)
                         else colorScheme.onSurfaceVariantSummary,

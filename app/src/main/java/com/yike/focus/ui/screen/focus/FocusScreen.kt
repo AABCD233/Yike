@@ -344,9 +344,9 @@ fun FocusScreen(navController: Navigator) {
         }
 
         fun startRestFor(t: com.yike.focus.data.Todo?) {
-            val doneToday = t?.let { TodoStore.todayCount(it.id) } ?: 0
+            val doneThisRun = t?.let { PomodoroSettings.runRounds(it.id) } ?: 0
             val rounds = t?.rounds ?: PomodoroSettings.roundsBeforeLong
-            val long = rounds > 0 && doneToday > 0 && doneToday % rounds == 0
+            val long = rounds > 0 && doneThisRun > 0 && doneThisRun % rounds == 0
             val minutes = if (long) t?.longBreakMin ?: PomodoroSettings.longBreakMinutes
             else t?.breakMin ?: PomodoroSettings.breakMinutes
             FocusTimer.startRest(minutes, long = long, todoId = s.todoId, todoTitle = s.title, fromSet = s.fromSet)
@@ -464,7 +464,8 @@ fun FocusScreen(navController: Navigator) {
                 } else if (PomodoroSettings.autoBreak) {
                     // 开了自动休息：直接进休息倒计时
                     val rounds = activeTodo?.rounds ?: PomodoroSettings.roundsBeforeLong
-                    val long = rounds > 0 && PomodoroSettings.roundIndex % rounds == 0
+                    val doneThisRun = activeTodo?.let { PomodoroSettings.runRounds(it.id) } ?: 0
+                    val long = rounds > 0 && doneThisRun > 0 && doneThisRun % rounds == 0
                     val breakMin = if (long) {
                         activeTodo?.longBreakMin ?: PomodoroSettings.longBreakMinutes
                     } else {
