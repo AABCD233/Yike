@@ -307,7 +307,7 @@ fun FocusScreen(navController: Navigator) {
 
         fun isDone(t: com.yike.focus.data.Todo): Boolean {
             val need = if (t.totalRounds > 0) t.totalRounds else 1
-            return TodoStore.todayCount(t.id) >= need
+            return PomodoroSettings.runRounds(t.id) >= need
         }
 
         fun nextTodo(t: com.yike.focus.data.Todo?): com.yike.focus.data.Todo? {
@@ -392,6 +392,7 @@ fun FocusScreen(navController: Navigator) {
                     MusicPlayer.stop()
                     MusicPlaylist.release()
                     markDone(todo)
+                    todo?.let { PomodoroSettings.addRunRound(it.id) }
                     FocusTimer.stop(abandoned = true)
                     if (todo != null && isDone(todo)) {
                         goNextOrFinish(todo, abandonCurrent = true)
@@ -413,6 +414,7 @@ fun FocusScreen(navController: Navigator) {
             if (!isRest) {
                 Notify.focusDone(context, s.title, done?.seconds ?: s.totalSeconds)
                 PomodoroSettings.roundIndex = PomodoroSettings.roundIndex + 1
+                TodoStore.todo(PomodoroSettings.lastTodoId)?.let { PomodoroSettings.addRunRound(it.id) }
                 finishedTitle = s.title
                 finishedSeconds = done?.seconds ?: (s.totalSeconds - 1)
                 val activeTodo = TodoStore.todo(PomodoroSettings.lastTodoId)
@@ -580,38 +582,21 @@ fun FocusScreen(navController: Navigator) {
             }
             Spacer(Modifier.weight(1f))
 
-            // 主操作：一个大的暂停/继续按钮；次操作放一行文字按钮（Miuix 风格，不照搬别家）
-            if (!strictMode) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.72f)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(colorScheme.primary)
-                        .clickable { if (s.isPaused) FocusTimer.resume() else FocusTimer.pause() }
-                        .padding(vertical = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        if (s.isPaused) "继续" else "暂停",
-                        color = colorScheme.onPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-            }
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!strictMode) {
+                    TextAction(if (s.isPaused) "继续" else "暂停", onBackground, primary = true) {
+                        if (s.isPaused) FocusTimer.resume() else FocusTimer.pause()
+                    }
+                    Spacer(Modifier.width(10.dp))
                     TextAction("重开", onBackground) { FocusTimer.restart() }
-                    Spacer(Modifier.width(18.dp))
+                    Spacer(Modifier.width(10.dp))
                     if (inSet) {
                         TextAction("跳过", onBackground) { skipConfirm = true }
-                        Spacer(Modifier.width(18.dp))
+                        Spacer(Modifier.width(10.dp))
                     }
                 }
                 TextAction(
@@ -747,14 +732,20 @@ fun FocusScreen(navController: Navigator) {
 }
 
 @Composable
-private fun TextAction(text: String, onBackground: Color, onClick: () -> Unit) {
+private fun TextAction(
+    text: String,
+    onBackground: Color,
+    primary: Boolean = false,
+    onClick: () -> Unit,
+) {
     Text(
         text,
-        color = onBackground.copy(alpha = 0.85f),
+        color = if (primary) (if (onBackground.luminance() > 0.5f) colorScheme.onPrimary else Color.White)
+        else onBackground.copy(alpha = 0.85f),
         fontSize = 14.sp,
         modifier = Modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(onBackground.copy(alpha = 0.10f))
+            .background(if (primary) colorScheme.primary else onBackground.copy(alpha = 0.10f))
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
     )
