@@ -306,8 +306,9 @@ fun FocusScreen(navController: Navigator) {
         }
 
         fun isDone(t: com.yike.focus.data.Todo): Boolean {
-            val need = if (t.totalRounds > 0) t.totalRounds else 1
-            return PomodoroSettings.runRounds(t.id) >= need
+            // 不限轮数 = 永远不会有"完成"，只能手动停止
+            if (t.totalRounds <= 0) return false
+            return PomodoroSettings.runRounds(t.id) >= t.totalRounds
         }
 
         fun nextTodo(t: com.yike.focus.data.Todo?): com.yike.focus.data.Todo? {
@@ -425,7 +426,7 @@ fun FocusScreen(navController: Navigator) {
                 val activeTodo = TodoStore.todo(PomodoroSettings.lastTodoId)
                 val doneCount = if (activeTodo != null) TodoStore.todayCount(activeTodo.id) else 0
                 val justFinished = activeTodo != null && activeTodo.totalRounds > 0 &&
-                    doneCount >= activeTodo.totalRounds
+                    PomodoroSettings.runRounds(activeTodo.id) >= activeTodo.totalRounds
                 if (justFinished) {
                     // 轮数完成：回主界面，并在待办页弹完成提示
                     com.yike.focus.data.RoundEvent.celebrateTitle = activeTodo?.title
