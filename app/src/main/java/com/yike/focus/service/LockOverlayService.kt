@@ -289,15 +289,8 @@ private fun LockOverlayUi(onQuit: () -> Unit) {
         while (true) {
             delay(1000)
             val st = FocusTimer.state.value
-            if (st == null) {
-                onQuit()
-                return@LaunchedEffect
-            }
-            if (st.isCountdown && FocusTimer.remainingSeconds(st) <= 0) {
-                FocusTimer.stop(abandoned = false)
-                onQuit()
-                return@LaunchedEffect
-            }
+            // 到期由服务层的看门狗统一处理（播提示音、发通知、开完成页），这里只管刷新界面
+            if (st == null) return@LaunchedEffect
             clock = now()
             dateLine = dateText()
             period = periodText()
