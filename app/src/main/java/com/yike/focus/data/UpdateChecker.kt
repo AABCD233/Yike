@@ -83,6 +83,13 @@ object UpdateChecker {
         return urls.firstOrNull { it.contains("arm64", true) } ?: urls.firstOrNull()
     }
 
+    /** Toast 必须在主线程弹，否则会崩 */
+    private fun postToast(toast: (String) -> Unit, msg: String) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            runCatching { toast(msg) }
+        }
+    }
+
     fun check(silent: Boolean, toast: (String) -> Unit) {
         if (checking.value) {
             if (!silent) toast("正在检查更新，请稍候…")
@@ -124,13 +131,13 @@ object UpdateChecker {
             val result = found
             checking.value = false
             if (result == null) {
-                if (!silent) toast("检查更新失败：${lastError ?: "无法连接 GitHub"}")
+                if (!silent) postToast(toast, "检查更新失败：${lastError ?: "无法连接 GitHub"}")
                 return@launch
             }
             if (result.newer && result.apkUrl != null) {
                 latest.value = result
             } else if (!silent) {
-                toast("已是最新版本（${currentVersion()}）")
+                postToast(toast, "已是最新版本（${currentVersion()}）")
             }
         }
     }
@@ -185,7 +192,7 @@ object UpdateChecker {
                 withContext(Dispatchers.Main) { install(context, dest) }
             } catch (e: Exception) {
                 error.value = e.message ?: "下载失败"
-                withContext(Dispatchers.Main) { toast("下载失败：${e.message ?: "网络错误"}") }
+                postToast(toast, "下载失败：${e.message ?: "网络错误"}")
             } finally {
                 downloading.value = false
             }
