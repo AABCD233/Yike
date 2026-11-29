@@ -25,6 +25,8 @@ object FocusTimer {
         val pausedAtWall: Long? = null,
         val pausedAccumMs: Long = 0L,
         val kind: String = "focus",
+        /** 本次是否由清单的「连续执行」启动 */
+        val fromSet: Boolean = false,
     ) {
         val isCountdown: Boolean get() = mode == TimerMode.COUNTDOWN
         val isPaused: Boolean get() = pausedAtWall != null
@@ -51,6 +53,7 @@ object FocusTimer {
                 pausedAtWall = if (o.isNull("pausedAt")) null else o.getLong("pausedAt"),
                 pausedAccumMs = o.optLong("pausedAccum", 0L),
                 kind = o.optString("kind", "focus"),
+                fromSet = o.optBoolean("fromSet", false),
             )
             // 超过 12 小时、或者倒计时早就归零的残留状态，一律当作已结束
             val expired = s.isCountdown && remainingSeconds(s) <= 0
@@ -78,11 +81,12 @@ object FocusTimer {
             put("pausedAt", s.pausedAtWall ?: JSONObject.NULL)
             put("pausedAccum", s.pausedAccumMs)
             put("kind", s.kind)
+            put("fromSet", s.fromSet)
         }
         p.edit().putString(KEY, o.toString()).apply()
     }
 
-    fun start(todo: Todo, overrideMinutes: Int? = null) {
+    fun start(todo: Todo, overrideMinutes: Int? = null, fromSet: Boolean = false) {
         PomodoroSettings.lastTodoId = todo.id
         val minutes = overrideMinutes ?: todo.durationMin
         _state.value = State(
@@ -91,6 +95,7 @@ object FocusTimer {
             mode = todo.timerMode,
             totalSeconds = if (todo.timerMode == TimerMode.COUNTDOWN) minutes * 60 else 0,
             startWall = System.currentTimeMillis(),
+            fromSet = fromSet,
         )
         persist()
     }
@@ -107,7 +112,13 @@ object FocusTimer {
         persist()
     }
 
-    fun startRest(minutes: Int, long: Boolean = false, todoId: Long? = null, todoTitle: String = "休息") {
+    fun startRest(
+        minutes: Int,
+        long: Boolean = false,
+        todoId: Long? = null,
+        todoTitle: String = "休息",
+        fromSet: Boolean = false,
+    ) {
         _state.value = State(
             todoId = todoId,
             title = todoTitle,
@@ -115,6 +126,7 @@ object FocusTimer {
             totalSeconds = minutes * 60,
             startWall = System.currentTimeMillis(),
             kind = if (long) "rest_long" else "relax",
+            fromSet = fromSet,
         )
         persist()
     }

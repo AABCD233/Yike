@@ -105,9 +105,7 @@ fun FocusScreen(navController: Navigator) {
     )
     val activeTodoId = state?.todoId ?: 0L
     var skipConfirm by remember { mutableStateOf(false) }
-    val inSet = remember(activeTodoId) {
-        activeTodoId != 0L && TodoStore.todo(activeTodoId)?.setId != null
-    }
+    val inSet = s.fromSet && activeTodoId != 0L
     var bgPreset by remember(activeTodoId) { mutableStateOf(FocusLook.presetOf(activeTodoId)) }
     var bgImage by remember(activeTodoId) { mutableStateOf(FocusLook.imageOf(activeTodoId)) }
     val bgBitmap = remember(bgImage) {
@@ -251,6 +249,7 @@ fun FocusScreen(navController: Navigator) {
                             long = isLongBreak,
                             todoId = PomodoroSettings.lastTodoId.takeIf { it != 0L },
                             todoTitle = finishedTitle ?: "休息",
+                            fromSet = FocusTimer.state.value?.fromSet ?: false,
                         )
                     },
                     onClose = { navController.pop() },
@@ -319,6 +318,7 @@ fun FocusScreen(navController: Navigator) {
         }
 
         fun nextTodo(t: com.yike.focus.data.Todo?): com.yike.focus.data.Todo? {
+            if (!s.fromSet) return null
             val setId = t?.setId ?: return null
             val set = TodoStore.todoSets().firstOrNull { it.id == setId } ?: return null
             if (!set.autoNext) return null
@@ -331,7 +331,7 @@ fun FocusScreen(navController: Navigator) {
             val next = nextTodo(t)
             if (next != null) {
                 PomodoroSettings.resetRunRounds(next.id)
-                FocusTimer.start(next)
+                FocusTimer.start(next, fromSet = true)
             } else {
                 // 连续执行没开、或者整个清单都做完了：回清单页
                 val allDone = set != null && TodoStore.todos(set.id).all { isDone(it) }
@@ -349,7 +349,7 @@ fun FocusScreen(navController: Navigator) {
             val long = rounds > 0 && doneToday > 0 && doneToday % rounds == 0
             val minutes = if (long) t?.longBreakMin ?: PomodoroSettings.longBreakMinutes
             else t?.breakMin ?: PomodoroSettings.breakMinutes
-            FocusTimer.startRest(minutes, long = long, todoId = s.todoId, todoTitle = s.title)
+            FocusTimer.startRest(minutes, long = long, todoId = s.todoId, todoTitle = s.title, fromSet = s.fromSet)
         }
 
         if (isRest) {
@@ -370,7 +370,7 @@ fun FocusScreen(navController: Navigator) {
                             when {
                                 t == null -> navController.pop()
                                 isDone(t) -> goNextOrFinish(t, abandonCurrent = true)
-                                else -> FocusTimer.start(t)
+                                else -> FocusTimer.start(t, fromSet = s.fromSet)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -439,7 +439,7 @@ fun FocusScreen(navController: Navigator) {
                     val set = activeTodo?.setId?.let { id ->
                         TodoStore.todoSets().firstOrNull { it.id == id }
                     }
-                    val next = if (set?.autoNext == true) {
+                    val next = if (s.fromSet && set?.autoNext == true) {
                         TodoStore.todos(set.id).firstOrNull { t ->
                             t.id != activeTodo?.id && (t.totalRounds <= 0 ||
                                 PomodoroSettings.runRounds(t.id) < t.totalRounds)
@@ -447,7 +447,7 @@ fun FocusScreen(navController: Navigator) {
                     } else null
                     if (next != null) {
                         PomodoroSettings.resetRunRounds(next.id)
-                        FocusTimer.start(next)
+                        FocusTimer.start(next, fromSet = true)
                     } else {
                         val allDone = set != null && TodoStore.todos(set.id).all { t ->
                             t.totalRounds > 0 && PomodoroSettings.runRounds(t.id) >= t.totalRounds
@@ -471,7 +471,7 @@ fun FocusScreen(navController: Navigator) {
                         activeTodo?.breakMin ?: PomodoroSettings.breakMinutes
                     }
                     finishedTitle = null
-                    FocusTimer.startRest(breakMin, long = long, todoId = s.todoId, todoTitle = s.title)
+                    FocusTimer.startRest(breakMin, long = long, todoId = s.todoId, todoTitle = s.title, fromSet = s.fromSet)
                 }
             } else {
                 // 休息结束：开了「自动开始下一个」就直接接着上一个任务
@@ -608,7 +608,7 @@ fun FocusScreen(navController: Navigator) {
                         TodoStore.todoSets().firstOrNull { it.id == id }
                     }
                 }
-                if (setInfo != null) {
+                if (setInfo != null && s.fromSet) {
                     Text(
                         "清单「${setInfo.name}」" + if (setInfo.autoNext) " · 连续执行" else "",
                         color = onBackground.copy(alpha = 0.55f),
@@ -642,10 +642,8 @@ fun FocusScreen(navController: Navigator) {
                     Spacer(Modifier.width(10.dp))
                     TextAction("重开", onBackground) { FocusTimer.restart() }
                     Spacer(Modifier.width(10.dp))
-                    if (inSet) {
-                        TextAction("跳过", onBackground) { skipConfirm = true }
-                        Spacer(Modifier.width(10.dp))
-                    }
+                    TextAction("跳过", onBackground) { skipConfirm = true }
+                    Spacer(Modifier.width(10.dp))
                 }
                 TextAction(
                     if (strictLocked && remaining > 0) "严格模式中" else "停止",

@@ -191,7 +191,7 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                                                     TodoStore.todos(set.id).forEach {
                                                         com.yike.focus.data.PomodoroSettings.resetRunRounds(it.id)
                                                     }
-                                                    FocusTimer.start(todo)
+                                                    FocusTimer.start(todo, fromSet = true)
                                                     navController.push(Route.Focus)
                                                 }
                                             },
