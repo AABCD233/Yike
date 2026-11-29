@@ -29,6 +29,17 @@ object PomodoroSettings {
         get() = prefs().getBoolean("reminder_service", false)
         set(value) = prefs().edit().putBoolean("reminder_service", value).apply()
 
+    /** 今天这个待办被"跳过"了几轮（跳过也计入轮数） */
+    fun skipCount(todoId: Long): Int {
+        val key = "skips_${todoId}_${java.time.LocalDate.now()}"
+        return prefs().getInt(key, 0)
+    }
+
+    fun addSkip(todoId: Long) {
+        val key = "skips_${todoId}_${java.time.LocalDate.now()}"
+        prefs().edit().putInt(key, prefs().getInt(key, 0) + 1).apply()
+    }
+
     var autoNext: Boolean
         get() = prefs().getBoolean("pomo_auto_next", false)
         set(value) = prefs().edit().putBoolean("pomo_auto_next", value).apply()

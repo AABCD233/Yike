@@ -322,7 +322,7 @@ fun TodoScreen(
 
 /** 长按卡片弹出的任务面板 */
 @Composable
-private fun TaskDetailDialog(
+internal fun TaskDetailDialog(
     todo: Todo,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
@@ -418,7 +418,7 @@ private fun TaskDetailDialog(
                 Icon(Icons.Rounded.Timer, contentDescription = null, tint = colorScheme.onSurfaceVariantSummary)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "定时功能：还没有设置定时提醒或定时学霸",
+                    "定时功能：还没有设置定时提醒",
                     fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariantSummary,
                 )

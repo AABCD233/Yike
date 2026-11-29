@@ -97,7 +97,7 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
             item {
                 BannerCard(
                     title = "小憩",
-                    subtitle = "放松身心的深呼吸，感受禅修般的宁静",
+                    subtitle = "90 秒呼吸练习，把注意力拉回身体",
                     container = colorScheme.primaryContainer,
                     titleColor = colorScheme.onPrimaryContainer,
                     subtitleColor = colorScheme.onSurfaceVariantSummary,

@@ -138,7 +138,12 @@ class FloatingBubbleService : Service() {
         val view = bubble ?: return
         view.text = timerText()
         // 在自己 App 里不需要悬浮球，切出去才显示
-        val visible = !com.yike.focus.data.AppState.foreground
+        val am = getSystemService(android.app.ActivityManager::class.java)
+        val myPid = android.os.Process.myPid()
+        val inForeground = am?.runningAppProcesses
+            ?.firstOrNull { it.pid == myPid }
+            ?.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        val visible = !com.yike.focus.data.AppState.foreground && !inForeground
         view.visibility = if (visible) View.VISIBLE else View.GONE
     }
 

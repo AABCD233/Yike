@@ -86,8 +86,14 @@ class LockOverlayService : Service() {
                 if (st != null) {
                     FocusTimer.stop(abandoned = false)
                     com.yike.focus.data.SoundFx.done(this@LockOverlayService)
-                    showFinishDialog()
+                    runCatching {
+                        startActivity(
+                            Intent(this@LockOverlayService, com.yike.focus.ui.screen.lock.LockFinishActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
                 }
+                stopSelf()
                 return
             }
             watchdog.postDelayed(this, 1000)

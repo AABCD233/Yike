@@ -281,27 +281,67 @@ fun FocusScreen(navController: Navigator) {
         com.yike.focus.ui.component.miuix.ConfirmDialog(
             show = true,
             title = "跳过这一轮",
-            summary = "这一轮不计入完成，直接进入下一步。",
+            summary = if (isRest) "跳过休息，进入下一轮计时" else "跳过这一轮，进入休息",
             confirmText = "跳过",
-            dismissText = "继续专注",
+            dismissText = "继续",
             onConfirm = {
                 skipConfirm = false
-                val activeTodo = s.todoId?.let { TodoStore.todo(it) }
-                FocusTimer.stop(abandoned = true)
+                val todo = s.todoId?.let { TodoStore.todo(it) }
+                val total = todo?.totalRounds ?: 0
+                val doneRounds = (todo?.let { TodoStore.todayCount(it.id) } ?: 0) +
+                    (todo?.let { PomodoroSettings.skipCount(it.id) } ?: 0)
+
+                fun advanceTodo() {
+                    val set = todo?.setId?.let { id -> TodoStore.todoSets().firstOrNull { it.id == id } }
+                    val next = set?.let { st ->
+                        TodoStore.todos(st.id).firstOrNull { t ->
+                            TodoStore.todayCount(t.id) + PomodoroSettings.skipCount(t.id) == 0
+                        }
+                    }
+                    if (next != null) {
+                        FocusTimer.start(next)
+                    } else {
+                        if (set != null) {
+                            com.yike.focus.data.RoundEvent.celebrateTitle = set.name
+                            com.yike.focus.data.RoundEvent.requestPage = 2
+                        }
+                        navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
+                    }
+                }
+
+                fun startRestFor(t: com.yike.focus.data.Todo?) {
+                    val rounds = t?.rounds ?: PomodoroSettings.roundsBeforeLong
+                    val long = rounds > 0 && doneRounds > 0 && doneRounds % rounds == 0
+                    val minutes = if (long) t?.longBreakMin ?: PomodoroSettings.longBreakMinutes
+                    else t?.breakMin ?: PomodoroSettings.breakMinutes
+                    FocusTimer.stop(abandoned = true)
+                    FocusTimer.startRest(minutes, long = long)
+                }
+
                 MusicPlayer.stop()
                 MusicPlaylist.release()
-                val set = activeTodo?.setId?.let { id -> TodoStore.todoSets().firstOrNull { it.id == id } }
-                val next = if (set?.autoNext == true) {
-                    TodoStore.todos(set.id).firstOrNull {
-                        it.id != activeTodo?.id && TodoStore.todayCount(it.id) == 0
+                if (isRest) {
+                    // 休息中跳过：轮数到了就去下一个待办，否则继续同一待办下一轮
+                    if (todo != null && total > 0 && doneRounds >= total) {
+                        FocusTimer.stop(abandoned = true)
+                        advanceTodo()
+                    } else if (todo != null) {
+                        FocusTimer.stop(abandoned = true)
+                        FocusTimer.start(todo)
+                    } else {
+                        FocusTimer.stop(abandoned = true)
+                        navController.pop()
                     }
-                } else null
-                if (next != null) {
-                    FocusTimer.start(next)
-                } else if (PomodoroSettings.autoBreak) {
-                    FocusTimer.startRest(activeTodo?.breakMin ?: 5)
                 } else {
-                    navController.pop()
+                    // 专注中跳过：记一轮，轮数没到就休息，到了就下一个待办
+                    todo?.let { PomodoroSettings.addSkip(it.id) }
+                    val reached = todo != null && total in 1..(doneRounds + 1)
+                    if (todo != null && (total == 1 || reached)) {
+                        FocusTimer.stop(abandoned = true)
+                        advanceTodo()
+                    } else {
+                        startRestFor(todo)
+                    }
                 }
             },
             onDismiss = { skipConfirm = false },
@@ -679,7 +719,7 @@ private fun FinishDialog(
         show = true,
         title = "完成一个番茄",
         summary = "「$title」专注 ${seconds / 60} 分钟，今日第 $todayCount 个",
-        onDismissRequest = onClose,
+        onDismissRequest = {},
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(

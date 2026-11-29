@@ -70,6 +70,11 @@
         </service>
 
         <activity
+            android:name=".ui.screen.lock.LockFinishActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name=".ui.screen.lock.LockPickImageActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />

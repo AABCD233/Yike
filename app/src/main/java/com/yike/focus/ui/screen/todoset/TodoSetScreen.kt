@@ -80,7 +80,7 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
     var editing by remember { mutableStateOf<TodoSet?>(null) }
     var creating by remember { mutableStateOf(false) }
     var addTo by remember { mutableStateOf<TodoSet?>(null) }
-    var cardMenu by remember { mutableStateOf<Todo?>(null) }
+    var detailTodo by remember { mutableStateOf<Todo?>(null) }
     var editingTodo by remember { mutableStateOf<Todo?>(null) }
     var deletingTodo by remember { mutableStateOf<Todo?>(null) }
     var newTodoFor by remember { mutableStateOf<TodoSet?>(null) }
@@ -183,7 +183,7 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                                             todo = todo,
                                             running = false,
                                             refreshKey = refresh,
-                                            onLongPress = { cardMenu = todo },
+                                            onLongPress = { detailTodo = todo },
                                             onStart = {
                                                 if (FocusTimer.state.value != null) {
                                                     navController.push(Route.Focus)
@@ -346,35 +346,25 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
         }
     }
 
-    cardMenu?.let { todo ->
-        OverlayDialog(
-            show = true,
-            title = todo.title,
-            summary = "要做什么？",
-            onDismissRequest = { cardMenu = null },
-        ) {
-            Column {
-                listOf(
-                    "编辑" to { editingTodo = todo; cardMenu = null },
-                    "移出待办清单" to {
-                        TodoStore.assignTodoToSet(todo.id, null)
-                        refresh++
-                        cardMenu = null
-                    },
-                    "删除待办" to { deletingTodo = todo; cardMenu = null },
-                ).forEach { (label, action) ->
-                    Text(
-                        label,
-                        fontSize = 14.sp,
-                        color = colorScheme.onSurface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { action() }
-                            .padding(vertical = 12.dp),
-                    )
-                }
-            }
-        }
+    detailTodo?.let { todo ->
+        com.yike.focus.ui.screen.todo.TaskDetailDialog(
+            todo = todo,
+            onDismiss = { detailTodo = null },
+            onEdit = { detailTodo = null; editingTodo = todo },
+            onChangeBackground = {
+                // 背景直接切换纯色，图片仍可在专注页设置
+                val next = ((todo.id % 5) + 1).toInt() % 5
+                com.yike.focus.data.FocusLook.setPresetOf(todo.id, next)
+                com.yike.focus.data.FocusLook.setImageOf(todo.id, null)
+                refresh++
+                detailTodo = null
+            },
+            onOpenWhitelist = { detailTodo = null; navController.push(Route.WhitelistOpen) },
+            onOpenHistory = { detailTodo = null; navController.push(Route.History) },
+            onMoveUp = { TodoStore.moveTodo(todo, up = true); refresh++ },
+            onMoveDown = { TodoStore.moveTodo(todo, up = false); refresh++ },
+            onDelete = { detailTodo = null; deletingTodo = todo },
+        )
     }
 
     editingTodo?.let { todo ->
