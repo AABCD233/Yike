@@ -66,6 +66,8 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
             byTitle = TodoStore.secondsByTitle(from, to),
             hourly = TodoStore.hourlyMinutes(from, to),
             last7 = TodoStore.dailySeconds(7),
+            activeDays = TodoStore.activeDays(),
+            monthly = TodoStore.monthlySeconds(6),
         )
     }
     val all = data.all
@@ -75,6 +77,8 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
     val totalSeconds = byTitle.sumOf { it.second }
     val hourly = data.hourly
     val last7 = data.last7
+    val activeDays = data.activeDays
+    val monthly = data.monthly
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(colorScheme.background),
@@ -98,7 +102,11 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Metric("次数", all.count.toString(), "")
                         Metric("时长", (all.seconds / 3600).toString(), "小时")
-                        Metric("日均", maxOf(0, all.seconds / 3600 / 30).toString(), "小时")
+                        Metric(
+                            "日均",
+                            if (activeDays > 0) (all.seconds / 60 / activeDays).toString() else "0",
+                            if (activeDays > 0) "分钟" else "",
+                        )
                     }
                 }
             }
@@ -176,11 +184,18 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                             }
                         }
                         Spacer(Modifier.height(8.dp))
-                        Text(
-                            "总计 ${totalSeconds / 3600} 小时 ${totalSeconds % 3600 / 60} 分钟",
-                            fontSize = 13.sp,
-                            color = colorScheme.onSurface,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "总计 ${totalSeconds / 3600} 小时 ${totalSeconds % 3600 / 60} 分钟",
+                                fontSize = 13.sp,
+                                color = colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            top.yukonga.miuix.kmp.basic.TextButton(
+                                text = "查看专注记录",
+                                onClick = { navController.push(Route.History) },
+                            )
+                        }
                     }
                 }
             }
@@ -211,6 +226,45 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         listOf("0", "6", "12", "18", "23").forEach {
                             Text(it, fontSize = 10.sp, color = colorScheme.onSurfaceVariantSummary)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("月度趋势", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+                    Spacer(Modifier.height(10.dp))
+                    val maxMonth = monthly.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
+                    Canvas(modifier = Modifier.fillMaxWidth().height(110.dp)) {
+                        val n = monthly.size
+                        if (n < 2) return@Canvas
+                        val stepX = size.width / (n - 1)
+                        val points = monthly.mapIndexed { i, (_, sec) ->
+                            Offset(i * stepX, size.height - (size.height * sec / maxMonth) * 0.9f - 6f)
+                        }
+                        val path = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(points.first().x, points.first().y)
+                            for (i in 1 until points.size) lineTo(points[i].x, points[i].y)
+                        }
+                        drawPath(
+                            path,
+                            color = Color(0xFF4D8DB0),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5f * density),
+                        )
+                        points.forEach { p ->
+                            drawCircle(Color(0xFF4D8DB0), radius = 3.5f * density, center = p)
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        monthly.forEach { (label, sec) ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("${sec / 60}m", fontSize = 9.sp, color = colorScheme.onSurfaceVariantSummary)
+                                Text(label.substring(5), fontSize = 9.sp, color = colorScheme.onSurfaceVariantSummary)
+                            }
                         }
                     }
                 }
@@ -277,6 +331,8 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
 }
 
 private data class StatsData(
+    val activeDays: Int,
+    val monthly: List<Pair<String, Int>>,
     val all: TodoStore.Summary,
     val daily: TodoStore.Summary,
     val lock: TodoStore.Summary,

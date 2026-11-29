@@ -426,6 +426,27 @@ object TodoStore {
         return arr
     }
 
+    /** 有专注记录的天数，用来算日均 */
+    fun activeDays(): Int {
+        db.rawQuery(
+            "SELECT COUNT(DISTINCT date(start_ts/1000, 'unixepoch', 'localtime')) FROM session WHERE kind='focus' AND abandoned=0",
+            null
+        ).use { c -> return if (c.moveToFirst()) c.getInt(0) else 0 }
+    }
+
+    /** 最近 n 个月每月专注秒数，index 0 = 最早 */
+    fun monthlySeconds(months: Int): List<Pair<String, Int>> {
+        val out = mutableListOf<Pair<String, Int>>()
+        val today = LocalDate.now()
+        for (i in months - 1 downTo 0) {
+            val m = today.minusMonths(i.toLong())
+            val start = m.withDayOfMonth(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val end = m.withDayOfMonth(1).plusMonths(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            out += "%d-%02d".format(m.year, m.monthValue) to summary(start, end).seconds
+        }
+        return out
+    }
+
     /** 最近 n 天每天的专注秒数，index 0 = 最早 */
     fun dailySeconds(days: Int, endDate: LocalDate = LocalDate.now()): List<Pair<LocalDate, Int>> {
         val out = mutableListOf<Pair<LocalDate, Int>>()
