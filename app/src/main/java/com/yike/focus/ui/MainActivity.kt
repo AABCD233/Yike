@@ -164,7 +164,6 @@ class MainActivity : ComponentActivity() {
                     com.yike.focus.data.UpdateChecker.check(silent = true) { }
                 }
             }
-            com.yike.focus.ui.component.UpdateDialog()
             FocusLeavingReminder()
             DesktopGuard()
             AppForegroundTracker()
@@ -295,6 +294,8 @@ class MainActivity : ComponentActivity() {
                         UiMode.Material -> androidx.compose.material3.Scaffold { navDisplay() }
                         UiMode.Miuix -> Scaffold { navDisplay() }
                     }
+                    // 更新弹窗必须在 Miuix 主题作用域内，否则不显示
+                    com.yike.focus.ui.component.UpdateDialog()
                 }
             }
         }
