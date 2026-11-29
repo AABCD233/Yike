@@ -282,8 +282,15 @@ fun FocusScreen(navController: Navigator) {
     val onBackground = if (bgBitmap != null) Color.White
     else if (background.luminance() > 0.55f) Color(0xFF1B1F24) else Color.White
 
+    // 不限轮数的待办没有"跑完"这回事，严格模式会让用户彻底退不出去，所以对它不生效
+    val unlimitedRounds = remember(activeTodoId) {
+        val t = TodoStore.todo(activeTodoId)
+        t != null && t.totalRounds <= 0 && t.setId != null
+    }
+    val strictLocked = strictMode && !unlimitedRounds
+
     // 严格模式：返回手势也不能退出
-    BackHandler(enabled = strictMode && FocusTimer.state.value?.mode == com.yike.focus.data.TimerMode.COUNTDOWN) { }
+    BackHandler(enabled = strictLocked && FocusTimer.state.value?.mode == com.yike.focus.data.TimerMode.COUNTDOWN) { }
 
     if (skipConfirm) {
         val todo = s.todoId?.let { TodoStore.todo(it) }
@@ -596,6 +603,19 @@ fun FocusScreen(navController: Navigator) {
                 }
                 Spacer(Modifier.height(18.dp))
                 Text(s.title, color = onBackground, fontSize = 17.sp)
+                val setInfo = remember(activeTodoId) {
+                    TodoStore.todo(activeTodoId)?.setId?.let { id ->
+                        TodoStore.todoSets().firstOrNull { it.id == id }
+                    }
+                }
+                if (setInfo != null) {
+                    Text(
+                        "清单「${setInfo.name}」" + if (setInfo.autoNext) " · 连续执行" else "",
+                        color = onBackground.copy(alpha = 0.55f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(
                     when {
@@ -615,7 +635,7 @@ fun FocusScreen(navController: Navigator) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (!strictMode) {
+                if (!strictLocked) {
                     TextAction(if (s.isPaused) "继续" else "暂停", onBackground, primary = true) {
                         if (s.isPaused) FocusTimer.resume() else FocusTimer.pause()
                     }
@@ -628,10 +648,10 @@ fun FocusScreen(navController: Navigator) {
                     }
                 }
                 TextAction(
-                    if (strictMode && remaining > 0) "严格模式中" else "停止",
+                    if (strictLocked && remaining > 0) "严格模式中" else "停止",
                     onBackground,
                 ) {
-                    if (!strictMode || remaining <= 0) {
+                    if (!strictLocked || remaining <= 0) {
                         MusicPlayer.stop()
                         MusicPlaylist.release()
                         FocusTimer.stop(abandoned = false)
