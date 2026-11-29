@@ -105,7 +105,6 @@ fun FocusScreen(navController: Navigator) {
     )
     val activeTodoId = state?.todoId ?: 0L
     var skipConfirm by remember { mutableStateOf(false) }
-    val inSet = s.fromSet && activeTodoId != 0L
     var bgPreset by remember(activeTodoId) { mutableStateOf(FocusLook.presetOf(activeTodoId)) }
     var bgImage by remember(activeTodoId) { mutableStateOf(FocusLook.imageOf(activeTodoId)) }
     val bgBitmap = remember(bgImage) {
@@ -207,6 +206,7 @@ fun FocusScreen(navController: Navigator) {
     }
 
     val s = state
+    val inSet = s.fromSet && activeTodoId != 0L
 
     if (s == null) {
         if (finishedTitle == null) {
