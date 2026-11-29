@@ -122,7 +122,8 @@ fun SettingPagerMiuix(
                         )
                         ArrowPreference(
                             title = "立即检查更新",
-                            summary = "当前版本 ${com.yike.focus.data.UpdateChecker.currentVersion()}",
+                            summary = com.yike.focus.data.UpdateChecker.lastResult.value
+                                ?: "当前版本 ${com.yike.focus.data.UpdateChecker.currentVersion()}",
                             startAction = {
                                 Icon(
                                     Icons.Rounded.Update,

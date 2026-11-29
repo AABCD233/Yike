@@ -50,6 +50,8 @@ object UpdateChecker {
     val progress = mutableStateOf<Float?>(null)
     val error = mutableStateOf<String?>(null)
     val installing = mutableStateOf(false)
+    /** 上次检查结果，设置页直接显示 */
+    val lastResult = mutableStateOf<String?>(null)
 
     var autoCheck: Boolean
         get() = prefs().getBoolean("auto_check_update", true)
@@ -97,8 +99,11 @@ object UpdateChecker {
         }
         checking.value = true
         error.value = null
+        android.util.Log.i("YikeUpdate", "check start silent=$silent current=${currentVersion()}")
+        lastResult.value = "检查中…"
         if (!silent) toast("正在检查更新…")
         scope.launch {
+          try {
             var lastError: String? = null
             var found: Latest? = null
             for (prefix in mirrors) {
@@ -116,6 +121,7 @@ object UpdateChecker {
                         }
                     }
                     if (tag.isBlank()) error("没有版本号")
+                    android.util.Log.i("YikeUpdate", "mirror ok prefix='$prefix' tag=$tag")
                     found = Latest(
                         tag = tag,
                         htmlUrl = html,
@@ -126,19 +132,27 @@ object UpdateChecker {
                     break
                 } catch (e: Exception) {
                     lastError = e.message ?: "网络错误"
+                    android.util.Log.w("YikeUpdate", "mirror fail prefix='$prefix': ${e.message}")
                 }
             }
             val result = found
             checking.value = false
+            android.util.Log.i("YikeUpdate", "check done found=${result?.tag} newer=${result?.newer}")
             if (result == null) {
+                lastResult.value = "检查失败：${lastError ?: "无法连接 GitHub"}"
                 if (!silent) postToast(toast, "检查更新失败：${lastError ?: "无法连接 GitHub"}")
                 return@launch
             }
             if (result.newer && result.apkUrl != null) {
+                lastResult.value = "发现新版本 ${result.tag}"
                 latest.value = result
-            } else if (!silent) {
-                postToast(toast, "已是最新版本（${currentVersion()}）")
+            } else {
+                lastResult.value = "已是最新版本（${currentVersion()}）"
+                if (!silent) postToast(toast, "已是最新版本（${currentVersion()}）")
             }
+          } finally {
+            checking.value = false
+          }
         }
     }
 
