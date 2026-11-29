@@ -68,6 +68,24 @@ fun UpdateDialog() {
                     UpdateChecker.useAccel = it
                 })
             }
+            val progress = UpdateChecker.downloadProgress.value
+            androidx.compose.runtime.LaunchedEffect(progress) {
+                if (progress != null) {
+                    while (UpdateChecker.downloadProgress.value != null) {
+                        kotlinx.coroutines.delay(700)
+                        UpdateChecker.refreshDownload(context)
+                    }
+                }
+            }
+            if (progress != null) {
+                Spacer(Modifier.height(12.dp))
+                Text("下载中 $progress%", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+                Spacer(Modifier.height(6.dp))
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { (progress / 100f).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 TextButton(

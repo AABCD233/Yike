@@ -32,6 +32,10 @@ object UpdateChecker {
     val checking = mutableStateOf(false)
     val error = mutableStateOf<String?>(null)
 
+    /** 下载进度：null 表示没在下载，0..100 为百分比 */
+    val downloadProgress = mutableStateOf<Int?>(null)
+    private var downloadId: Long? = null
+
     private fun prefs() = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     /** 自动检查（打开 App 时） */
@@ -44,10 +48,8 @@ object UpdateChecker {
         get() = prefs().getBoolean("update_use_accel", true)
         set(value) = prefs().edit().putBoolean("update_use_accel", value).apply()
 
-    /** 已经提醒过的版本，避免每次都弹 */
-    var skipped: String?
-        get() = prefs().getString("skipped_version", null)
-        set(value) = prefs().edit().putString("skipped_version", value).apply()
+    /** 本次运行里点过"稍后"的版本；重启后会重新提示 */
+    var skipped: String? = null
 
     private val mirrors = listOf(
         "https://gh-proxy.com/",
@@ -57,14 +59,50 @@ object UpdateChecker {
 
     fun accelerate(url: String): String = mirrors.first() + url
 
+    /** 由界面每秒调用：刷新下载进度，完成后拉起安装 */
+    fun refreshDownload(context: Context) {
+        val id = downloadId ?: return
+        val dm = context.getSystemService(android.app.DownloadManager::class.java) ?: return
+        val cursor = dm.query(android.app.DownloadManager.Query().setFilterById(id)) ?: return
+        cursor.use { c ->
+            if (!c.moveToFirst()) return
+            val status = c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS))
+            val total = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+            val done = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+            if (status == android.app.DownloadManager.STATUS_SUCCESSFUL) {
+                downloadProgress.value = null
+                downloadId = null
+                runCatching {
+                    val uri = dm.getUriForDownloadedFile(id) ?: return@runCatching
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
+                }
+            } else if (status == android.app.DownloadManager.STATUS_FAILED) {
+                downloadProgress.value = null
+                downloadId = null
+                toast("下载失败，可以关掉加速再试")
+            } else {
+                downloadProgress.value = if (total > 0) (done * 100 / total).toInt() else 0
+            }
+        }
+    }
+
     fun currentVersion(): String = runCatching {
         templateApp.packageManager.getPackageInfo(templateApp.packageName, 0).versionName ?: "0"
     }.getOrDefault("0")
 
     fun checkNow(context: Context, silent: Boolean = false) {
-        if (checking.value) return
+        if (checking.value) {
+            if (!silent) toast("正在检查更新，请稍候…")
+            return
+        }
         checking.value = true
         error.value = null
+        if (!silent) toast("正在检查更新…")
         thread {
             runCatching {
                 var text: String? = null
@@ -74,8 +112,8 @@ object UpdateChecker {
                         val conn = URL(u).openConnection() as HttpURLConnection
                         conn.setRequestProperty("User-Agent", "Yike")
                         conn.setRequestProperty("Accept", "application/vnd.github+json")
-                        conn.connectTimeout = 8000
-                        conn.readTimeout = 8000
+                        conn.connectTimeout = 5000
+                        conn.readTimeout = 5000
                         if (conn.responseCode in 200..299) {
                             text = conn.inputStream.bufferedReader().use { it.readText() }
                             break
@@ -95,7 +133,7 @@ object UpdateChecker {
                 val url = asset?.getString("browser_download_url") ?: ""
                 if (isNewer(tag, currentVersion()) && url.isNotEmpty()) {
                     val info = Info(tag, body, url)
-                    if (!silent || skipped != tag) {
+                    if (!silent || (skipped != tag && dialogState.value == null)) {
                         dialogState.value = info
                     }
                 } else if (!silent) {
@@ -134,7 +172,25 @@ object UpdateChecker {
     fun openDownload(context: Context, info: Info) {
         val url = if (useAccel) accelerate(info.apkUrl) else info.apkUrl
         runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val dm = context.getSystemService(android.app.DownloadManager::class.java)
+            if (dm != null) {
+                val request = android.app.DownloadManager.Request(Uri.parse(url))
+                    .setTitle("一刻 ${info.version}")
+                    .setDescription("正在下载新版本")
+                    .setNotificationVisibility(
+                        android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                    )
+                    .setDestinationInExternalPublicDir(
+                        android.os.Environment.DIRECTORY_DOWNLOADS,
+                        "yike-${info.version}.apk",
+                    )
+                    .setMimeType("application/vnd.android.package-archive")
+                downloadId = dm.enqueue(request)
+                downloadProgress.value = 0
+                toast("已开始下载")
+            } else {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
         }
     }
 }
