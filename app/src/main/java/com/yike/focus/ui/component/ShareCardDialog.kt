@@ -101,7 +101,7 @@ fun ShareCardDialog() {
         title = "打卡分享",
         onDismissRequest = { ShareEvent.show.value = false },
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState())) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -191,7 +191,7 @@ fun ShareCardDialog() {
                             if (total == 0) {
                                 Text("这段时间还没有专注记录", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
                             } else {
-                                Donut(data.byTitle.map { it.second.toFloat() }, Modifier.size(96.dp))
+                                Donut(data.byTitle.map { it.second.toFloat() }, Modifier.size(104.dp))
                                 Spacer(Modifier.height(8.dp))
                                 data.byTitle.take(3).forEach { (title, sec) ->
                                     Text("$title · ${sec / 60} 分钟", fontSize = 11.sp, color = colorScheme.onSurface)
