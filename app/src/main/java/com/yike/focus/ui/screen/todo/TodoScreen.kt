@@ -91,6 +91,7 @@ fun TodoScreen(
     var checkIn by remember { mutableStateOf<Todo?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var bgFor by remember { mutableStateOf<Todo?>(null) }
+    var bgMenuFor by remember { mutableStateOf<Todo?>(null) }
     val focusState by FocusTimer.state.collectAsState()
 
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
@@ -217,21 +218,18 @@ fun TodoScreen(
             onDismiss = { detailed = null },
             onEdit = { detailed = null; editing = todo },
             onChangeBackground = {
-                bgFor = todo
+                bgMenuFor = todo
                 detailed = null
-                pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
             onOpenWhitelist = { detailed = null; navController.push(Route.Whitelist) },
             onOpenHistory = { detailed = null; navController.push(Route.History) },
             onMoveUp = {
                 TodoStore.moveTodo(todo, up = true)
                 todos = TodoStore.todos()
-                detailed = null
             },
             onMoveDown = {
                 TodoStore.moveTodo(todo, up = false)
                 todos = TodoStore.todos()
-                detailed = null
             },
             onDelete = { detailed = null; deleting = todo },
         )
@@ -295,6 +293,174 @@ fun TodoScreen(
                         checkIn = null
                     },
                     modifier = Modifier.weight(1f),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
+    }
+
+    bgMenuFor?.let { todo ->
+        top.yukonga.miuix.kmp.overlay.OverlayDialog(
+            show = true,
+            title = "待办卡片背景",
+            summary = "可以换成自己的图，也可以恢复默认",
+            onDismissRequest = { bgMenuFor = null },
+        ) {
+            Column {
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "从相册选一张图",
+                    onClick = {
+                        bgFor = todo
+                        bgMenuFor = null
+                        pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "恢复默认背景",
+                    onClick = {
+                        todo.bgPath?.let { old -> runCatching { File(old).delete() } }
+                        TodoStore.updateTodo(todo.copy(bgPath = null))
+                        todos = TodoStore.todos()
+                        bgMenuFor = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
+    }
+
+    deleting?.let { todo ->
+        com.yike.focus.ui.component.miuix.ConfirmDialog(
+            show = true,
+            title = "删除待办",
+            summary = "删除「${todo.title}」？已经产生的专注记录会保留。",
+            confirmText = "删除",
+            dismissText = "取消",
+            onDismiss = { deleting = null },
+            onConfirm = {
+                Reminders.cancel(context, todo)
+                TodoStore.deleteTodo(todo.id)
+                todos = TodoStore.todos()
+                deleting = null
+            },
+        )
+    }
+
+    detailed?.let { todo ->
+        TaskDetailDialog(
+            todo = todo,
+            onDismiss = { detailed = null },
+            onEdit = { detailed = null; editing = todo },
+            onChangeBackground = {
+                bgMenuFor = todo
+                detailed = null
+            },
+            onOpenWhitelist = { detailed = null; navController.push(Route.Whitelist) },
+            onOpenHistory = { detailed = null; navController.push(Route.History) },
+            onMoveUp = {
+                TodoStore.moveTodo(todo, up = true)
+                todos = TodoStore.todos()
+            },
+            onMoveDown = {
+                TodoStore.moveTodo(todo, up = false)
+                todos = TodoStore.todos()
+            },
+            onDelete = { detailed = null; deleting = todo },
+        )
+    }
+
+    com.yike.focus.data.RoundEvent.celebrateTitle?.let { name ->
+        top.yukonga.miuix.kmp.overlay.OverlayDialog(
+            show = true,
+            title = "恭喜完成本次专注",
+            summary = "「$name」的计划轮数已经完成，真棒！",
+            onDismissRequest = { com.yike.focus.data.RoundEvent.celebrateTitle = null },
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "取消",
+                    onClick = { com.yike.focus.data.RoundEvent.celebrateTitle = null },
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(12.dp))
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "去打卡分享",
+                    onClick = { com.yike.focus.data.RoundEvent.celebrateTitle = null },
+                    modifier = Modifier.weight(1f),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
+    }
+
+    checkIn?.let { todo ->
+        top.yukonga.miuix.kmp.overlay.OverlayDialog(
+            show = true,
+            title = "打卡提示",
+            summary = "「${todo.title}」是「不计时」类型的待办，确认即完成一次。",
+            onDismissRequest = { checkIn = null },
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "取消",
+                    onClick = { checkIn = null },
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(12.dp))
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "确定",
+                    onClick = {
+                        val now = System.currentTimeMillis()
+                        TodoStore.insertSession(
+                            com.yike.focus.data.FocusSession(
+                                todoId = todo.id,
+                                title = todo.title,
+                                startTs = now,
+                                endTs = now,
+                                seconds = 0,
+                                kind = "focus",
+                                abandoned = false,
+                            )
+                        )
+                        todos = TodoStore.todos()
+                        refreshKey++
+                        checkIn = null
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
+    }
+
+    bgMenuFor?.let { todo ->
+        top.yukonga.miuix.kmp.overlay.OverlayDialog(
+            show = true,
+            title = "待办卡片背景",
+            summary = "可以换成自己的图，也可以恢复默认",
+            onDismissRequest = { bgMenuFor = null },
+        ) {
+            Column {
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "从相册选一张图",
+                    onClick = {
+                        bgFor = todo
+                        bgMenuFor = null
+                        pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "恢复默认背景",
+                    onClick = {
+                        todo.bgPath?.let { old -> runCatching { File(old).delete() } }
+                        TodoStore.updateTodo(todo.copy(bgPath = null))
+                        todos = TodoStore.todos()
+                        bgMenuFor = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
                     colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
                 )
             }

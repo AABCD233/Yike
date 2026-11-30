@@ -228,18 +228,18 @@ object TodoStore {
     }
 
     fun moveTodo(todo: Todo, up: Boolean) {
-        val list = todos()
-        val index = list.indexOfFirst { it.id == todo.id }
+        // 只在同一个清单（setId 相同，含未分组）内部移动，避免跨清单乱序
+        val group = todos().filter { it.setId == todo.setId }.sortedBy { it.sortOrder }
+        val index = group.indexOfFirst { it.id == todo.id }
         if (index < 0) return
         val target = if (up) index - 1 else index + 1
-        if (target !in list.indices) return
-        val a = list[index]
-        val b = list[target]
-        updateOrder(a.id, b.sortOrder.let { if (it == 0) target else it })
-        updateOrder(b.id, a.sortOrder.let { if (it == 0) index else it })
-        // 两条 sort_order 相同的兜底：直接写入下标
-        updateOrder(a.id, target)
-        updateOrder(b.id, index)
+        if (target !in group.indices) return
+        val list = group.toMutableList()
+        val tmp = list[index]
+        list[index] = list[target]
+        list[target] = tmp
+        // 重排后按顺序写回 sort_order，保证列表立即反映新顺序
+        list.forEachIndexed { i, t -> updateOrder(t.id, i) }
     }
 
     private fun updateOrder(id: Long, order: Int) {

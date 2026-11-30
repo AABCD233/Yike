@@ -83,7 +83,29 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
     var detailTodo by remember { mutableStateOf<Todo?>(null) }
     var editingTodo by remember { mutableStateOf<Todo?>(null) }
     var deletingTodo by remember { mutableStateOf<Todo?>(null) }
+    var bgMenuFor by remember { mutableStateOf<Todo?>(null) }
+    var bgFor by remember { mutableStateOf<Todo?>(null) }
     var newTodoFor by remember { mutableStateOf<TodoSet?>(null) }
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
+    ) { uri: android.net.Uri? ->
+        val todo = bgFor
+        if (uri != null && todo != null) {
+            runCatching {
+                val dir = java.io.File(context.filesDir, "todo_bg").apply { mkdirs() }
+                todo.bgPath?.let { old -> runCatching { java.io.File(old).delete() } }
+                val file = java.io.File(dir, "todo_${todo.id}_${System.currentTimeMillis()}.jpg")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { out -> input.copyTo(out) }
+                }
+                TodoStore.updateTodo(todo.copy(bgPath = file.absolutePath))
+                refresh++
+            }
+        }
+        bgFor = null
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
         Row(
@@ -355,17 +377,16 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
             onDismiss = { detailTodo = null },
             onEdit = { detailTodo = null; editingTodo = todo },
             onChangeBackground = {
-                // 背景直接切换纯色，图片仍可在专注页设置
-                val next = ((todo.id % 5) + 1).toInt() % 5
-                com.yike.focus.data.FocusLook.setPresetOf(todo.id, next)
-                com.yike.focus.data.FocusLook.setImageOf(todo.id, null)
-                refresh++
+                bgMenuFor = todo
                 detailTodo = null
             },
             onOpenWhitelist = { detailTodo = null; navController.push(Route.WhitelistOpen) },
             onOpenHistory = { detailTodo = null; navController.push(Route.History) },
             onMoveUp = { TodoStore.moveTodo(todo, up = true); refresh++ },
-            onMoveDown = { TodoStore.moveTodo(todo, up = false); refresh++ },
+            onMoveDown = {
+                TodoStore.moveTodo(todo, up = false)
+                refresh++
+            },
             onDelete = { detailTodo = null; deletingTodo = todo },
         )
     }
@@ -380,6 +401,42 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                 editingTodo = null
             },
         )
+    }
+
+    bgMenuFor?.let { todo ->
+        OverlayDialog(
+            show = true,
+            title = "待办卡片背景",
+            summary = "可以换成自己的图，也可以恢复默认",
+            onDismissRequest = { bgMenuFor = null },
+        ) {
+            Column {
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "从相册选一张图",
+                    onClick = {
+                        bgFor = todo
+                        bgMenuFor = null
+                        pickImage.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "恢复默认背景",
+                    onClick = {
+                        todo.bgPath?.let { old -> runCatching { java.io.File(old).delete() } }
+                        TodoStore.updateTodo(todo.copy(bgPath = null))
+                        refresh++
+                        bgMenuFor = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
     }
 
     deletingTodo?.let { todo ->
