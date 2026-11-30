@@ -434,6 +434,24 @@ object TodoStore {
         ).use { c -> return if (c.moveToFirst()) c.getInt(0) else 0 }
     }
 
+    /** 连续专注天数（从今天或昨天往前数） */
+    fun streakDays(): Int {
+        var streak = 0
+        var day = LocalDate.now()
+        // 今天还没专注时，从昨天开始数
+        if (summary(dayStartMillis(day), dayEndMillis(day)).count == 0) {
+            day = day.minusDays(1)
+        }
+        while (true) {
+            val s = summary(dayStartMillis(day), dayEndMillis(day))
+            if (s.count <= 0) break
+            streak++
+            day = day.minusDays(1)
+            if (streak > 3650) break
+        }
+        return streak
+    }
+
     /** 最近 n 个月每月专注秒数，index 0 = 最早 */
     fun monthlySeconds(months: Int): List<Pair<String, Int>> {
         val out = mutableListOf<Pair<String, Int>>()

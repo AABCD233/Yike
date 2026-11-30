@@ -242,6 +242,9 @@ fun FocusScreen(navController: Navigator) {
                     seconds = finishedSeconds,
                     breakMinutes = breakMin,
                     isLongBreak = isLongBreak,
+                    onShare = {
+                        navController.push(com.yike.focus.ui.navigation3.Route.ShareCard)
+                    },
                     onBreak = {
                         finishedTitle = null
                         FocusTimer.startRest(
@@ -835,6 +838,7 @@ private fun FinishDialog(
     seconds: Int,
     breakMinutes: Int,
     isLongBreak: Boolean,
+    onShare: () -> Unit,
     onBreak: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -865,6 +869,14 @@ private fun FinishDialog(
                     onClick = onBreak,
                     modifier = Modifier.weight(1f),
                     colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "去打卡分享",
+                    onClick = onShare,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

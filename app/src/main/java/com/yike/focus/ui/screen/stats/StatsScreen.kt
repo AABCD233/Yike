@@ -91,6 +91,14 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("统计数据", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { navController.push(Route.ShareCard) }) {
+                    Icon(
+                        androidx.compose.material.icons.Icons.Rounded.Share,
+                        contentDescription = "分享打卡卡片",
+                        tint = colorScheme.onBackground,
+                    )
+                }
             }
         }
 
