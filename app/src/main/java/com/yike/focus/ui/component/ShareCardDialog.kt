@@ -101,7 +101,7 @@ fun ShareCardDialog() {
         title = "打卡分享",
         onDismissRequest = { ShareEvent.show.value = false },
     ) {
-        Column(modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -111,12 +111,12 @@ fun ShareCardDialog() {
                         drawLayer(graphicsLayer)
                     }
                     .background(colorScheme.surfaceContainer)
-                    .padding(16.dp),
+                    .padding(14.dp),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         "${d.year}年${d.monthValue}月${d.dayOfMonth}日",
-                        fontSize = 20.sp,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface,
                     )
@@ -191,7 +191,7 @@ fun ShareCardDialog() {
                             if (total == 0) {
                                 Text("这段时间还没有专注记录", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
                             } else {
-                                Donut(data.byTitle.map { it.second.toFloat() }, Modifier.size(110.dp))
+                                Donut(data.byTitle.map { it.second.toFloat() }, Modifier.size(96.dp))
                                 Spacer(Modifier.height(8.dp))
                                 data.byTitle.take(3).forEach { (title, sec) ->
                                     Text("$title · ${sec / 60} 分钟", fontSize = 11.sp, color = colorScheme.onSurface)
@@ -302,7 +302,11 @@ private fun Donut(slices: List<Float>, modifier: Modifier = Modifier) {
 
 /** 把截图像素裁成圆角，避免分享出去是直角 */
 private fun rounded(bitmap: ImageBitmap, radiusPx: Float): Bitmap {
-    val src = bitmap.asAndroidBitmap()
+    val raw = bitmap.asAndroidBitmap()
+    // toImageBitmap() 给的是 HARDWARE 位图，BitmapShader 不支持，先拷贝成 ARGB_8888
+    val src = if (raw.config == Bitmap.Config.HARDWARE) {
+        raw.copy(Bitmap.Config.ARGB_8888, false) ?: raw
+    } else raw
     val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(out)
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
