@@ -79,8 +79,5 @@ sealed interface Route : NavKey, Parcelable {
     @Serializable
     data object LockSettingsRoute : Route
 
-    @Parcelize
-    @Serializable
-    data object ShareCard : Route
 
 }

@@ -27,6 +27,21 @@ object Quotes {
     fun cachedFrom(): String? = prefs().getString("quote_from", null)
 
     /** 联网拿一条新的，失败就返回 null（调用方继续用缓存） */
+        /** 分享卡片用：限定长度，拿不到就返回兜底句 */
+    suspend fun fetchShort(maxLength: Int = 28): String = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = Request.Builder()
+                .url("https://v1.hitokoto.cn/?c=i&c=d&c=k&encode=json&charset=utf-8&max_length=$maxLength&min_length=6")
+                .build()
+            templateApp.okhttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use "有志者事竟成"
+                val json = JSONObject(response.body.string())
+                val text = json.optString("hitokoto").trim()
+                if (text.isEmpty()) "有志者事竟成" else text
+            }
+        }.getOrDefault("有志者事竟成")
+    }
+
     suspend fun fetch(): Pair<String, String>? = withContext(Dispatchers.IO) {
         runCatching {
             val request = Request.Builder()

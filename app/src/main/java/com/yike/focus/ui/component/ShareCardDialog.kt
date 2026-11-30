@@ -1,4 +1,4 @@
-package com.yike.focus.ui.screen.share
+package com.yike.focus.ui.component
 
 import android.content.ContentValues
 import android.content.Context
@@ -10,28 +10,25 @@ import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -41,43 +38,41 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.yike.focus.data.Quotes
+import com.yike.focus.data.ShareEvent
 import com.yike.focus.data.TodoStore
-import com.yike.focus.ui.navigation3.Navigator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import java.io.File
 import java.io.FileOutputStream
 import java.time.LocalDate
 
-private val chartColors = listOf(
-    Color(0xFFF27FA5), Color(0xFF5B8DEF), Color(0xFF4FC7B0),
-    Color(0xFFD08B4E), Color(0xFF9B7BE0), Color(0xFFE8553E),
-)
-
 @Composable
-fun ShareCardScreen(navController: Navigator) {
+fun ShareCardDialog() {
+    if (!ShareEvent.show.value) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var date by remember { mutableIntStateOf(LocalDate.now().toEpochDay().toInt()) }
     var range by remember { mutableIntStateOf(0) }
+    var quote by remember { mutableStateOf("有志者事竟成") }
+
+    LaunchedEffect(Unit) { quote = Quotes.fetchShort(28) }
 
     val d = LocalDate.ofEpochDay(date.toLong())
     val data = remember(date, range) {
@@ -88,105 +83,81 @@ fun ShareCardScreen(navController: Navigator) {
         }
         val day = TodoStore.summary(TodoStore.dayStartMillis(d), TodoStore.dayEndMillis(d))
         val rangeSum = TodoStore.summary(from, to)
-        ShareData(
+        CardData(
             dayCount = day.count,
             daySeconds = day.seconds,
             rangeSeconds = rangeSum.seconds,
             byTitle = TodoStore.secondsByTitle(from, to),
             activeDays = TodoStore.activeDays(),
             streak = TodoStore.streakDays(),
-            quote = Quotes.cached(),
         )
     }
 
     val graphicsLayer = rememberGraphicsLayer()
     val total = data.byTitle.sumOf { it.second }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xCC000000))) {
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = {
-                    scope.launch {
-                        val bmp = withContext(Dispatchers.Main) { graphicsLayer.toImageBitmap() }
-                        saveToGallery(context, bmp)
-                    }
-                }) {
-                    Icon(Icons.Rounded.Download, contentDescription = "保存到相册", tint = Color.White)
-                }
-                IconButton(onClick = {
-                    scope.launch {
-                        val bmp = withContext(Dispatchers.Main) { graphicsLayer.toImageBitmap() }
-                        shareImage(context, bmp)
-                    }
-                }) {
-                    Icon(Icons.Rounded.Share, contentDescription = "分享", tint = Color.White)
-                }
-                IconButton(onClick = { navController.pop() }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "关闭", tint = Color.White)
-                }
-            }
-
+    OverlayDialog(
+        show = true,
+        title = "打卡分享",
+        onDismissRequest = { ShareEvent.show.value = false },
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp)
-                    .clip(RoundedCornerShape(26.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .drawWithContent {
                         graphicsLayer.record { this@drawWithContent.drawContent() }
                         drawLayer(graphicsLayer)
                     }
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF17324F), Color(0xFF10233A), Color(0xFF0B1828))
-                        )
-                    )
-                    .padding(20.dp),
+                    .background(colorScheme.surfaceContainer)
+                    .padding(16.dp),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         "${d.year}年${d.monthValue}月${d.dayOfMonth}日",
-                        fontSize = 24.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
+                        color = colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Badge("共专注 ${data.activeDays} 天")
-                        Badge("连续专注 ${data.streak} 天")
+                        Chip("共专注 ${data.activeDays} 天")
+                        Chip("连续专注 ${data.streak} 天")
                     }
-                    Spacer(Modifier.height(14.dp))
-
+                    Spacer(Modifier.height(12.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .padding(14.dp),
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colorScheme.primaryContainer.copy(alpha = 0.55f))
+                            .padding(12.dp),
                     ) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("当日专注", fontSize = 13.sp, color = Color.White.copy(alpha = 0.75f))
+                                Text("当日专注", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
                                 Spacer(Modifier.weight(1f))
-                                IconButton(onClick = { date -= 1 }, modifier = Modifier.size(26.dp)) {
-                                    Text("‹", fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f))
-                                }
-                                IconButton(onClick = { date += 1 }, modifier = Modifier.size(26.dp)) {
-                                    Text("›", fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f))
-                                }
+                                Text(
+                                    "‹",
+                                    fontSize = 18.sp,
+                                    color = colorScheme.onSurface,
+                                    modifier = Modifier.clickable { date -= 1 }.padding(horizontal = 8.dp),
+                                )
+                                Text(
+                                    "›",
+                                    fontSize = 18.sp,
+                                    color = colorScheme.onSurface,
+                                    modifier = Modifier.clickable { date += 1 }.padding(horizontal = 8.dp),
+                                )
                             }
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(4.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Metric("次数", data.dayCount.toString(), "")
-                                Metric("时长", (data.daySeconds / 60).toString(), "分钟")
+                                Stat("次数", data.dayCount.toString(), "")
+                                Stat("时长", (data.daySeconds / 60).toString(), "分钟")
                             }
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
-
+                    Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("日", "周", "月").forEachIndexed { i, label ->
                             val selected = range == i
@@ -194,102 +165,110 @@ fun ShareCardScreen(navController: Navigator) {
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
-                                        if (selected) Color.White.copy(alpha = 0.22f)
-                                        else Color.White.copy(alpha = 0.08f)
+                                        if (selected) colorScheme.primary
+                                        else colorScheme.surfaceContainerHigh
                                     )
-                                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                                    .clickable { range = i }
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
                             ) {
                                 Text(
                                     label,
                                     fontSize = 12.sp,
-                                    color = if (selected) Color.White else Color.White.copy(alpha = 0.65f),
+                                    color = if (selected) colorScheme.onPrimary else colorScheme.onSurface,
                                 )
                             }
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
-
+                    Spacer(Modifier.height(12.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
-                            .padding(14.dp),
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colorScheme.surfaceContainerHigh)
+                            .padding(12.dp),
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             if (total == 0) {
-                                Text("这段时间还没有专注记录", fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
+                                Text("这段时间还没有专注记录", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
                             } else {
-                                Donut(
-                                    slices = data.byTitle.map { it.second.toFloat() },
-                                    modifier = Modifier.size(120.dp),
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                data.byTitle.take(3).forEachIndexed { i, (title, sec) ->
-                                    Text(
-                                        "$title · ${sec / 60} 分钟",
-                                        fontSize = 11.sp,
-                                        color = Color.White.copy(alpha = 0.8f),
-                                    )
+                                Donut(data.byTitle.map { it.second.toFloat() }, Modifier.size(110.dp))
+                                Spacer(Modifier.height(8.dp))
+                                data.byTitle.take(3).forEach { (title, sec) ->
+                                    Text("$title · ${sec / 60} 分钟", fontSize = 11.sp, color = colorScheme.onSurface)
                                 }
-                                Spacer(Modifier.height(6.dp))
+                                Spacer(Modifier.height(4.dp))
                                 Text(
                                     "总计 ${data.rangeSeconds / 3600} 小时 ${data.rangeSeconds % 3600 / 60} 分钟",
                                     fontSize = 12.sp,
-                                    color = Color.White,
+                                    color = colorScheme.onSurface,
                                 )
                             }
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        "「${data.quote}」",
-                        fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.55f),
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "一刻 · 专注记录",
-                        fontSize = 10.sp,
-                        color = Color.White.copy(alpha = 0.35f),
-                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("「$quote」", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+                    Spacer(Modifier.height(2.dp))
+                    Text("一刻 · 专注记录", fontSize = 10.sp, color = colorScheme.onSurfaceVariantSummary.copy(alpha = 0.6f))
                 }
             }
-            Spacer(Modifier.height(24.dp))
+
+            Spacer(Modifier.height(12.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    text = "保存到相册",
+                    onClick = {
+                        scope.launch {
+                            val bmp = withContext(Dispatchers.Main) { graphicsLayer.toImageBitmap() }
+                            saveToGallery(context, bmp)
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = "分享",
+                    onClick = {
+                        scope.launch {
+                            val bmp = withContext(Dispatchers.Main) { graphicsLayer.toImageBitmap() }
+                            shareImage(context, bmp)
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
         }
     }
 }
 
-private data class ShareData(
+private data class CardData(
     val dayCount: Int,
     val daySeconds: Int,
     val rangeSeconds: Int,
     val byTitle: List<Pair<String, Int>>,
     val activeDays: Int,
     val streak: Int,
-    val quote: String,
 )
 
 @Composable
-private fun Badge(text: String) {
+private fun Chip(text: String) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFFF27FA5).copy(alpha = 0.9f))
+            .background(colorScheme.primary.copy(alpha = 0.18f))
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        Text(text, fontSize = 11.sp, color = Color(0xFF3A1B28))
+        Text(text, fontSize = 11.sp, color = colorScheme.onSurface)
     }
 }
 
 @Composable
-private fun Metric(label: String, value: String, unit: String) {
+private fun Stat(label: String, value: String, unit: String) {
     Column {
-        Text(label, fontSize = 11.sp, color = Color.White.copy(alpha = 0.65f))
+        Text(label, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(value, fontSize = 26.sp, fontWeight = FontWeight.Light, color = Color.White)
+            Text(value, fontSize = 22.sp, fontWeight = FontWeight.Light, color = colorScheme.onSurface)
             if (unit.isNotEmpty()) {
-                Text(unit, fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f), modifier = Modifier.padding(start = 2.dp, bottom = 4.dp))
+                Text(unit, fontSize = 10.sp, color = colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 2.dp, bottom = 3.dp))
             }
         }
     }
@@ -298,12 +277,13 @@ private fun Metric(label: String, value: String, unit: String) {
 @Composable
 private fun Donut(slices: List<Float>, modifier: Modifier = Modifier) {
     val sum = slices.sum().coerceAtLeast(1f)
+    val palette = listOf(colorScheme.primary, colorScheme.secondary, colorScheme.tertiary, colorScheme.primaryContainer)
     Canvas(modifier = modifier) {
         var start = -90f
         slices.forEachIndexed { i, v ->
             val sweep = v / sum * 360f
             drawArc(
-                color = chartColors[i % chartColors.size],
+                color = palette[i % palette.size],
                 startAngle = start,
                 sweepAngle = sweep,
                 useCenter = true,

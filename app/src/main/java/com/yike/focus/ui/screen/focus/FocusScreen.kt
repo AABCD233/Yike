@@ -242,9 +242,7 @@ fun FocusScreen(navController: Navigator) {
                     seconds = finishedSeconds,
                     breakMinutes = breakMin,
                     isLongBreak = isLongBreak,
-                    onShare = {
-                        navController.push(com.yike.focus.ui.navigation3.Route.ShareCard)
-                    },
+                    onShare = { com.yike.focus.data.ShareEvent.show.value = true },
                     onBreak = {
                         finishedTitle = null
                         FocusTimer.startRest(

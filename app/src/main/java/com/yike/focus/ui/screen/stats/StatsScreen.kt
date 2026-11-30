@@ -93,7 +93,7 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
             ) {
                 Text("统计数据", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = { navController.push(Route.ShareCard) }) {
+                IconButton(onClick = { com.yike.focus.data.ShareEvent.show.value = true }) {
                     Icon(
                         androidx.compose.material.icons.Icons.Rounded.Share,
                         contentDescription = "分享打卡卡片",

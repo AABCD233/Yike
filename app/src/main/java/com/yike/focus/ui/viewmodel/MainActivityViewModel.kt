@@ -78,11 +78,13 @@ private class MainPageState(
     private val savedStateHandle: SavedStateHandle,
 ) {
     init {
-        val savedPage = savedStateHandle.get<Int>(SELECTED_MAIN_PAGE_KEY) ?: 0
+        val savedPage = savedStateHandle.get<Int>(SELECTED_MAIN_PAGE_KEY)
+            ?: MainPagerConfig.DEFAULT_PAGE_INDEX
         savedStateHandle[SELECTED_MAIN_PAGE_KEY] = MainPagerConfig.coercePage(savedPage)
     }
 
-    val selectedPage: StateFlow<Int> = savedStateHandle.getStateFlow(SELECTED_MAIN_PAGE_KEY, 0)
+    val selectedPage: StateFlow<Int> =
+        savedStateHandle.getStateFlow(SELECTED_MAIN_PAGE_KEY, MainPagerConfig.DEFAULT_PAGE_INDEX)
 
     fun updateSelectedPage(page: Int) {
         savedStateHandle[SELECTED_MAIN_PAGE_KEY] = MainPagerConfig.coercePage(page)
@@ -92,6 +94,8 @@ private class MainPageState(
 object MainPagerConfig {
     const val PAGE_COUNT = 5
     const val LAST_PAGE_INDEX = PAGE_COUNT - 1
+    /** 默认进入「待办」页（0=锁机, 1=待办） */
+    const val DEFAULT_PAGE_INDEX = 1
 
     fun coercePage(page: Int): Int = page.coerceIn(0, LAST_PAGE_INDEX)
 }
