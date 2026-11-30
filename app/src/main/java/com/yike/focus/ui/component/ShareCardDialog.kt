@@ -277,7 +277,12 @@ private fun Stat(label: String, value: String, unit: String) {
 @Composable
 private fun Donut(slices: List<Float>, modifier: Modifier = Modifier) {
     val sum = slices.sum().coerceAtLeast(1f)
-    val palette = listOf(colorScheme.primary, colorScheme.secondary, colorScheme.tertiary, colorScheme.primaryContainer)
+    val palette = listOf(
+        colorScheme.primary,
+        colorScheme.secondary,
+        colorScheme.primaryVariant.takeIf { false } ?: colorScheme.secondaryContainer,
+        colorScheme.primaryContainer,
+    )
     Canvas(modifier = modifier) {
         var start = -90f
         slices.forEachIndexed { i, v ->
