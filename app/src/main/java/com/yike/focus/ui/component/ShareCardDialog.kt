@@ -300,8 +300,24 @@ private fun Donut(slices: List<Float>, modifier: Modifier = Modifier) {
     }
 }
 
+/** 把截图像素裁成圆角，避免分享出去是直角 */
+private fun rounded(bitmap: ImageBitmap, radiusPx: Float): Bitmap {
+    val src = bitmap.asAndroidBitmap()
+    val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(out)
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        shader = android.graphics.BitmapShader(
+            src, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP
+        )
+    }
+    val rect = android.graphics.RectF(0f, 0f, src.width.toFloat(), src.height.toFloat())
+    canvas.drawRoundRect(rect, radiusPx, radiusPx, paint)
+    return out
+}
+
 private fun saveToGallery(context: Context, bitmap: ImageBitmap) {
     runCatching {
+        val roundedBmp = rounded(bitmap, with(context.resources.displayMetrics) { 20 * density })
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "yike_${System.currentTimeMillis()}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
@@ -309,7 +325,7 @@ private fun saveToGallery(context: Context, bitmap: ImageBitmap) {
         }
         val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("无法创建文件")
         context.contentResolver.openOutputStream(uri)?.use { out ->
-            bitmap.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)
+            roundedBmp.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
         Toast.makeText(context, "已保存到相册", Toast.LENGTH_SHORT).show()
     }.onFailure { Toast.makeText(context, "保存失败：${it.message}", Toast.LENGTH_SHORT).show() }
@@ -317,10 +333,11 @@ private fun saveToGallery(context: Context, bitmap: ImageBitmap) {
 
 private fun shareImage(context: Context, bitmap: ImageBitmap) {
     runCatching {
+        val roundedBmp = rounded(bitmap, with(context.resources.displayMetrics) { 20 * density })
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
         val file = File(dir, "yike_card.png")
         FileOutputStream(file).use { out ->
-            bitmap.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)
+            roundedBmp.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
         val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {

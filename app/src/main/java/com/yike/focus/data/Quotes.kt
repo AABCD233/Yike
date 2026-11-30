@@ -27,19 +27,22 @@ object Quotes {
     fun cachedFrom(): String? = prefs().getString("quote_from", null)
 
     /** 联网拿一条新的，失败就返回 null（调用方继续用缓存） */
-        /** 分享卡片用：限定长度，拿不到就返回兜底句 */
+        /** 分享卡片用：只要"哲学/励志"类的短句，诗句和悲情句一律不要 */
     suspend fun fetchShort(maxLength: Int = 28): String = withContext(Dispatchers.IO) {
-        runCatching {
-            val request = Request.Builder()
-                .url("https://v1.hitokoto.cn/?c=i&c=d&c=k&encode=json&charset=utf-8&max_length=$maxLength&min_length=6")
-                .build()
-            templateApp.okhttpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@use "有志者事竟成"
-                val json = JSONObject(response.body.string())
-                val text = json.optString("hitokoto").trim()
-                if (text.isEmpty()) "有志者事竟成" else text
-            }
-        }.getOrDefault("有志者事竟成")
+        val badWords = listOf("恨", "贫", "哀", "死", "离", "愁", "泪", "苦", "悲", "孤独", "寂寞", "无奈")
+        repeat(3) {
+            val text = runCatching {
+                val request = Request.Builder()
+                    .url("https://v1.hitokoto.cn/?c=k&encode=json&charset=utf-8&max_length=$maxLength&min_length=8")
+                    .build()
+                templateApp.okhttpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use ""
+                    JSONObject(response.body.string()).optString("hitokoto").trim()
+                }
+            }.getOrDefault("")
+            if (text.length in 6..maxLength && badWords.none { text.contains(it) }) return@withContext text
+        }
+        "有志者事竟成"
     }
 
     suspend fun fetch(): Pair<String, String>? = withContext(Dispatchers.IO) {
