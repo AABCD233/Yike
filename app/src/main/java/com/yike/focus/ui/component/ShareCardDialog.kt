@@ -280,7 +280,7 @@ private fun Donut(slices: List<Float>, modifier: Modifier = Modifier) {
     val palette = listOf(
         colorScheme.primary,
         colorScheme.secondary,
-        colorScheme.primaryVariant.takeIf { false } ?: colorScheme.secondaryContainer,
+        colorScheme.secondaryContainer,
         colorScheme.primaryContainer,
     )
     Canvas(modifier = modifier) {
