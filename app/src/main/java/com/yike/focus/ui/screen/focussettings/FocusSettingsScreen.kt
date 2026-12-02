@@ -95,7 +95,7 @@ fun FocusSettingsScreen() {
                 onCheckedChange = { on ->
                     visualizer = on
                     PomodoroSettings.visualizer = on
-                    if (on && android.content.ContextCompat.checkSelfPermission(
+                    if (on && androidx.core.content.ContextCompat.checkSelfPermission(
                             context, android.Manifest.permission.RECORD_AUDIO
                         ) != android.content.pm.PackageManager.PERMISSION_GRANTED
                     ) {

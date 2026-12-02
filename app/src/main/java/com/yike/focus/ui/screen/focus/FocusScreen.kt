@@ -637,7 +637,7 @@ fun FocusScreen(navController: Navigator) {
                                     color = onBackground.copy(alpha = 0.55f),
                                     start = Offset(x, y),
                                     end = Offset(x2, y2),
-                                    strokeWidth = (2.5f * density),
+                                    strokeWidth = 2.5.dp.toPx(),
                                     cap = StrokeCap.Round,
                                 )
                             }
