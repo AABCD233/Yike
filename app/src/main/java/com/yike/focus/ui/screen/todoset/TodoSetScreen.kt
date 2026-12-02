@@ -88,6 +88,17 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
     var newTodoFor by remember { mutableStateOf<TodoSet?>(null) }
 
     val context = androidx.compose.ui.platform.LocalContext.current
+    val cropLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val todo = bgFor
+        val out = result.data?.getStringExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT)
+        if (result.resultCode == android.app.Activity.RESULT_OK && todo != null && out != null) {
+            TodoStore.updateTodo(todo.copy(bgPath = out))
+            refresh++
+        }
+        bgFor = null
+    }
     val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
     ) { uri: android.net.Uri? ->
@@ -95,13 +106,17 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
         if (uri != null && todo != null) {
             runCatching {
                 val dir = java.io.File(context.filesDir, "todo_bg").apply { mkdirs() }
-                todo.bgPath?.let { old -> runCatching { java.io.File(old).delete() } }
-                val file = java.io.File(dir, "todo_${todo.id}_${System.currentTimeMillis()}.jpg")
+                val raw = java.io.File(context.cacheDir, "crop_input.jpg")
                 context.contentResolver.openInputStream(uri)?.use { input ->
-                    file.outputStream().use { out -> input.copyTo(out) }
+                    raw.outputStream().use { out -> input.copyTo(out) }
                 }
-                TodoStore.updateTodo(todo.copy(bgPath = file.absolutePath))
-                refresh++
+                val outFile = java.io.File(dir, "todo_${todo.id}_${System.currentTimeMillis()}.jpg")
+                cropLauncher.launch(
+                    android.content.Intent(context, com.yike.focus.ui.screen.crop.CropImageActivity::class.java)
+                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_INPUT, raw.absolutePath)
+                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
+                )
+                return@rememberLauncherForActivityResult
             }
         }
         bgFor = null

@@ -94,6 +94,18 @@ fun TodoScreen(
     var bgMenuFor by remember { mutableStateOf<Todo?>(null) }
     val focusState by FocusTimer.state.collectAsState()
 
+    val cropLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val todo = bgFor
+        val out = result.data?.getStringExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT)
+        if (result.resultCode == android.app.Activity.RESULT_OK && todo != null && out != null) {
+            TodoStore.updateTodo(todo.copy(bgPath = out))
+            todos = TodoStore.todos()
+        }
+        bgFor = null
+    }
+
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         val todo = bgFor
         if (uri != null && todo != null) {
