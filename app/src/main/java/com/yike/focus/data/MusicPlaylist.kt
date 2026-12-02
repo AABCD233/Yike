@@ -74,6 +74,9 @@ object MusicPlaylist {
     }
 
     /** 当前播放位置（毫秒），没有播放器时返回 0 */
+    /** 播放器音频会话 ID，用于音频可视化 */
+    fun audioSessionId(): Int = runCatching { player?.audioSessionId ?: 0 }.getOrDefault(0)
+
     fun positionMs(): Int = runCatching { player?.currentPosition ?: 0 }.getOrDefault(0)
 
     fun durationMs(): Int = runCatching { player?.duration ?: 0 }.getOrDefault(0)

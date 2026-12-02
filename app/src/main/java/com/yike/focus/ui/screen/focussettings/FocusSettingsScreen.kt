@@ -37,6 +37,10 @@ fun FocusSettingsScreen() {
     var autoBreak by remember { mutableStateOf(PomodoroSettings.autoBreak) }
     var autoNext by remember { mutableStateOf(PomodoroSettings.autoNext) }
     var reminderService by remember { mutableStateOf(PomodoroSettings.reminderService) }
+    val audioPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
+    var visualizer by remember { mutableStateOf(PomodoroSettings.visualizer) }
     var scheduleService by remember { mutableStateOf(com.yike.focus.data.ScheduleMode.useService) }
     val context = androidx.compose.ui.platform.LocalContext.current
     var antiBurn by remember { mutableStateOf(com.yike.focus.data.AodSettings.antiBurn) }
@@ -82,6 +86,21 @@ fun FocusSettingsScreen() {
                     }
                     com.yike.focus.data.ScheduledLock.schedule(context)
                     com.yike.focus.data.ScheduledLock.scheduleExact(context)
+                },
+            )
+            SwitchPreference(
+                title = "表盘音频可视化",
+                summary = "播放背景音乐时，在计时表盘外圈显示实时波形（需要录音权限）",
+                checked = visualizer,
+                onCheckedChange = { on ->
+                    visualizer = on
+                    PomodoroSettings.visualizer = on
+                    if (on && android.content.ContextCompat.checkSelfPermission(
+                            context, android.Manifest.permission.RECORD_AUDIO
+                        ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) {
+                        audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                    }
                 },
             )
             SwitchPreference(
