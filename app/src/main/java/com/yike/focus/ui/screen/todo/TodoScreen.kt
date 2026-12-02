@@ -111,14 +111,18 @@ fun TodoScreen(
         if (uri != null && todo != null) {
             runCatching {
                 val dir = File(context.filesDir, "todo_bg").apply { mkdirs() }
-                todo.bgPath?.let { old -> runCatching { File(old).delete() } }
-                val file = File(dir, "todo_${todo.id}_${System.currentTimeMillis()}.jpg")
+                val raw = File(context.cacheDir, "crop_input.jpg")
                 context.contentResolver.openInputStream(uri)?.use { input ->
-                    file.outputStream().use { output -> input.copyTo(output) }
+                    raw.outputStream().use { output -> input.copyTo(output) }
                 }
-                TodoStore.updateTodo(todo.copy(bgPath = file.absolutePath))
+                val outFile = File(dir, "todo_${todo.id}_${System.currentTimeMillis()}.jpg")
+                cropLauncher.launch(
+                    android.content.Intent(context, com.yike.focus.ui.screen.crop.CropImageActivity::class.java)
+                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_INPUT, raw.absolutePath)
+                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
+                )
             }
-            todos = TodoStore.todos()
+            return@rememberLauncherForActivityResult
         }
         bgFor = null
     }

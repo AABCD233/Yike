@@ -66,6 +66,7 @@ fun WhitelistScreen(navController: Navigator) {
     var query by remember { mutableStateOf("") }
     var showSystem by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(AppGuard.allWhitelisted()) }
+    var systemDefaults by remember { mutableStateOf<Set<String>>(emptySet()) }
     var permissionTip by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -74,6 +75,7 @@ fun WhitelistScreen(navController: Navigator) {
         } else if (!AppGuard.hasOverlayAccess()) {
             permissionTip = "还需要「显示在其他应用上层」权限，拦截页才弹得出来。"
         }
+        systemDefaults = withContext(Dispatchers.IO) { AppGuard.defaultPackages() }
         apps = withContext(Dispatchers.IO) {
             val pm = context.packageManager
             pm.getInstalledApplications(PackageManager.GET_META_DATA)
@@ -94,7 +96,7 @@ fun WhitelistScreen(navController: Navigator) {
 
     val filtered = apps.filter { app ->
         (showSystem || !app.isSystem || selected.contains(app.packageName) ||
-            AppGuard.defaultPackages().contains(app.packageName)) &&
+            systemDefaults.contains(app.packageName)) &&
             (query.isBlank() || app.label.contains(query, true) || app.packageName.contains(query, true))
     }
 
@@ -163,7 +165,7 @@ fun WhitelistScreen(navController: Navigator) {
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         selected = if (checked) selected - app.packageName else selected + app.packageName
-                        AppGuard.saveSelection(selected)
+                        AppGuard.saveSelection(selected, systemDefaults)
                     },
                     showIndication = true,
                 ) {
@@ -199,7 +201,7 @@ fun WhitelistScreen(navController: Navigator) {
                             checked = checked,
                             onCheckedChange = {
                                 selected = if (checked) selected - app.packageName else selected + app.packageName
-                                AppGuard.saveSelection(selected)
+                                AppGuard.saveSelection(selected, systemDefaults)
                             },
                         )
                     }

@@ -51,11 +51,6 @@ object PomodoroSettings {
         prefs().edit().putInt(key, prefs().getInt(key, 0) + 1).apply()
     }
 
-    /** 计时表盘外圈显示音频波形 */
-    var visualizer: Boolean
-        get() = prefs().getBoolean("focus_visualizer", false)
-        set(value) = prefs().edit().putBoolean("focus_visualizer", value).apply()
-
     var autoNext: Boolean
         get() = prefs().getBoolean("pomo_auto_next", false)
         set(value) = prefs().edit().putBoolean("pomo_auto_next", value).apply()

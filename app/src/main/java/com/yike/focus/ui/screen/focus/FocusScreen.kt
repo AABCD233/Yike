@@ -290,19 +290,6 @@ fun FocusScreen(navController: Navigator) {
     }
     val strictLocked = strictMode && !unlimitedRounds
 
-    // 表盘音频波形：只在开启可视化且正在播歌时采集
-    val vizEnabled = remember { mutableStateOf(PomodoroSettings.visualizer) }
-    androidx.compose.runtime.LaunchedEffect(MusicPlaylist.isPlaying, vizEnabled.value) {
-        if (vizEnabled.value && MusicPlaylist.isPlaying) {
-            com.yike.focus.data.AudioViz.attach(MusicPlaylist.audioSessionId())
-        } else {
-            com.yike.focus.data.AudioViz.detach()
-        }
-    }
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        onDispose { com.yike.focus.data.AudioViz.detach() }
-    }
-
     // 严格模式：返回手势也不能退出
     BackHandler(enabled = strictLocked && FocusTimer.state.value?.mode == com.yike.focus.data.TimerMode.COUNTDOWN) { }
 
@@ -617,31 +604,6 @@ fun FocusScreen(navController: Navigator) {
                             size = arcSize,
                             style = Stroke(width = stroke, cap = StrokeCap.Round),
                         )
-                        // 外圈音频波形（与表盘留一点缝）
-                        val wave = com.yike.focus.data.AudioViz.wave.value
-                        if (vizEnabled.value && wave.isNotEmpty()) {
-                            val bars = 48
-                            val radius = size.minDimension / 2 - stroke - 10.dp.toPx()
-                            val cx = size.width / 2
-                            val cy = size.height / 2
-                            val step = 360f / bars
-                            for (i in 0 until bars) {
-                                val v = kotlin.math.abs(wave[(i * wave.size / bars).coerceIn(0, wave.lastIndex)])
-                                val h = (4.dp.toPx() + v * 26.dp.toPx())
-                                val angle = Math.toRadians((i * step - 90f).toDouble())
-                                val x = cx + (radius * kotlin.math.cos(angle)).toFloat()
-                                val y = cy + (radius * kotlin.math.sin(angle)).toFloat()
-                                val x2 = cx + ((radius + h) * kotlin.math.cos(angle)).toFloat()
-                                val y2 = cy + ((radius + h) * kotlin.math.sin(angle)).toFloat()
-                                drawLine(
-                                    color = onBackground.copy(alpha = 0.55f),
-                                    start = Offset(x, y),
-                                    end = Offset(x2, y2),
-                                    strokeWidth = 2.5.dp.toPx(),
-                                    cap = StrokeCap.Round,
-                                )
-                            }
-                        }
                     }
                     Text(
                         formatClock(if (s.isCountdown) remaining else elapsed),

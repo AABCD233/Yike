@@ -203,8 +203,7 @@ object AppGuard {
         prefs().getStringSet("guard_disabled_defaults", emptySet())?.toSet() ?: emptySet()
 
     /** 保存用户勾选结果：用户新增写进 guard_whitelist，取消的默认项写进 guard_disabled_defaults */
-    fun saveSelection(selected: Set<String>) {
-        val defaults = defaultPackages()
+    fun saveSelection(selected: Set<String>, defaults: Set<String> = defaultPackages()) {
         val userAdded = selected - defaults
         val disabled = defaults - selected
         prefs().edit()

@@ -36,12 +36,9 @@ fun FocusSettingsScreen() {
     val navigator = LocalNavigator.current
     var autoBreak by remember { mutableStateOf(PomodoroSettings.autoBreak) }
     var autoNext by remember { mutableStateOf(PomodoroSettings.autoNext) }
-    var reminderService by remember { mutableStateOf(PomodoroSettings.reminderService) }
-    val audioPermission = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { }
-    var visualizer by remember { mutableStateOf(PomodoroSettings.visualizer) }
-    var scheduleService by remember { mutableStateOf(com.yike.focus.data.ScheduleMode.useService) }
+    var scheduleService by remember {
+        mutableStateOf(com.yike.focus.data.ScheduleMode.useService || PomodoroSettings.reminderService)
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     var antiBurn by remember { mutableStateOf(com.yike.focus.data.AodSettings.antiBurn) }
     var shiftMinutes by remember { mutableStateOf(com.yike.focus.data.AodSettings.shiftMinutes) }
@@ -62,23 +59,13 @@ fun FocusSettingsScreen() {
 
         Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             SwitchPreference(
-                title = "常驻提醒服务",
-                summary = "默认用系统闹钟，不需要常驻。开这个会常驻一个轻量进程，提醒更准时，代价是通知栏有一条静音通知",
-                checked = reminderService,
-                onCheckedChange = { on ->
-                    reminderService = on
-                    PomodoroSettings.reminderService = on
-                    if (on) com.yike.focus.service.ReminderService.start(context)
-                    else com.yike.focus.service.ReminderService.stop(context)
-                },
-            )
-            SwitchPreference(
                 title = "定时任务用常驻服务",
-                summary = "开启后定时锁机和每日提醒由常驻进程每分钟检查，比系统闹钟更可靠；关闭则用精确闹钟 + 兜底轮询",
+                summary = "提醒和定时锁机都由常驻进程每分钟检查，比系统闹钟可靠；关闭则用精确闹钟 + 兜底轮询（常驻时通知栏有一条静音通知）",
                 checked = scheduleService,
                 onCheckedChange = { on ->
                     scheduleService = on
                     com.yike.focus.data.ScheduleMode.useService = on
+                    PomodoroSettings.reminderService = on
                     if (on) {
                         com.yike.focus.service.ReminderService.start(context)
                     } else {
@@ -86,21 +73,6 @@ fun FocusSettingsScreen() {
                     }
                     com.yike.focus.data.ScheduledLock.schedule(context)
                     com.yike.focus.data.ScheduledLock.scheduleExact(context)
-                },
-            )
-            SwitchPreference(
-                title = "表盘音频可视化",
-                summary = "播放背景音乐时，在计时表盘外圈显示实时波形（需要录音权限）",
-                checked = visualizer,
-                onCheckedChange = { on ->
-                    visualizer = on
-                    PomodoroSettings.visualizer = on
-                    if (on && androidx.core.content.ContextCompat.checkSelfPermission(
-                            context, android.Manifest.permission.RECORD_AUDIO
-                        ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-                    ) {
-                        audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                    }
                 },
             )
             SwitchPreference(

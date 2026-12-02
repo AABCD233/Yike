@@ -51,10 +51,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 fun MusicScreen(navController: Navigator) {
     var showPicker by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
+    var dragFraction by remember { mutableStateOf<Float?>(null) }
     val current = MusicPlaylist.current()
 
-    androidx.compose.runtime.LaunchedEffect(MusicPlaylist.isPlaying) {
-        while (MusicPlaylist.isPlaying) {
+    androidx.compose.runtime.LaunchedEffect(MusicPlaylist.tracks.size) {
+        while (MusicPlaylist.tracks.isNotEmpty()) {
             kotlinx.coroutines.delay(500)
             tick++
         }
@@ -92,12 +93,19 @@ fun MusicScreen(navController: Navigator) {
                 if (MusicPlaylist.tracks.isNotEmpty()) {
                     val dur = remember(tick, current?.path) { MusicPlaylist.durationMs() }
                     val pos = remember(tick, current?.path) { MusicPlaylist.positionMs() }
+                    val playingFraction = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
                     androidx.compose.material3.Slider(
-                        value = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f,
-                        onValueChange = { f -> if (dur > 0) MusicPlaylist.seekTo((dur * f).toInt()) },
+                        value = dragFraction ?: playingFraction,
+                        onValueChange = { f -> dragFraction = f },
+                        onValueChangeFinished = {
+                            dragFraction?.let { f -> if (dur > 0) MusicPlaylist.seekTo((dur * f).toInt()) }
+                            dragFraction = null
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        @Suppress("NAME_SHADOWING")
+                        val pos = if (dragFraction != null && dur > 0) (dur * dragFraction!!).toInt() else pos
                         Text(fmtMs(pos), fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
                         Text(fmtMs(dur), fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
                     }
