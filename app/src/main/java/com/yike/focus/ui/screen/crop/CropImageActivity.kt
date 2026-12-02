@@ -126,7 +126,9 @@ private fun CropScreen(
             TextButton(text = " " , onClick = {})
         }
         BoxWithConstraints(modifier = Modifier.fillMaxSize().weight(1f)) {
-            val winW = maxWidth.toPx() * 0.92f
+            val maxWpx = with(density) { maxWidth.toPx() }
+            val maxHpx = with(density) { maxHeight.toPx() }
+            val winW = maxWpx * 0.92f
             val winH = winW / CARD_RATIO
             val imgW = source.width.toFloat()
             val imgH = source.height.toFloat()
@@ -134,10 +136,10 @@ private fun CropScreen(
             val total = baseScale * scale
             val drawW = imgW * total
             val drawH = imgH * total
-            val left = (maxWidth.toPx() - drawW) / 2f + offset.x
-            val top = (maxHeight.toPx() - drawH) / 2f + offset.y
-            val winLeft = (maxWidth.toPx() - winW) / 2f
-            val winTop = (maxHeight.toPx() - winH) / 2f
+            val left = (maxWpx - drawW) / 2f + offset.x
+            val top = (maxHpx - drawH) / 2f + offset.y
+            val winLeft = (maxWpx - winW) / 2f
+            val winTop = (maxHpx - winH) / 2f
 
             Box(
                 modifier = Modifier
