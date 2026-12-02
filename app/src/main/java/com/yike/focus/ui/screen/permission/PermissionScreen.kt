@@ -71,7 +71,7 @@ fun PermissionScreen() {
             .isIgnoringBatteryOptimizations(context.packageName)
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
             modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 6.dp, end = 16.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

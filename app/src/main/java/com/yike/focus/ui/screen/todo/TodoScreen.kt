@@ -111,7 +111,7 @@ fun TodoScreen(
         bgFor = null
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

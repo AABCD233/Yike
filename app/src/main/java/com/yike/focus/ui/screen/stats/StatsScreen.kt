@@ -82,7 +82,7 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
     val monthly = data.monthly
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(colorScheme.background),
+        modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg()),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding + 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

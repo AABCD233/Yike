@@ -40,7 +40,7 @@ fun LockSettingsScreen() {
     var bg by remember { mutableIntStateOf(LockSettings.bgPreset) }
     var allowQuit by remember { mutableStateOf(LockSettings.allowQuit) }
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

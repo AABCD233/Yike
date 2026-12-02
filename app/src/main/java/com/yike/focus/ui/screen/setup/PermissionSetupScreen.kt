@@ -73,7 +73,7 @@ fun PermissionSetupScreen(onDone: () -> Unit) {
             .isIgnoringBatteryOptimizations(context.packageName)
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Column(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(20.dp)) {
             Text("先给几个权限", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
             Spacer(Modifier.height(6.dp))

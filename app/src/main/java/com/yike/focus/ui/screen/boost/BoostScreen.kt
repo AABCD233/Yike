@@ -48,7 +48,7 @@ fun BoostScreen() {
     var blockDesktop by remember { mutableStateOf(BoostSettings.blockDesktop) }
     var hideRecents by remember { mutableStateOf(BoostSettings.hideRecents) }
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
             modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 6.dp, end = 16.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

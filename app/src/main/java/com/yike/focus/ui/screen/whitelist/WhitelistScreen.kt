@@ -65,7 +65,7 @@ fun WhitelistScreen(navController: Navigator) {
     var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var showSystem by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf(AppGuard.userWhitelist()) }
+    var selected by remember { mutableStateOf(AppGuard.allWhitelisted()) }
     var permissionTip by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -97,7 +97,7 @@ fun WhitelistScreen(navController: Navigator) {
             (query.isBlank() || app.label.contains(query, true) || app.packageName.contains(query, true))
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
             modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 6.dp, end = 16.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -157,12 +157,12 @@ fun WhitelistScreen(navController: Navigator) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(filtered, key = { it.packageName }) { app ->
-                val checked = selected.contains(app.packageName) || AppGuard.whitelist().contains(app.packageName)
+                val checked = selected.contains(app.packageName)
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         selected = if (checked) selected - app.packageName else selected + app.packageName
-                        AppGuard.setWhitelist(selected)
+                        AppGuard.saveSelection(selected)
                     },
                     showIndication = true,
                 ) {
@@ -198,7 +198,7 @@ fun WhitelistScreen(navController: Navigator) {
                             checked = checked,
                             onCheckedChange = {
                                 selected = if (checked) selected - app.packageName else selected + app.packageName
-                                AppGuard.setWhitelist(selected)
+                                AppGuard.saveSelection(selected)
                             },
                         )
                     }

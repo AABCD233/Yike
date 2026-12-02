@@ -37,6 +37,7 @@ fun FocusSettingsScreen() {
     var autoBreak by remember { mutableStateOf(PomodoroSettings.autoBreak) }
     var autoNext by remember { mutableStateOf(PomodoroSettings.autoNext) }
     var reminderService by remember { mutableStateOf(PomodoroSettings.reminderService) }
+    var scheduleService by remember { mutableStateOf(com.yike.focus.data.ScheduleMode.useService) }
     val context = androidx.compose.ui.platform.LocalContext.current
     var antiBurn by remember { mutableStateOf(com.yike.focus.data.AodSettings.antiBurn) }
     var shiftMinutes by remember { mutableStateOf(com.yike.focus.data.AodSettings.shiftMinutes) }
@@ -44,7 +45,7 @@ fun FocusSettingsScreen() {
     var showShift by remember { mutableStateOf(false) }
     var showWeight by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
             modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 6.dp, end = 16.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -65,6 +66,22 @@ fun FocusSettingsScreen() {
                     PomodoroSettings.reminderService = on
                     if (on) com.yike.focus.service.ReminderService.start(context)
                     else com.yike.focus.service.ReminderService.stop(context)
+                },
+            )
+            SwitchPreference(
+                title = "定时任务用常驻服务",
+                summary = "开启后定时锁机和每日提醒由常驻进程每分钟检查，比系统闹钟更可靠；关闭则用精确闹钟 + 兜底轮询",
+                checked = scheduleService,
+                onCheckedChange = { on ->
+                    scheduleService = on
+                    com.yike.focus.data.ScheduleMode.useService = on
+                    if (on) {
+                        com.yike.focus.service.ReminderService.start(context)
+                    } else {
+                        com.yike.focus.service.ReminderService.stop(context)
+                    }
+                    com.yike.focus.data.ScheduledLock.schedule(context)
+                    com.yike.focus.data.ScheduledLock.scheduleExact(context)
                 },
             )
             SwitchPreference(

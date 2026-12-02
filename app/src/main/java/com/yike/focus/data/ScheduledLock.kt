@@ -95,6 +95,39 @@ object ScheduledLock {
         return if (end >= nowMinutes) end - nowMinutes else (24 * 60 - nowMinutes) + end
     }
 
+    /** 算出最近一次时段的开始时间，用精确闹钟准点唤起 */
+    fun scheduleExact(context: Context) {
+        val alarm = context.getSystemService(AlarmManager::class.java) ?: return
+        val intent = Intent(context, ScheduledLockReceiver::class.java).setAction("yike.SCHEDULED_LOCK")
+        val pending = PendingIntent.getBroadcast(
+            context, 92, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val list = periods().filter { it.enabled }
+        if (list.isEmpty()) {
+            alarm.cancel(pending)
+            return
+        }
+        val now = java.time.LocalDateTime.now()
+        var best: java.time.LocalDateTime? = null
+        for (offset in 0..7) {
+            val date = now.toLocalDate().plusDays(offset.toLong())
+            val dow = date.dayOfWeek.value // 1=周一
+            list.filter { dow in it.days }.forEach { p ->
+                val start = date.atTime(p.startHour, p.startMinute)
+                if (start.isAfter(now) && (best == null || start.isBefore(best))) best = start
+            }
+        }
+        val target = best ?: return
+        val ms = target.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val canExact = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+            alarm.canScheduleExactAlarms()
+        runCatching {
+            if (canExact) alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending)
+            else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending)
+        }
+    }
+
     /** 每 5 分钟自检一次 */
     fun schedule(context: Context) {
         val alarm = context.getSystemService(AlarmManager::class.java) ?: return

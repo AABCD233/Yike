@@ -52,6 +52,22 @@ class ReminderService : Service() {
     }
 
     private fun tick() {
+        // 常驻服务模式下，同时负责定时锁机
+        if (com.yike.focus.data.ScheduleMode.useService) {
+            val cal = java.util.Calendar.getInstance()
+            val now = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+            val jsDay = cal.get(java.util.Calendar.DAY_OF_WEEK)
+            val day = if (jsDay == java.util.Calendar.SUNDAY) 7 else jsDay - 1
+            val running = FocusTimer.state.value
+            if (running == null) {
+                val period = com.yike.focus.data.ScheduledLock.activePeriod(now, day)
+                if (period != null) {
+                    val left = com.yike.focus.data.ScheduledLock.remainingMinutes(period, now).coerceAtLeast(1)
+                    FocusTimer.startLock(left)
+                    com.yike.focus.service.LockEntry.start(this)
+                }
+            }
+        }
         val running = FocusTimer.state.value
         val busy = running != null && !running.isPaused &&
             (running.kind == "focus" || running.kind == "lock")

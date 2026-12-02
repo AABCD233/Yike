@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,9 +49,17 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 @Composable
 fun MusicScreen(navController: Navigator) {
     var showPicker by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }
     val current = MusicPlaylist.current()
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    androidx.compose.runtime.LaunchedEffect(MusicPlaylist.isPlaying) {
+        while (MusicPlaylist.isPlaying) {
+            kotlinx.coroutines.delay(500)
+            tick++
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
             modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 6.dp, end = 8.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -79,6 +88,19 @@ fun MusicScreen(navController: Navigator) {
                     fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariantSummary,
                 )
+                if (MusicPlaylist.tracks.isNotEmpty()) {
+                    val dur = remember(tick, current?.path) { MusicPlaylist.durationMs() }
+                    val pos = remember(tick, current?.path) { MusicPlaylist.positionMs() }
+                    androidx.compose.material3.Slider(
+                        value = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f,
+                        onValueChange = { f -> if (dur > 0) MusicPlaylist.seekTo((dur * f).toInt()) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(fmtMs(pos), fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
+                        Text(fmtMs(dur), fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -176,6 +198,17 @@ fun MusicScreen(navController: Navigator) {
                             if (selected) {
                                 Text("正在播放", fontSize = 11.sp, color = colorScheme.primary)
                             }
+                            IconButton(
+                                onClick = { MusicPlaylist.removeAt(i) },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    androidx.compose.material.icons.Icons.Rounded.Close,
+                                    contentDescription = "从列表移除",
+                                    tint = colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -197,6 +230,11 @@ fun MusicScreen(navController: Navigator) {
 }
 
 @Composable
+private fun fmtMs(ms: Int): String {
+    val s = (ms / 1000).coerceAtLeast(0)
+    return "%d:%02d".format(s / 60, s % 60)
+}
+
 private fun ControlIcon(icon: ImageVector, description: String, large: Boolean = false, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(if (large) 64.dp else 46.dp)) {
         Icon(

@@ -78,7 +78,7 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
         com.yike.focus.service.LockEntry.start(context)
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -176,6 +176,7 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                                     onCheckedChange = { on ->
                                         ScheduledLock.upsert(p.copy(enabled = on))
                                         ScheduledLock.schedule(context)
+                ScheduledLock.scheduleExact(context)
                                         refresh++
                                     },
                                 )
@@ -256,6 +257,7 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
             onSave = { p ->
                 ScheduledLock.upsert(p)
                 ScheduledLock.schedule(context)
+                ScheduledLock.scheduleExact(context)
                 editingPeriod = null
                 refresh++
             },
@@ -263,6 +265,7 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                 {
                     ScheduledLock.remove(period.id)
                     ScheduledLock.schedule(context)
+                ScheduledLock.scheduleExact(context)
                     editingPeriod = null
                     refresh++
                 }

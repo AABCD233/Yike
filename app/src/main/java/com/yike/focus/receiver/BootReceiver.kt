@@ -10,6 +10,11 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             Reminders.start(context)
+            com.yike.focus.data.ScheduledLock.schedule(context)
+            com.yike.focus.data.ScheduledLock.scheduleExact(context)
+            if (com.yike.focus.data.ScheduleMode.useService) {
+                com.yike.focus.service.ReminderService.start(context)
+            }
         }
     }
 }

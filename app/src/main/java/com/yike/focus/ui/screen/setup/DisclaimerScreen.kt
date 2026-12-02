@@ -29,7 +29,7 @@ fun DisclaimerScreen(onAccept: () -> Unit, onReject: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colorScheme.background)
+            .background(com.yike.focus.ui.theme.tpPageBg())
             .padding(20.dp),
     ) {
         Spacer(Modifier.height(24.dp))

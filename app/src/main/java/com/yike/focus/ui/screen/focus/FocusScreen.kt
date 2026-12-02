@@ -13,6 +13,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -528,6 +529,18 @@ fun FocusScreen(navController: Navigator) {
                         color = onBackground.copy(alpha = 0.9f),
                         fontSize = 15.sp,
                         lineHeight = 22.sp,
+                        modifier = Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClick = {
+                                val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                                cm?.setPrimaryClip(
+                                    android.content.ClipData.newPlainText("quote", quote)
+                                )
+                                android.widget.Toast.makeText(
+                                    context, "已复制格言", android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                        ),
                     )
                     quoteFrom?.takeIf { it.isNotBlank() }?.let {
                         Text(

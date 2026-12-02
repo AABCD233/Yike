@@ -73,6 +73,33 @@ object MusicPlaylist {
         MusicPlayer.stop()
     }
 
+    /** 当前播放位置（毫秒），没有播放器时返回 0 */
+    fun positionMs(): Int = runCatching { player?.currentPosition ?: 0 }.getOrDefault(0)
+
+    fun durationMs(): Int = runCatching { player?.duration ?: 0 }.getOrDefault(0)
+
+    fun seekTo(ms: Int) {
+        runCatching { player?.seekTo(ms.coerceAtLeast(0)) }
+    }
+
+    /** 从播放列表里移除一首；如果移的是当前播放，顺延到下一首 */
+    fun removeAt(i: Int) {
+        if (i !in tracks.indices) return
+        val removingCurrent = i == index
+        tracks.removeAt(i)
+        if (tracks.isEmpty()) {
+            release()
+            index = -1
+            return
+        }
+        if (removingCurrent) {
+            index = -1
+            playAt(i.coerceAtMost(tracks.lastIndex))
+        } else if (i < index) {
+            index -= 1
+        }
+    }
+
     fun toggle() {
         val p = player ?: return
         if (p.isPlaying) {

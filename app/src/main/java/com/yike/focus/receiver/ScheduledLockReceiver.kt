@@ -20,5 +20,7 @@ class ScheduledLockReceiver : BroadcastReceiver() {
         val left = ScheduledLock.remainingMinutes(period, now).coerceAtLeast(1)
         FocusTimer.startLock(left)
         com.yike.focus.service.LockEntry.start(context)
+        ScheduledLock.schedule(context)
+        ScheduledLock.scheduleExact(context)
     }
 }

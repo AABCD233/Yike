@@ -50,7 +50,7 @@ fun HistoryScreen(navController: Navigator) {
         sessions.groupBy { Instant.ofEpochMilli(it.startTs).atZone(ZoneId.systemDefault()).toLocalDate() }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

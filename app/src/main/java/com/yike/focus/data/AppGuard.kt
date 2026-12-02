@@ -121,6 +121,54 @@ object AppGuard {
         "com.google.android.intentresolver",
     )
 
+    /** 系统组件：选文件、拍照、媒体库、权限弹窗，默认放行，但用户可以在列表里取消 */
+    fun defaultPackages(): Set<String> {
+        val extra = mutableSetOf(
+            "com.android.providers.media",
+            "com.android.providers.media.module",
+            "com.google.android.providers.media.module",
+            "com.android.providers.downloads",
+            "com.android.providers.downloads.ui",
+            "com.android.documentsui",
+            "com.google.android.documentsui",
+            "com.android.photopicker",
+            "com.google.android.photopicker",
+            "com.android.intentresolver",
+            "com.google.android.intentresolver",
+            "com.android.permissioncontroller",
+            "com.google.android.permissioncontroller",
+            "com.android.camera",
+            "com.google.android.GoogleCamera",
+            "com.android.gallery3d",
+            "com.miui.gallery",
+            "com.coloros.gallery3d",
+        )
+        extra += pickerPackages()
+        extra += intentHandlerPackages(
+            Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),
+            Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE_SECURE),
+            Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"),
+            Intent(Intent.ACTION_CREATE_DOCUMENT).setType("*/*"),
+            Intent(android.provider.MediaStore.ACTION_PICK_IMAGES),
+        )
+        // 桌面不放进默认白名单，否则「禁止桌面和多任务」会失效
+        val home = homePackage()
+        if (home != null) extra.remove(home)
+        return extra
+    }
+
+    private fun intentHandlerPackages(vararg intents: Intent): Set<String> {
+        val pm = templateApp.packageManager
+        val found = mutableSetOf<String>()
+        intents.forEach { intent ->
+            runCatching {
+                pm.queryIntentActivities(intent.addCategory(Intent.CATEGORY_DEFAULT), 0)
+                    .forEach { found += it.activityInfo.packageName }
+            }
+        }
+        return found
+    }
+
     /** 动态找出系统里负责「选图片 / 选文件」的应用，各家长得不一样，不能写死包名 */
     private fun pickerPackages(): Set<String> {
         val context = templateApp
@@ -142,9 +190,28 @@ object AppGuard {
         return found
     }
 
-    fun whitelist(): Set<String> =
-        ((prefs().getStringSet("guard_whitelist", emptySet()) ?: emptySet()) +
-            defaultWhitelist + pickerPackages())
+    fun whitelist(): Set<String> {
+        val user = prefs().getStringSet("guard_whitelist", emptySet()) ?: emptySet()
+        val disabled = prefs().getStringSet("guard_disabled_defaults", emptySet()) ?: emptySet()
+        return (user + defaultPackages()) - disabled
+    }
+
+    /** 列表里展示的全部条目：默认项 + 用户加的 */
+    fun allWhitelisted(): Set<String> = whitelist()
+
+    fun disabledDefaults(): Set<String> =
+        prefs().getStringSet("guard_disabled_defaults", emptySet())?.toSet() ?: emptySet()
+
+    /** 保存用户勾选结果：用户新增写进 guard_whitelist，取消的默认项写进 guard_disabled_defaults */
+    fun saveSelection(selected: Set<String>) {
+        val defaults = defaultPackages()
+        val userAdded = selected - defaults
+        val disabled = defaults - selected
+        prefs().edit()
+            .putStringSet("guard_whitelist", userAdded)
+            .putStringSet("guard_disabled_defaults", disabled)
+            .apply()
+    }
 
     /** 只返回用户自己加的，默认白名单不写进设置里 */
     fun userWhitelist(): Set<String> =
@@ -158,7 +225,7 @@ object AppGuard {
     fun isExempt(pkg: String): Boolean {
         val context = templateApp
         if (pkg == context.packageName) return true
-        if (pkg in defaultWhitelist) return true
+        if (pkg in defaultPackages()) return true
         if (pkg in pickerPackages()) return true
         if (pkg == "com.android.systemui") return true
         val launcher = context.packageManager.getLaunchIntentForPackage(pkg) != null

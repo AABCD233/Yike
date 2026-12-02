@@ -28,7 +28,7 @@ fun FinishScreen(navController: Navigator) {
     }
 
     androidx.compose.foundation.layout.Box(
-        modifier = Modifier.fillMaxSize().background(colorScheme.background),
+        modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg()),
     ) {
         finished?.let { info ->
             ConfirmDialog(

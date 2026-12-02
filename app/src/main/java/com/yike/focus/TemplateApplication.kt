@@ -42,7 +42,8 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
         FocusTimer.init(this)
         runCatching { com.yike.focus.data.Reminders.start(this) }
         runCatching { com.yike.focus.data.ScheduledLock.schedule(this) }
-        if (com.yike.focus.data.PomodoroSettings.reminderService) {
+        runCatching { com.yike.focus.data.ScheduledLock.scheduleExact(this) }
+        if (com.yike.focus.data.ScheduleMode.useService || com.yike.focus.data.PomodoroSettings.reminderService) {
             runCatching { com.yike.focus.service.ReminderService.start(this) }
         }
 

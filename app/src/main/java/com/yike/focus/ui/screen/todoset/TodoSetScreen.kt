@@ -107,7 +107,7 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
         bgFor = null
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(colorScheme.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
