@@ -93,7 +93,8 @@ fun WhitelistScreen(navController: Navigator) {
     }
 
     val filtered = apps.filter { app ->
-        (showSystem || !app.isSystem || selected.contains(app.packageName)) &&
+        (showSystem || !app.isSystem || selected.contains(app.packageName) ||
+            AppGuard.defaultPackages().contains(app.packageName)) &&
             (query.isBlank() || app.label.contains(query, true) || app.packageName.contains(query, true))
     }
 
