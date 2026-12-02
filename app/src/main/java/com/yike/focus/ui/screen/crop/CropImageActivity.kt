@@ -87,7 +87,7 @@ class CropImageActivity : ComponentActivity() {
 
     private fun saveCrop(source: Bitmap, src: Rect, outputPath: String): Boolean {
         val outW = 1080
-        val outH = (outW * src.height.toFloat() / src.width).toInt().coerceAtLeast(1)
+        val outH = (outW * src.height().toFloat() / src.width()).toInt().coerceAtLeast(1)
         val out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         canvas.drawBitmap(source, src, Rect(0, 0, outW, outH), Paint(Paint.FILTER_BITMAP_FLAG))
