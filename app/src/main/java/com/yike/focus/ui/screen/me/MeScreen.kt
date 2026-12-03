@@ -85,6 +85,19 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
         }
     }
 
+    val csvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(Backup.exportCsv().toByteArray())
+                }
+            }.onSuccess { backupTip = "已导出 CSV" }
+                .onFailure { backupTip = "导出失败：${it.message}" }
+        }
+    }
+
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -169,6 +182,11 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                     summary = "导出待办和专注记录",
                     startAction = { PrefIcon(Icons.Rounded.Backup) },
                     onClick = { exportLauncher.launch("yike-backup.zip") },
+                )
+                ArrowPreference(
+                    title = "导出 CSV",
+                    summary = "专注记录导出成表格，方便自己算",
+                    onClick = { csvLauncher.launch("yike-sessions.csv") },
                 )
                 ArrowPreference(
                     title = "从文件恢复",

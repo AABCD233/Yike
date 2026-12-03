@@ -75,6 +75,27 @@ object Backup {
         return root.toString(2)
     }
 
+    /** 导出专注记录为 CSV，方便用表格软件做自己的统计 */
+    fun exportCsv(): String {
+        val sb = StringBuilder()
+        sb.append("日期,开始时间,结束时间,时长分钟,类型,待办,是否放弃\n")
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        TodoStore.sessionsBetween(0L, Long.MAX_VALUE / 2, kind = null)
+            .sortedBy { it.startTs }
+            .forEach { session ->
+                val title = session.title.replace(",", "，").replace("\n", " ")
+                sb.append(fmt.format(java.util.Date(session.startTs))).append(',')
+                    .append(hm.format(java.util.Date(session.startTs))).append(',')
+                    .append(hm.format(java.util.Date(session.endTs))).append(',')
+                    .append(session.seconds / 60).append(',')
+                    .append(session.kind).append(',')
+                    .append(title).append(',')
+                    .append(if (session.abandoned) "是" else "否").append('\n')
+            }
+        return sb.toString()
+    }
+
     data class ImportResult(val sets: Int, val todos: Int, val sessions: Int, val images: Int = 0)
 
     /** 导出 zip：JSON + 卡片背景图 */
