@@ -7,7 +7,7 @@ object CardRatio {
 
     @Synchronized
     fun remember(todoId: Long, ratio: Float) {
-        if (ratio > 0.5f && ratio < 20f) ratios[todoId] = ratio
+        if (ratio > 0.5f && ratio < 40f) ratios[todoId] = ratio
     }
 
     @Synchronized

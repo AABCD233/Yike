@@ -142,7 +142,7 @@ private fun CropScreen(
     ) {
         // 裁剪窗口尺寸（dp）
         val winW = screenW * 0.9f
-        val winH = winW / ratio.coerceIn(1.2f, 8f)
+        val winH = winW / ratio.coerceIn(1.2f, 40f)
 
         ComposeCanvas(modifier = Modifier.fillMaxSize()) {
             val winWpx = winW.toPx()
