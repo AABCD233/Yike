@@ -121,7 +121,11 @@ fun TodoScreen(
                     android.content.Intent(context, com.yike.focus.ui.screen.crop.CropImageActivity::class.java)
                         .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_INPUT, raw.absolutePath)
                         .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
-                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO, com.yike.focus.data.CardRatio.value)
+                        .putExtra(
+                            com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO,
+                            com.yike.focus.data.CardRatio.of(todo.id)
+                                ?: cardRatio(context),
+                        )
                 )
             }
             return@rememberLauncherForActivityResult
@@ -654,7 +658,7 @@ internal fun TodoCard(
             .onGloballyPositioned { coords ->
                 val w = coords.size.width.toFloat()
                 val h = coords.size.height.toFloat()
-                if (w > 0 && h > 0) com.yike.focus.data.CardRatio.value = w / h
+                if (w > 0 && h > 0) com.yike.focus.data.CardRatio.remember(todo.id, w / h)
             }
             .combinedClickable(onClick = onStart, onLongClick = { onLongPress?.invoke() }),
         showIndication = true,
@@ -728,6 +732,12 @@ internal fun TodoCard(
 }
 
 @Composable
+/** 兜底估算：屏宽减左右边距 ÷ 约 100dp 的卡高 */
+internal fun cardRatio(context: android.content.Context): Float {
+    val screenW = context.resources.configuration.screenWidthDp.toFloat()
+    return ((screenW - 32f) / 100f).coerceIn(1.2f, 12f)
+}
+
 private fun rememberBitmap(path: String?): ImageBitmap? {
     return remember(path) {
         if (path == null) null else runCatching {

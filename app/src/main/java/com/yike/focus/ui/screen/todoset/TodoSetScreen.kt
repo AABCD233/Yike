@@ -115,7 +115,11 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                     android.content.Intent(context, com.yike.focus.ui.screen.crop.CropImageActivity::class.java)
                         .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_INPUT, raw.absolutePath)
                         .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
-                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO, com.yike.focus.data.CardRatio.value)
+                        .putExtra(
+                            com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO,
+                            com.yike.focus.data.CardRatio.of(todo.id)
+                                ?: com.yike.focus.ui.screen.todo.cardRatio(context),
+                        )
                 )
                 return@rememberLauncherForActivityResult
             }

@@ -54,7 +54,8 @@ class CropImageActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val input = intent.getStringExtra(EXTRA_INPUT)
         val output = intent.getStringExtra(EXTRA_OUTPUT)
-        val ratio = intent.getFloatExtra(EXTRA_RATIO, com.yike.focus.data.CardRatio.value)
+        val ratio = intent.getFloatExtra(EXTRA_RATIO, com.yike.focus.ui.screen.todo.cardRatio(this))
+        android.util.Log.i("YikeCrop", "crop ratio=$ratio")
         if (input == null || output == null) {
             finish()
             return
