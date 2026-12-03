@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Share
@@ -293,6 +294,7 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                     }
                     val maxDay = remember(yearDays) { yearDays.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1 }
                     val cols = ((yearDays.size + startOffset) + 6) / 7
+                    val heatColor = colorScheme.primary
                     Canvas(modifier = Modifier.fillMaxWidth().height(86.dp)) {
                         val gap = 2.dp.toPx()
                         val cell = minOf(
@@ -305,7 +307,7 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                             val row = idx % 7
                             val alpha = if (sec <= 0) 0.10f else (0.25f + 0.75f * (sec.toFloat() / maxDay)).coerceIn(0.25f, 1f)
                             drawRoundRect(
-                                color = colorScheme.primary.copy(alpha = alpha),
+                                color = heatColor.copy(alpha = alpha),
                                 topLeft = Offset(col * (cell + gap), row * (cell + gap)),
                                 size = androidx.compose.ui.geometry.Size(cell, cell),
                                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.25f),
