@@ -491,24 +491,6 @@ fun TodoScreen(
         }
     }
 
-    deleting?.let { todo ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { androidx.compose.material3.Text("删除待办") },
-            text = { androidx.compose.material3.Text("删除「${todo.title}」？已经产生的专注记录会保留。") },
-            confirmButton = {
-                TextButton(onClick = {
-                    Reminders.cancel(context, todo)
-                    TodoStore.deleteTodo(todo.id)
-                    todos = TodoStore.todos()
-                    deleting = null
-                }) { androidx.compose.material3.Text("删除") }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleting = null }) { androidx.compose.material3.Text("取消") }
-            },
-        )
-    }
 }
 
 /** 长按卡片弹出的任务面板 */

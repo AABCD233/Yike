@@ -100,7 +100,9 @@ class CropImageActivity : ComponentActivity() {
     }
 
     private fun saveCrop(source: Bitmap, src: Rect, outputPath: String): Boolean {
-        val outW = 1080
+        // 按裁剪区域原尺寸输出，只在超过 3840 时等比缩小；不要无脑压到 1080，
+        // 否则铺到卡片（屏幕宽度近 2000px）上会被放大发虚
+        val outW = minOf(src.width(), 3840)
         val outH = (outW * src.height().toFloat() / src.width()).toInt().coerceAtLeast(1)
         val out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
