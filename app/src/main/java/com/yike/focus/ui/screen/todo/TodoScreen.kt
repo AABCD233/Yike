@@ -738,7 +738,7 @@ private fun rememberBitmap(path: String?): ImageBitmap? {
             while (bounds.outWidth / sample > 2560) sample *= 2
             val opts = BitmapFactory.Options().apply {
                 inSampleSize = sample
-                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
             }
             BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
         }.getOrNull()
