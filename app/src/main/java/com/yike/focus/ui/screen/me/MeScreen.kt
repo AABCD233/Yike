@@ -186,11 +186,12 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                 ArrowPreference(
                     title = "导出 CSV",
                     summary = "专注记录导出成表格，方便自己算",
+                    startAction = { PrefIcon(Icons.Rounded.Timer) },
                     onClick = { csvLauncher.launch("yike-sessions.csv") },
                 )
                 ArrowPreference(
                     title = "从文件恢复",
-                    summary = "从备份 JSON 导回来",
+                    summary = "从备份文件导入数据",
                     startAction = { PrefIcon(Icons.Rounded.Restore) },
                     onClick = { importLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*")) },
                 )
@@ -222,18 +223,26 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
     }
 
     backupTip?.let { text ->
-        AlertDialog(
-            onDismissRequest = { backupTip = null },
-            confirmButton = { TextButton(onClick = { backupTip = null }) { androidx.compose.material3.Text("好") } },
-            text = { androidx.compose.material3.Text(text) },
+        com.yike.focus.ui.component.miuix.ConfirmDialog(
+            show = true,
+            title = "提示",
+            summary = text,
+            confirmText = "好",
+            dismissText = null,
+            onConfirm = { backupTip = null },
+            onDismiss = { backupTip = null },
         )
     }
 
     tip?.let { text ->
-        AlertDialog(
-            onDismissRequest = { tip = null },
-            confirmButton = { TextButton(onClick = { tip = null }) { androidx.compose.material3.Text("知道了") } },
-            text = { androidx.compose.material3.Text(text) },
+        com.yike.focus.ui.component.miuix.ConfirmDialog(
+            show = true,
+            title = "提示",
+            summary = text,
+            confirmText = "知道了",
+            dismissText = null,
+            onConfirm = { tip = null },
+            onDismiss = { tip = null },
         )
     }
 }
