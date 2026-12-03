@@ -737,6 +737,7 @@ internal fun cardRatio(context: android.content.Context): Float {
     return ((screenW - 32f) / 100f).coerceIn(1.2f, 12f)
 }
 
+@Composable
 private fun rememberBitmap(path: String?): ImageBitmap? {
     return remember(path) {
         if (path == null) null else runCatching {
