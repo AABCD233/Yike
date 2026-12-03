@@ -16,17 +16,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,10 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.ui.theme.TemplateTheme
@@ -53,16 +52,14 @@ import java.io.FileOutputStream
 class CropImageActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val ratio = intent.getFloatExtra(EXTRA_RATIO, com.yike.focus.data.CardRatio.value)
         val input = intent.getStringExtra(EXTRA_INPUT)
         val output = intent.getStringExtra(EXTRA_OUTPUT)
+        val ratio = intent.getFloatExtra(EXTRA_RATIO, com.yike.focus.data.CardRatio.value)
         if (input == null || output == null) {
             finish()
             return
         }
-        val bitmap = runCatching {
-            BitmapFactory.decodeFile(input, BitmapFactory.Options().apply { inSampleSize = 2 })
-        }.getOrNull()
+        val bitmap = decodeCapped(input)
         if (bitmap == null) {
             Toast.makeText(this, "图片读取失败", Toast.LENGTH_SHORT).show()
             finish()
@@ -88,6 +85,20 @@ class CropImageActivity : ComponentActivity() {
         }
     }
 
+    /** 全尺寸解码，只在超过 4096 时按比例缩，避免裁出来发糊 */
+    private fun decodeCapped(path: String): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
+        while (longSide / sample > 4096) sample *= 2
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return runCatching { BitmapFactory.decodeFile(path, opts) }.getOrNull()
+    }
+
     private fun saveCrop(source: Bitmap, src: Rect, outputPath: String): Boolean {
         val outW = 1080
         val outH = (outW * src.height().toFloat() / src.width()).toInt().coerceAtLeast(1)
@@ -95,7 +106,7 @@ class CropImageActivity : ComponentActivity() {
         val canvas = Canvas(out)
         canvas.drawBitmap(source, src, Rect(0, 0, outW, outH), Paint(Paint.FILTER_BITMAP_FLAG))
         File(outputPath).parentFile?.mkdirs()
-        FileOutputStream(outputPath).use { out.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+        FileOutputStream(outputPath).use { out.compress(Bitmap.CompressFormat.JPEG, 95, it) }
         return true
     }
 
@@ -106,9 +117,6 @@ class CropImageActivity : ComponentActivity() {
     }
 }
 
-/** 卡片比例（宽:高），和卡片视觉接近 */
-
-
 @Composable
 private fun CropScreen(
     source: Bitmap,
@@ -118,88 +126,110 @@ private fun CropScreen(
 ) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val screenW = LocalConfiguration.current.screenWidthDp.dp
+    val screenH = LocalConfiguration.current.screenHeightDp.dp
 
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF101214))) {
-        Row(
-            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(text = "取消", onClick = onCancel)
-            Text("裁剪背景", color = Color.White, fontSize = 16.sp)
-            Spacer(Modifier.width(56.dp))
-        }
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().weight(1f)) {
-            val maxWpx = with(density) { maxWidth.toPx() }
-            val maxHpx = with(density) { maxHeight.toPx() }
-            val winW = maxWpx * 0.92f
-            val winH = winW / ratio.coerceIn(1.2f, 8f)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF101214))
+            .onSizeChanged { canvasSize = it },
+    ) {
+        // 裁剪窗口尺寸（dp）
+        val winW = screenW * 0.9f
+        val winH = winW / ratio.coerceIn(1.2f, 8f)
+
+        ComposeCanvas(modifier = Modifier.fillMaxSize()) {
+            val winWpx = winW.toPx()
+            val winHpx = winH.toPx()
             val imgW = source.width.toFloat()
             val imgH = source.height.toFloat()
-            val baseScale = maxOf(winW / imgW, winH / imgH)
+            val baseScale = maxOf(winWpx / imgW, winHpx / imgH)
             val total = baseScale * scale
             val drawW = imgW * total
             val drawH = imgH * total
-            val left = (maxWpx - drawW) / 2f + offset.x
-            val top = (maxHpx - drawH) / 2f + offset.y
-            val winLeft = (maxWpx - winW) / 2f
-            val winTop = (maxHpx - winH) / 2f
+            val left = (size.width - drawW) / 2f + offset.x
+            val top = (size.height - drawH) / 2f + offset.y
+            val winLeft = (size.width - winWpx) / 2f
+            val winTop = (size.height - winHpx) / 2f
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            scale = (scale * zoom).coerceIn(1f, 5f)
-                            offset += pan
-                        }
-                    },
-            ) {
-                ComposeCanvas(modifier = Modifier.fillMaxSize()) {
-                    val image = source.asImageBitmap()
-                    drawImage(
-                        image = image,
-                        dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()),
-                        dstSize = androidx.compose.ui.unit.IntSize(drawW.toInt(), drawH.toInt()),
-                    )
-                    val mask = Color.Black.copy(alpha = 0.6f)
-                    val x0 = winLeft
-                    val y0 = winTop
-                    val x1 = x0 + winW
-                    val y1 = y0 + winH
-                    drawRect(mask, Offset(0f, 0f), Size(size.width, y0))
-                    drawRect(mask, Offset(0f, y1), Size(size.width, size.height - y1))
-                    drawRect(mask, Offset(0f, y0), Size(x0, y1 - y0))
-                    drawRect(mask, Offset(x1, y0), Size(size.width - x1, y1 - y0))
-                    drawRect(
-                        color = Color.White.copy(alpha = 0.9f),
-                        topLeft = Offset(x0, y0),
-                        size = Size(x1 - x0, y1 - y0),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f),
-                    )
-                }
-            }
+            drawImage(
+                image = source.asImageBitmap(),
+                dstOffset = IntOffset(left.toInt(), top.toInt()),
+                dstSize = IntSize(drawW.toInt().coerceAtLeast(1), drawH.toInt().coerceAtLeast(1)),
+            )
 
-            Row(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(text = "取消", onClick = onCancel, modifier = Modifier.weight(1f))
-                TextButton(
-                    text = "使用这张图",
-                    onClick = {
-                        val sx = ((winLeft - left) / total).toInt().coerceIn(0, source.width - 1)
-                        val sy = ((winTop - top) / total).toInt().coerceIn(0, source.height - 1)
-                        val sw = (winW / total).toInt().coerceIn(1, source.width - sx)
-                        val sh = (winH / total).toInt().coerceIn(1, source.height - sy)
-                        onDone(Rect(sx, sy, sx + sw, sy + sh))
-                    },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
+            val mask = Color.Black.copy(alpha = 0.62f)
+            val x0 = winLeft.coerceAtLeast(0f)
+            val y0 = winTop.coerceAtLeast(0f)
+            val x1 = (winLeft + winWpx).coerceAtMost(size.width)
+            val y1 = (winTop + winHpx).coerceAtMost(size.height)
+            if (y0 > 0f) drawRect(mask, Offset(0f, 0f), androidx.compose.ui.geometry.Size(size.width, y0))
+            if (y1 < size.height) drawRect(mask, Offset(0f, y1), androidx.compose.ui.geometry.Size(size.width, size.height - y1))
+            if (x0 > 0f && y1 > y0) drawRect(mask, Offset(0f, y0), androidx.compose.ui.geometry.Size(x0, y1 - y0))
+            if (x1 < size.width && y1 > y0) drawRect(mask, Offset(x1, y0), androidx.compose.ui.geometry.Size(size.width - x1, y1 - y0))
+
+            drawRect(
+                color = Color.White.copy(alpha = 0.85f),
+                topLeft = Offset(x0, y0),
+                size = androidx.compose.ui.geometry.Size(x1 - x0, y1 - y0),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f),
+            )
+
         }
-        Spacer(Modifier.height(12.dp).navigationBarsPadding())
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        scale = (scale * zoom).coerceIn(1f, 6f)
+                        offset += pan
+                    }
+                },
+        )
+
+        Text(
+            "裁剪背景",
+            color = Color.White,
+            fontSize = 16.sp,
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 14.dp),
+        )
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TextButton(text = "取消", onClick = onCancel, modifier = Modifier.weight(1f))
+            TextButton(
+                text = "使用这张图",
+                onClick = {
+                    if (canvasSize.width == 0) return@TextButton
+                    val winWpx = with(density) { winW.toPx() }
+                    val winHpx = with(density) { winH.toPx() }
+                    val imgW = source.width.toFloat()
+                    val imgH = source.height.toFloat()
+                    val baseScale = maxOf(winWpx / imgW, winHpx / imgH)
+                    val total = baseScale * scale
+                    val left = (canvasSize.width - imgW * total) / 2f + offset.x
+                    val top = (canvasSize.height - imgH * total) / 2f + offset.y
+                    val winLeft = (canvasSize.width - winWpx) / 2f
+                    val winTop = (canvasSize.height - winHpx) / 2f
+                    val sx = ((winLeft - left) / total).toInt().coerceIn(0, source.width - 1)
+                    val sy = ((winTop - top) / total).toInt().coerceIn(0, source.height - 1)
+                    val sw = (winWpx / total).toInt().coerceIn(1, source.width - sx)
+                    val sh = (winHpx / total).toInt().coerceIn(1, source.height - sy)
+                    onDone(Rect(sx, sy, sx + sw, sy + sh))
+                },
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+            )
+        }
     }
 }
