@@ -73,7 +73,6 @@
         <activity
             android:name=".ui.screen.crop.CropImageActivity"
             android:exported="false"
-            android:screenOrientation="portrait"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <activity

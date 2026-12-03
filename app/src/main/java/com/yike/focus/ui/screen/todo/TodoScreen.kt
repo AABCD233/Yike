@@ -120,6 +120,7 @@ fun TodoScreen(
                     android.content.Intent(context, com.yike.focus.ui.screen.crop.CropImageActivity::class.java)
                         .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_INPUT, raw.absolutePath)
                         .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
+                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO, com.yike.focus.data.CardRatio.value)
                 )
             }
             return@rememberLauncherForActivityResult
@@ -667,6 +668,11 @@ internal fun TodoCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .onGloballyPositioned { coords ->
+                val w = coords.size.width.toFloat()
+                val h = coords.size.height.toFloat()
+                if (w > 0 && h > 0) com.yike.focus.data.CardRatio.value = w / h
+            }
             .combinedClickable(onClick = onStart, onLongClick = { onLongPress?.invoke() }),
         showIndication = true,
         pressFeedbackType = top.yukonga.miuix.kmp.utils.PressFeedbackType.Tilt,

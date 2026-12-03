@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -52,6 +53,7 @@ import java.io.FileOutputStream
 class CropImageActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val ratio = intent.getFloatExtra(EXTRA_RATIO, com.yike.focus.data.CardRatio.value)
         val input = intent.getStringExtra(EXTRA_INPUT)
         val output = intent.getStringExtra(EXTRA_OUTPUT)
         if (input == null || output == null) {
@@ -70,6 +72,7 @@ class CropImageActivity : ComponentActivity() {
             TemplateTheme {
                 CropScreen(
                     source = bitmap,
+                    ratio = ratio,
                     onCancel = { setResult(Activity.RESULT_CANCELED); finish() },
                     onDone = { srcRect ->
                         val ok = runCatching { saveCrop(bitmap, srcRect, output) }.isSuccess
@@ -99,15 +102,17 @@ class CropImageActivity : ComponentActivity() {
     companion object {
         const val EXTRA_INPUT = "input"
         const val EXTRA_OUTPUT = "output"
+        const val EXTRA_RATIO = "ratio"
     }
 }
 
 /** 卡片比例（宽:高），和卡片视觉接近 */
-private const val CARD_RATIO = 2.4f
+
 
 @Composable
 private fun CropScreen(
     source: Bitmap,
+    ratio: Float,
     onCancel: () -> Unit,
     onDone: (Rect) -> Unit,
 ) {
@@ -123,13 +128,13 @@ private fun CropScreen(
         ) {
             TextButton(text = "取消", onClick = onCancel)
             Text("裁剪背景", color = Color.White, fontSize = 16.sp)
-            TextButton(text = " " , onClick = {})
+            Spacer(Modifier.width(56.dp))
         }
         BoxWithConstraints(modifier = Modifier.fillMaxSize().weight(1f)) {
             val maxWpx = with(density) { maxWidth.toPx() }
             val maxHpx = with(density) { maxHeight.toPx() }
             val winW = maxWpx * 0.92f
-            val winH = winW / CARD_RATIO
+            val winH = winW / ratio.coerceIn(1.2f, 8f)
             val imgW = source.width.toFloat()
             val imgH = source.height.toFloat()
             val baseScale = maxOf(winW / imgW, winH / imgH)

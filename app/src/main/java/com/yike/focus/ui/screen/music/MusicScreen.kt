@@ -52,6 +52,8 @@ fun MusicScreen(navController: Navigator) {
     var showPicker by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
+    // 松手后播放器位置还没追上时，先显示目标位置，避免闪回
+    var pendingFraction by remember { mutableStateOf<Float?>(null) }
     val current = MusicPlaylist.current()
 
     androidx.compose.runtime.LaunchedEffect(MusicPlaylist.tracks.size) {
@@ -94,18 +96,34 @@ fun MusicScreen(navController: Navigator) {
                     val dur = remember(tick, current?.path) { MusicPlaylist.durationMs() }
                     val pos = remember(tick, current?.path) { MusicPlaylist.positionMs() }
                     val playingFraction = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
+                    val shown = dragFraction ?: pendingFraction ?: playingFraction
+                    androidx.compose.runtime.LaunchedEffect(playingFraction, pendingFraction) {
+                        val p = pendingFraction
+                        if (p != null && kotlin.math.abs(playingFraction - p) < 0.02f) pendingFraction = null
+                    }
+                    androidx.compose.runtime.LaunchedEffect(pendingFraction) {
+                        if (pendingFraction != null) {
+                            kotlinx.coroutines.delay(1500)
+                            pendingFraction = null
+                        }
+                    }
                     androidx.compose.material3.Slider(
-                        value = dragFraction ?: playingFraction,
+                        value = shown,
                         onValueChange = { f -> dragFraction = f },
                         onValueChangeFinished = {
-                            dragFraction?.let { f -> if (dur > 0) MusicPlaylist.seekTo((dur * f).toInt()) }
+                            dragFraction?.let { f ->
+                                if (dur > 0) {
+                                    MusicPlaylist.seekTo((dur * f).toInt())
+                                    pendingFraction = f
+                                }
+                            }
                             dragFraction = null
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         @Suppress("NAME_SHADOWING")
-                        val pos = if (dragFraction != null && dur > 0) (dur * dragFraction!!).toInt() else pos
+                        val pos = if (shown != playingFraction && dur > 0) (dur * shown).toInt() else pos
                         Text(fmtMs(pos), fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
                         Text(fmtMs(dur), fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
                     }
