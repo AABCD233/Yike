@@ -283,6 +283,60 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
         item {
             Card {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    Text("年度热力图", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+                    Spacer(Modifier.height(10.dp))
+                    val yearDays = remember { TodoStore.dailySeconds(364) }
+                    val startOffset = remember(yearDays) {
+                        // 从第一天的星期几开始，让每一列是同一周
+                        val first = yearDays.firstOrNull()?.first ?: java.time.LocalDate.now()
+                        first.dayOfWeek.value - 1
+                    }
+                    val maxDay = remember(yearDays) { yearDays.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1 }
+                    val cols = ((yearDays.size + startOffset) + 6) / 7
+                    Canvas(modifier = Modifier.fillMaxWidth().height(86.dp)) {
+                        val gap = 2.dp.toPx()
+                        val cell = minOf(
+                            (size.width - gap * (cols - 1)) / cols,
+                            (size.height - gap * 6) / 7,
+                        )
+                        yearDays.forEachIndexed { i, (_, sec) ->
+                            val idx = i + startOffset
+                            val col = idx / 7
+                            val row = idx % 7
+                            val alpha = if (sec <= 0) 0.10f else (0.25f + 0.75f * (sec.toFloat() / maxDay)).coerceIn(0.25f, 1f)
+                            drawRoundRect(
+                                color = colorScheme.primary.copy(alpha = alpha),
+                                topLeft = Offset(col * (cell + gap), row * (cell + gap)),
+                                size = androidx.compose.ui.geometry.Size(cell, cell),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.25f),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("少", fontSize = 10.sp, color = colorScheme.onSurfaceVariantSummary)
+                        listOf(0.1f, 0.35f, 0.55f, 0.8f, 1f).forEach { a ->
+                            Box(
+                                modifier = Modifier
+                                    .padding(horizontal = 2.dp)
+                                    .size(10.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(colorScheme.primary.copy(alpha = a)),
+                            )
+                        }
+                        Text("多", fontSize = 10.sp, color = colorScheme.onSurfaceVariantSummary)
+                    }
+                }
+            }
+        }
+
+        item {
+            Card {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text("最近七天", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
                     Spacer(Modifier.height(10.dp))
                     val maxVal = last7.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
