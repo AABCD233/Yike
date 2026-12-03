@@ -731,7 +731,6 @@ internal fun TodoCard(
     }
 }
 
-@Composable
 /** 兜底估算：屏宽减左右边距 ÷ 约 100dp 的卡高 */
 internal fun cardRatio(context: android.content.Context): Float {
     val screenW = context.resources.configuration.screenWidthDp.toFloat()
