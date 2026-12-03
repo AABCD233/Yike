@@ -71,14 +71,16 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument("application/zip")
     ) { uri: Uri? ->
         if (uri != null) {
             runCatching {
+                var images = 0
                 context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(Backup.exportJson().toByteArray())
+                    images = Backup.exportZip(context, out)
                 }
-            }.onSuccess { backupTip = "已导出到你选的位置" }
+                images
+            }.onSuccess { backupTip = "已导出压缩包，包含 $it 张卡片背景" }
                 .onFailure { backupTip = "导出失败：${it.message}" }
         }
     }
@@ -88,11 +90,11 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
     ) { uri: Uri? ->
         if (uri != null) {
             runCatching {
-                val text = context.contentResolver.openInputStream(uri)?.bufferedReader()
-                    ?.use { it.readText() } ?: error("读不到文件")
-                Backup.importJson(text)
+                val data = context.contentResolver.openInputStream(uri)
+                    ?: error("读不到文件")
+                data.use { Backup.importAny(context, it) }
             }.onSuccess { r ->
-                backupTip = "恢复完成：待办集 ${r.sets}，待办 ${r.todos}，记录 ${r.sessions}"
+                backupTip = "恢复完成：待办集 ${r.sets}，待办 ${r.todos}，记录 ${r.sessions}，图片 ${r.images}"
                 refreshKey++
             }.onFailure { backupTip = "恢复失败：${it.message}" }
         }
@@ -166,13 +168,13 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                     title = "备份到文件",
                     summary = "导出待办和专注记录",
                     startAction = { PrefIcon(Icons.Rounded.Backup) },
-                    onClick = { exportLauncher.launch("yike-backup.json") },
+                    onClick = { exportLauncher.launch("yike-backup.zip") },
                 )
                 ArrowPreference(
                     title = "从文件恢复",
                     summary = "从备份 JSON 导回来",
                     startAction = { PrefIcon(Icons.Rounded.Restore) },
-                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    onClick = { importLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*")) },
                 )
             }
         }

@@ -1,9 +1,21 @@
 package com.yike.focus.data
 
+import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
-/** 本地备份：一份 JSON 装下待办集、待办和专注记录。 */
+/**
+ * 本地备份：
+ * - 新格式 .zip = backup.json + images/（卡片背景图），适合功能变多后的完整备份
+ * - 旧的单文件 .json 仍然可以导入
+ */
 object Backup {
 
     private const val VERSION = 1
@@ -40,6 +52,7 @@ object Backup {
                     put("dailyMin", todo.dailyMin)
                     put("note", todo.note)
                     put("createdAt", todo.createdAt)
+                    put("bgPath", todo.bgPath ?: JSONObject.NULL)
                 }
             )
         }
@@ -62,7 +75,92 @@ object Backup {
         return root.toString(2)
     }
 
-    data class ImportResult(val sets: Int, val todos: Int, val sessions: Int)
+    data class ImportResult(val sets: Int, val todos: Int, val sessions: Int, val images: Int = 0)
+
+    /** 导出 zip：JSON + 卡片背景图 */
+    fun exportZip(context: Context, out: OutputStream): Int {
+        val root = JSONObject(exportJson())
+        var images = 0
+        val todos = root.optJSONArray("todos")
+        if (todos != null) {
+            for (i in 0 until todos.length()) {
+                val o = todos.getJSONObject(i)
+                val raw = o.optString("bgPath")
+                if (raw.isBlank() || raw == "null") continue
+                val file = File(raw)
+                if (!file.exists()) continue
+                o.put("bgPath", "images/" + file.name)
+                images++
+            }
+        }
+        ZipOutputStream(out).use { zip ->
+            zip.putNextEntry(ZipEntry("backup.json"))
+            zip.write(root.toString(2).toByteArray())
+            zip.closeEntry()
+            if (todos != null) {
+                for (i in 0 until todos.length()) {
+                    val name = todos.getJSONObject(i).optString("bgPath")
+                    if (!name.startsWith("images/")) continue
+                    val src = File(context.filesDir, "todo_bg/" + name.removePrefix("images/"))
+                    if (!src.exists()) continue
+                    zip.putNextEntry(ZipEntry(name))
+                    src.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
+        }
+        return images
+    }
+
+    /** 导入 zip 或旧的 json，自动识别 */
+    fun importAny(context: Context, input: InputStream): ImportResult {
+        val bytes = input.readBytes()
+        val isZip = bytes.size > 2 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()
+        if (!isZip) {
+            return importJson(bytes.toString(Charsets.UTF_8))
+        }
+        var json: String? = null
+        var images = 0
+        val dir = File(context.filesDir, "todo_bg").apply { mkdirs() }
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            var entry: ZipEntry? = zip.nextEntry
+            while (entry != null) {
+                when {
+                    entry.name == "backup.json" -> {
+                        val out = ByteArrayOutputStream()
+                        zip.copyTo(out)
+                        json = out.toString("UTF-8")
+                    }
+                    entry.name.startsWith("images/") && !entry.isDirectory -> {
+                        val name = entry.name.removePrefix("images/")
+                        val target = File(dir, "restore_${System.currentTimeMillis()}_$name")
+                        target.outputStream().use { out -> zip.copyTo(out) }
+                        extracted[name] = target.absolutePath
+                        images++
+                    }
+                }
+                zip.closeEntry()
+                entry = zip.nextEntry
+            }
+        }
+        val text = json ?: error("压缩包里没有 backup.json")
+        val root = JSONObject(text)
+        val todos = root.optJSONArray("todos")
+        if (todos != null) {
+            for (i in 0 until todos.length()) {
+                val o = todos.getJSONObject(i)
+                val name = o.optString("bgPath")
+                if (name.startsWith("images/")) {
+                    val path = extracted[name.removePrefix("images/")]
+                    if (path != null) o.put("bgPath", path) else o.remove("bgPath")
+                }
+            }
+        }
+        extracted.clear()
+        return importJson(root.toString()).copy(images = images)
+    }
+
+    private val extracted = mutableMapOf<String, String>()
 
     /** 恢复时按名字合并待办集，待办和记录直接追加 */
     fun importJson(text: String): ImportResult {
@@ -128,6 +226,7 @@ object Backup {
                 dailyMin = o.optInt("dailyMin", 0),
                 note = o.optString("note"),
                 createdAt = o.optLong("createdAt", System.currentTimeMillis()),
+                bgPath = o.optString("bgPath").takeIf { it.isNotBlank() && it != "null" },
             )
         )
     }
