@@ -731,7 +731,15 @@ internal fun TodoCard(
 private fun rememberBitmap(path: String?): ImageBitmap? {
     return remember(path) {
         if (path == null) null else runCatching {
-            val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(path, bounds)
+            var sample = 1
+            // 卡片铺满屏宽，至少保留 2560 宽再缩，避免显示时被放大发糊
+            while (bounds.outWidth / sample > 2560) sample *= 2
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
             BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
         }.getOrNull()
     }
