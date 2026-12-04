@@ -1,6 +1,7 @@
 package com.yike.focus.data
 
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import com.yike.focus.templateApp
 import java.time.LocalDate
 
@@ -80,15 +81,22 @@ object Repeat {
         RepeatEnd.COUNT -> if (todo.repeatEndCount > 0) "共 ${todo.repeatEndCount} 次（已完成 ${todo.repeatDoneCount}）" else null
     }
 
-    /** 今天算完成一次，用于「完成 N 次结束」 */
-    fun markDone(todo: Todo) {
-        if (todo.repeatType == RepeatType.NONE) return
-        if (todo.repeatEnd != RepeatEnd.COUNT) return
+    /** 做满次数、或被用户确认删除前，用来提示的待办 */
+    var finishedEvent = mutableStateOf<Todo?>(null)
+
+    /** 今天算完成一次；返回 true 表示这次刚好做满设定的次数 */
+    fun markDone(todo: Todo): Boolean {
+        if (todo.repeatType == RepeatType.NONE) return false
+        if (todo.repeatEnd != RepeatEnd.COUNT) return false
         val prefs = templateApp.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
         val key = "repeat_done_${todo.id}_${LocalDate.now()}"
-        if (prefs.getBoolean(key, false)) return
+        if (prefs.getBoolean(key, false)) return false
         prefs.edit().putBoolean(key, true).apply()
-        TodoStore.updateTodo(todo.copy(repeatDoneCount = todo.repeatDoneCount + 1))
+        val done = todo.repeatDoneCount + 1
+        TodoStore.updateTodo(todo.copy(repeatDoneCount = done))
         version.value++
+        val justFinished = todo.repeatEndCount > 0 && done >= todo.repeatEndCount
+        if (justFinished) finishedEvent.value = todo
+        return justFinished
     }
 }

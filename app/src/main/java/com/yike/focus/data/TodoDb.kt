@@ -411,6 +411,14 @@ object TodoStore {
         ).use { c -> return if (c.moveToFirst()) c.getInt(0) else 0 }
     }
 
+    /** 某个待办累计专注秒数（用于「定目标」剩余时长） */
+    fun totalSecondsFor(todoId: Long): Int {
+        db.rawQuery(
+            "SELECT COALESCE(SUM(seconds),0) FROM session WHERE todo_id = ? AND kind='focus' AND abandoned=0",
+            arrayOf(todoId.toString())
+        ).use { c -> return if (c.moveToFirst()) c.getInt(0) else 0 }
+    }
+
     fun todaySeconds(todoId: Long): Int {
         db.rawQuery(
             "SELECT COALESCE(SUM(seconds),0) FROM session WHERE todo_id = ? AND kind='focus' AND abandoned=0 AND start_ts >= ? AND start_ts < ?",

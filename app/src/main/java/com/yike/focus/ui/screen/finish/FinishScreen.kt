@@ -45,7 +45,7 @@ fun FinishScreen(navController: Navigator) {
                     finished = null
                     FinishEvent.pending = null
                     if (info.isRest) {
-                        TodoStore.todo(PomodoroSettings.lastTodoId)?.let { FocusTimer.start(it) }
+                        TodoStore.todo(PomodoroSettings.lastTodoId)?.let { com.yike.focus.data.StartTodo.start(it) }
                         navController.replace(com.yike.focus.ui.navigation3.Route.Focus)
                     } else {
                         FocusTimer.startRest(PomodoroSettings.breakMinutes)

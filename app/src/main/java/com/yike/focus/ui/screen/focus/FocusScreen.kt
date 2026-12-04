@@ -233,7 +233,7 @@ fun FocusScreen(navController: Navigator) {
                     onConfirm = {
                         finishedTitle = null
                         val todo = TodoStore.todo(PomodoroSettings.lastTodoId)
-                        if (todo != null) FocusTimer.start(todo) else navController.pop()
+                        if (todo != null) com.yike.focus.data.StartTodo.start(todo) else navController.pop()
                     },
                     onDismiss = { navController.pop() },
                 )
@@ -334,7 +334,7 @@ fun FocusScreen(navController: Navigator) {
             val next = nextTodo(t)
             if (next != null) {
                 PomodoroSettings.resetRunRounds(next.id)
-                FocusTimer.start(next, fromSet = true)
+                com.yike.focus.data.StartTodo.start(next, fromSet = true)
             } else {
                 // 连续执行没开、或者整个清单都做完了：回清单页
                 val allDone = set != null && TodoStore.todos(set.id).all { isDone(it) }
@@ -373,7 +373,7 @@ fun FocusScreen(navController: Navigator) {
                             when {
                                 t == null -> navController.pop()
                                 isDone(t) -> goNextOrFinish(t, abandonCurrent = true)
-                                else -> FocusTimer.start(t, fromSet = s.fromSet)
+                                else -> com.yike.focus.data.StartTodo.start(t, fromSet = s.fromSet)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -479,7 +479,7 @@ fun FocusScreen(navController: Navigator) {
                     } else null
                     if (next != null) {
                         PomodoroSettings.resetRunRounds(next.id)
-                        FocusTimer.start(next, fromSet = true)
+                        com.yike.focus.data.StartTodo.start(next, fromSet = true)
                     } else {
                         val allDone = set != null && TodoStore.todos(set.id).all { t ->
                             t.totalRounds > 0 && PomodoroSettings.runRounds(t.id) >= t.totalRounds
@@ -510,7 +510,7 @@ fun FocusScreen(navController: Navigator) {
                 // 休息结束：开了「自动开始下一个」就直接接着上一个任务
                 val lastTodo = TodoStore.todo(PomodoroSettings.lastTodoId)
                 if (PomodoroSettings.autoNext && lastTodo != null) {
-                    FocusTimer.start(lastTodo)
+                    com.yike.focus.data.StartTodo.start(lastTodo)
                 } else {
                     finishedTitle = "休息"
                     finishedSeconds = done?.seconds ?: (s.totalSeconds - 1)

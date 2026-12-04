@@ -71,7 +71,9 @@ fun AddTodoDialog(
     var repeatInterval by remember { mutableStateOf(initial?.repeatInterval ?: 2) }
     var repeatEnd by remember { mutableStateOf(initial?.repeatEnd ?: com.yike.focus.data.RepeatEnd.NEVER) }
     var repeatEndDate by remember { mutableStateOf(initial?.repeatEndDate) }
-    var repeatEndCount by remember { mutableStateOf(if ((initial?.repeatEndCount ?: 0) > 0) initial!!.repeatEndCount else 30) }
+    var repeatEndCountText by remember {
+        mutableStateOf(initial?.repeatEndCount?.takeIf { it > 0 }?.toString() ?: "")
+    }
     var showRepeatDate by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var goalDate by remember { mutableStateOf(initial?.endDate) }
@@ -107,10 +109,13 @@ fun AddTodoDialog(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("普通番茄钟", kind == TodoKind.NORMAL) { kind = TodoKind.NORMAL }
-                Chip("定目标", kind == TodoKind.GOAL) { kind = TodoKind.GOAL }
+                Chip("定目标", kind == TodoKind.GOAL) {
+                    kind = TodoKind.GOAL
+                    mode = TimerMode.COUNTDOWN
+                }
                 Chip("养习惯", kind == TodoKind.HABIT) {
                     kind = TodoKind.HABIT
-                    if (mode == TimerMode.COUNTDOWN) mode = TimerMode.COUNTUP
+                    if (mode == TimerMode.COUNTUP) mode = TimerMode.COUNTDOWN
                 }
             }
 
@@ -215,8 +220,8 @@ fun AddTodoDialog(
                         Text("做满", fontSize = 13.sp, color = colorScheme.onSurface)
                         Spacer(Modifier.width(8.dp))
                         TextField(
-                            value = repeatEndCount.toString(),
-                            onValueChange = { repeatEndCount = it.filter(Char::isDigit).toIntOrNull() ?: 1 },
+                            value = repeatEndCountText,
+                            onValueChange = { repeatEndCountText = it.filter(Char::isDigit) },
                             modifier = Modifier.width(80.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         )
@@ -245,16 +250,32 @@ fun AddTodoDialog(
             Text("计时方式", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (kind != TodoKind.HABIT) {
-                    Chip("倒计时", mode == TimerMode.COUNTDOWN) { mode = TimerMode.COUNTDOWN }
+                when (kind) {
+                    TodoKind.GOAL -> {
+                        // 定目标只有倒计时，时长由「目标总时长 - 已完成」决定
+                        Chip("倒计时", true) { mode = TimerMode.COUNTDOWN }
+                    }
+                    TodoKind.HABIT -> {
+                        Chip("倒计时", mode == TimerMode.COUNTDOWN) { mode = TimerMode.COUNTDOWN }
+                        Chip("不计时", mode == TimerMode.NONE) { mode = TimerMode.NONE }
+                    }
+                    TodoKind.NORMAL -> {
+                        Chip("倒计时", mode == TimerMode.COUNTDOWN) { mode = TimerMode.COUNTDOWN }
+                        Chip("正计时", mode == TimerMode.COUNTUP) { mode = TimerMode.COUNTUP }
+                        Chip("不计时", mode == TimerMode.NONE) { mode = TimerMode.NONE }
+                    }
                 }
-                Chip("正计时", mode == TimerMode.COUNTUP || (kind == TodoKind.HABIT && mode != TimerMode.NONE)) {
-                    mode = TimerMode.COUNTUP
-                }
-                Chip("不计时", mode == TimerMode.NONE) { mode = TimerMode.NONE }
+            }
+            if (kind == TodoKind.GOAL) {
+                Spacer(Modifier.height(6.dp))
+                Text("开始后按「目标总时长 − 已完成时长」倒计时", fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
+            }
+            if (kind == TodoKind.HABIT && mode == TimerMode.COUNTDOWN) {
+                Spacer(Modifier.height(6.dp))
+                Text("倒计时时长 = 上面填的每日目标分钟", fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
             }
 
-            if (kind != TodoKind.HABIT && mode == TimerMode.COUNTDOWN) {
+            if (kind == TodoKind.NORMAL && mode == TimerMode.COUNTDOWN) {
                 Spacer(Modifier.height(14.dp))
                 Text("单次专注时长", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
                 Spacer(Modifier.height(6.dp))
@@ -302,7 +323,7 @@ fun AddTodoDialog(
                     onMinus = { longBreakMin = (longBreakMin - 5).coerceAtLeast(5) },
                     onPlus = { longBreakMin = (longBreakMin + 5).coerceAtMost(120) },
                 )
-                if (kind != TodoKind.HABIT) Stepper(
+                if (kind == TodoKind.NORMAL) Stepper(
                     title = "总共几轮算完成（0 不限）",
                     value = if (totalRounds == 0) "不限" else "$totalRounds 轮",
                     onMinus = { totalRounds = (totalRounds - 1).coerceAtLeast(0) },
@@ -360,6 +381,13 @@ fun AddTodoDialog(
                 onClick = {
                     if (title.isBlank()) {
                         android.widget.Toast.makeText(ctx, "先给待办起个名字吧", android.widget.Toast.LENGTH_SHORT).show()
+                    } else if (kind == TodoKind.HABIT &&
+                        repeatEnd == com.yike.focus.data.RepeatEnd.COUNT &&
+                        (repeatEndCountText.toIntOrNull() ?: 0) <= 0
+                    ) {
+                        android.widget.Toast.makeText(
+                            ctx, "先设定「做满几次后完成」", android.widget.Toast.LENGTH_SHORT
+                        ).show()
                     } else {
                         onCreate(
                             Todo(
@@ -387,7 +415,9 @@ fun AddTodoDialog(
                                 repeatInterval = repeatInterval.coerceAtLeast(1),
                                 repeatEnd = repeatEnd,
                                 repeatEndDate = if (repeatEnd == com.yike.focus.data.RepeatEnd.DATE) repeatEndDate else null,
-                                repeatEndCount = if (repeatEnd == com.yike.focus.data.RepeatEnd.COUNT) repeatEndCount else 0,
+                                repeatEndCount = if (repeatEnd == com.yike.focus.data.RepeatEnd.COUNT) {
+                                    repeatEndCountText.toIntOrNull() ?: 0
+                                } else 0,
                                 repeatDoneCount = initial?.repeatDoneCount ?: 0,
                                 endDate = if (kind == TodoKind.GOAL) goalDate else initial?.endDate,
                             )

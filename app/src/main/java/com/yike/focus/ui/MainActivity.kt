@@ -295,11 +295,43 @@ class MainActivity : ComponentActivity() {
                             navDisplay()
                             com.yike.focus.ui.component.UpdateDialog()
                             com.yike.focus.ui.component.ShareCardDialog()
+                            com.yike.focus.data.Repeat.finishedEvent.value?.let { done ->
+                                com.yike.focus.ui.component.miuix.ConfirmDialog(
+                                    show = true,
+                                    title = "习惯完成",
+                                    summary = "「${done.title}」已经做满 ${done.repeatEndCount} 次，这条习惯可以毕业了。",
+                                    confirmText = "删除待办",
+                                    dismissText = "先留着",
+                                    onConfirm = {
+                                        com.yike.focus.data.TodoStore.deleteTodo(done.id)
+                                        com.yike.focus.data.Repeat.finishedEvent.value = null
+                                    },
+                                    onDismiss = {
+                                        com.yike.focus.data.Repeat.finishedEvent.value = null
+                                    },
+                                )
+                            }
                         }
                         UiMode.Miuix -> Scaffold {
                             navDisplay()
                             com.yike.focus.ui.component.UpdateDialog()
                             com.yike.focus.ui.component.ShareCardDialog()
+                            com.yike.focus.data.Repeat.finishedEvent.value?.let { done ->
+                                com.yike.focus.ui.component.miuix.ConfirmDialog(
+                                    show = true,
+                                    title = "习惯完成",
+                                    summary = "「${done.title}」已经做满 ${done.repeatEndCount} 次，这条习惯可以毕业了。",
+                                    confirmText = "删除待办",
+                                    dismissText = "先留着",
+                                    onConfirm = {
+                                        com.yike.focus.data.TodoStore.deleteTodo(done.id)
+                                        com.yike.focus.data.Repeat.finishedEvent.value = null
+                                    },
+                                    onDismiss = {
+                                        com.yike.focus.data.Repeat.finishedEvent.value = null
+                                    },
+                                )
+                            }
                         }
                     }
                 }

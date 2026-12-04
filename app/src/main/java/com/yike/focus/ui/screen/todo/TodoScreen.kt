@@ -189,12 +189,22 @@ fun TodoScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val scheduled = todos.filter { com.yike.focus.data.Repeat.scheduledToday(it) }
+                val doneToday = todos.filter { t ->
+                    habitDone(t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id))
+                }.map { it.id }.toSet()
+                val scheduled = todos.filter {
+                    com.yike.focus.data.Repeat.scheduledToday(it) && it.id !in doneToday
+                }
+                val finishedHabits = todos.filter {
+                    com.yike.focus.data.Repeat.scheduledToday(it) && it.id in doneToday
+                }
+                // 今天没安排的习惯受「隐藏」设置影响；今天做完的只置底，不隐藏
                 val resting = if (com.yike.focus.data.Repeat.hideUnscheduled) emptyList()
                 else todos.filter { !com.yike.focus.data.Repeat.scheduledToday(it) }
-                items(scheduled + resting, key = { it.id }) { todo ->
+                items(scheduled + finishedHabits + resting, key = { it.id }) { todo ->
                     val restDay = !com.yike.focus.data.Repeat.scheduledToday(todo)
-                    Box(modifier = if (restDay) Modifier.alpha(0.45f) else Modifier) {
+                    val dim = restDay || todo.id in doneToday
+                    Box(modifier = if (dim) Modifier.alpha(0.45f) else Modifier) {
                     TodoCard(
                         todo = todo,
                         refreshKey = refreshKey,
@@ -206,7 +216,7 @@ fun TodoScreen(
                                 navController.push(Route.Focus)
                             } else {
                                 com.yike.focus.data.PomodoroSettings.resetRunRounds(todo.id)
-                                FocusTimer.start(todo)
+                                com.yike.focus.data.StartTodo.start(todo)
                                 navController.push(Route.Focus)
                             }
                         },
@@ -323,6 +333,7 @@ fun TodoScreen(
                                 abandoned = false,
                             )
                         )
+                        com.yike.focus.data.Repeat.markDone(todo)
                         todos = TodoStore.todos()
                         refreshKey++
                         checkIn = null
@@ -462,6 +473,7 @@ fun TodoScreen(
                                 abandoned = false,
                             )
                         )
+                        com.yike.focus.data.Repeat.markDone(todo)
                         todos = TodoStore.todos()
                         refreshKey++
                         checkIn = null
@@ -716,12 +728,23 @@ internal fun TodoCard(
                         },
                     )
                     Spacer(Modifier.height(4.dp))
-                    val repeatHint = if (todo.repeatType != com.yike.focus.data.RepeatType.NONE &&
-                        !com.yike.focus.data.Repeat.scheduledToday(todo)
-                    ) " · 今天不用做" else ""
+                    val repeatHint = when {
+                        todo.kind == TodoKind.HABIT && habitDone(todo, todaySec, count) -> " · 今日已完成"
+                        todo.repeatType != com.yike.focus.data.RepeatType.NONE &&
+                            !com.yike.focus.data.Repeat.scheduledToday(todo) -> " · 今天不用做"
+                        else -> ""
+                    }
+                    val totalSec = remember(todo.id, refreshKey) { TodoStore.totalSecondsFor(todo.id) }
                     Text(
-                        if (todo.totalRounds > 0) "已完成 $roundsDone/${todo.totalRounds} 轮$repeatHint"
-                        else subtitleOf(todo, todaySec) + repeatHint,
+                        when {
+                            todo.kind == TodoKind.GOAL ->
+                                subtitleOf(todo, todaySec, totalSec)
+                            todo.kind == TodoKind.HABIT ->
+                                subtitleOf(todo, todaySec, totalSec)
+                            todo.timerMode == TimerMode.COUNTDOWN && todo.totalRounds > 0 ->
+                                "已完成 $roundsDone/${todo.totalRounds} 轮$repeatHint"
+                            else -> subtitleOf(todo, todaySec, totalSec) + repeatHint
+                        },
                         fontSize = 13.sp,
                         color = if (bitmap != null) Color.White.copy(alpha = 0.85f)
                         else colorScheme.onSurfaceVariantSummary,
@@ -780,9 +803,16 @@ private fun rememberBitmap(path: String?): ImageBitmap? {
     }
 }
 
-internal fun subtitleOf(todo: Todo, todaySeconds: Int): String = when (todo.kind) {
+/** 习惯今天是否已经做够目标（不计时算打卡一次，倒计时算时长） */
+internal fun habitDone(todo: Todo, todaySeconds: Int, todayCount: Int): Boolean {
+    if (todo.kind != TodoKind.HABIT) return false
+    return if (todo.timerMode == TimerMode.NONE) todayCount > 0
+    else todo.dailyMin > 0 && todaySeconds >= todo.dailyMin * 60
+}
+
+internal fun subtitleOf(todo: Todo, todaySeconds: Int, totalSeconds: Int = 0): String = when (todo.kind) {
     TodoKind.GOAL -> {
-        val hours = todaySeconds / 3600f
+        val hours = totalSeconds / 3600f
         val deadline = todo.endDate?.substringAfter('-')?.replace("-", "/") ?: ""
         "定目标 · %.1f/%.1f 小时%s".format(
             hours, todo.targetHours, if (deadline.isNotEmpty()) " · 截止 $deadline" else "",
