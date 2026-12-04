@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -694,13 +695,25 @@ internal fun TodoCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
+                    val titleColor = if (bitmap != null) Color.White else colorScheme.onSurface
                     Text(
                         todo.title,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Medium,
-                        color = if (bitmap != null) Color.White else colorScheme.onSurface,
+                        color = titleColor,
                         maxLines = 2,
-                        textDecoration = if (finished) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                        modifier = Modifier.drawWithContent {
+                            drawContent()
+                            if (finished) {
+                                // 用自绘线代替 textDecoration：默认的太细，看不清
+                                drawLine(
+                                    color = titleColor,
+                                    start = androidx.compose.ui.geometry.Offset(0f, size.height * 0.55f),
+                                    end = androidx.compose.ui.geometry.Offset(size.width, size.height * 0.55f),
+                                    strokeWidth = 1.6.dp.toPx(),
+                                )
+                            }
+                        },
                     )
                     Spacer(Modifier.height(4.dp))
                     val repeatHint = if (todo.repeatType != com.yike.focus.data.RepeatType.NONE &&

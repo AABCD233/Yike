@@ -222,6 +222,7 @@ fun AddTodoDialog(
                     }
                 }
 
+                if (mode != TimerMode.NONE) {
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("每天目标", fontSize = 13.sp, color = colorScheme.onSurface)
@@ -234,33 +235,15 @@ fun AddTodoDialog(
                     )
                     Text(" 分钟", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
                 }
+                }
             }
 
             Spacer(Modifier.height(14.dp))
             Text("计时方式", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("倒计时", mode == TimerMode.COUNTDOWN) { mode = TimerMode.COUNTDOWN }
-                Chip("正向计时", mode == TimerMode.COUNTUP) { mode = TimerMode.COUNTUP }
+                Chip("正计时", mode != TimerMode.NONE) { mode = TimerMode.COUNTUP }
                 Chip("不计时", mode == TimerMode.NONE) { mode = TimerMode.NONE }
-            }
-
-            if (mode == TimerMode.COUNTDOWN) {
-                Spacer(Modifier.height(14.dp))
-                Text("单次专注时长", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(15, 25, 35, 45, 60).forEach { value ->
-                        Chip("$value", minutes == value) { minutes = value }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Stepper(
-                    title = "更精确的分钟数",
-                    value = "$minutes 分钟",
-                    onMinus = { minutes = (minutes - 1).coerceAtLeast(1) },
-                    onPlus = { minutes = (minutes + 1).coerceAtMost(600) },
-                )
             }
 
             Spacer(Modifier.height(12.dp))
@@ -293,7 +276,7 @@ fun AddTodoDialog(
                     onMinus = { longBreakMin = (longBreakMin - 5).coerceAtLeast(5) },
                     onPlus = { longBreakMin = (longBreakMin + 5).coerceAtMost(120) },
                 )
-                Stepper(
+                if (kind != TodoKind.HABIT) Stepper(
                     title = "总共几轮算完成（0 不限）",
                     value = if (totalRounds == 0) "不限" else "$totalRounds 轮",
                     onMinus = { totalRounds = (totalRounds - 1).coerceAtLeast(0) },
@@ -358,7 +341,7 @@ fun AddTodoDialog(
                                 setId = initial?.setId,
                                 title = title.trim(),
                                 kind = kind,
-                                timerMode = mode,
+                                timerMode = if (mode == TimerMode.COUNTDOWN) TimerMode.COUNTUP else mode,
                                 durationMin = minutes,
                                 targetHours = hoursText.toFloatOrNull() ?: 0f,
                                 dailyMin = dailyText.toIntOrNull() ?: 0,

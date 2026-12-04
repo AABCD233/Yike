@@ -399,9 +399,9 @@ fun FocusScreen(navController: Navigator) {
         } else {
             com.yike.focus.ui.component.miuix.ConfirmDialog(
                 show = true,
-                title = "提前完成这一轮",
-                summary = "记为完成，然后进入休息。",
-                confirmText = "提前完成",
+                title = if (s.isCountdown) "提前完成这一轮" else "结束这段计时",
+                summary = if (s.isCountdown) "记为完成，然后进入休息。" else "记为完成并退出，正计时没有休息。",
+                confirmText = if (s.isCountdown) "提前完成" else "结束",
                 dismissText = "继续专注",
                 onConfirm = {
                     skipConfirm = false
@@ -410,7 +410,14 @@ fun FocusScreen(navController: Navigator) {
                     markDone(todo)
                     todo?.let { PomodoroSettings.addRunRound(it.id) }
                     FocusTimer.stop(abandoned = true)
-                    if (todo != null && isDone(todo)) {
+                    if (!s.isCountdown) {
+                        // 正计时没有休息：完成就直接退出/进入下一个
+                        if (todo != null && isDone(todo)) {
+                            goNextOrFinish(todo, abandonCurrent = true)
+                        } else {
+                            navController.pop()
+                        }
+                    } else if (todo != null && isDone(todo)) {
                         goNextOrFinish(todo, abandonCurrent = true)
                     } else {
                         startRestFor(todo)
@@ -418,6 +425,28 @@ fun FocusScreen(navController: Navigator) {
                 },
                 onDismiss = { skipConfirm = false },
             )
+        }
+    }
+
+    val countUpTarget = remember(s.todoId, s.timerMode) {
+        TodoStore.todo(s.todoId ?: -1L)?.let { t ->
+            if (t.timerMode == com.yike.focus.data.TimerMode.COUNTUP && t.kind == com.yike.focus.data.TodoKind.HABIT) {
+                t.dailyMin * 60
+            } else 0
+        } ?: 0
+    }
+    LaunchedEffect(elapsed, s.isPaused, countUpTarget) {
+        if (!s.isCountdown && !isRest && countUpTarget > 0 && elapsed >= countUpTarget && !s.isPaused) {
+            val done = FocusTimer.stop(abandoned = false)
+            com.yike.focus.data.SoundFx.done(context)
+            MusicPlayer.stop()
+            MusicPlaylist.release()
+            Notify.focusDone(context, s.title, done?.seconds ?: countUpTarget)
+            TodoStore.todo(s.todoId ?: -1L)?.let { t ->
+                PomodoroSettings.addRunRound(t.id)
+                com.yike.focus.data.Repeat.markDone(t)
+            }
+            navController.pop()
         }
     }
 
