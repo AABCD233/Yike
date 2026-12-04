@@ -108,7 +108,10 @@ fun AddTodoDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("普通番茄钟", kind == TodoKind.NORMAL) { kind = TodoKind.NORMAL }
                 Chip("定目标", kind == TodoKind.GOAL) { kind = TodoKind.GOAL }
-                Chip("养习惯", kind == TodoKind.HABIT) { kind = TodoKind.HABIT }
+                Chip("养习惯", kind == TodoKind.HABIT) {
+                    kind = TodoKind.HABIT
+                    if (mode == TimerMode.COUNTDOWN) mode = TimerMode.COUNTUP
+                }
             }
 
             if (kind == TodoKind.GOAL) {
@@ -242,8 +245,31 @@ fun AddTodoDialog(
             Text("计时方式", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("正计时", mode != TimerMode.NONE) { mode = TimerMode.COUNTUP }
+                if (kind != TodoKind.HABIT) {
+                    Chip("倒计时", mode == TimerMode.COUNTDOWN) { mode = TimerMode.COUNTDOWN }
+                }
+                Chip("正计时", mode == TimerMode.COUNTUP || (kind == TodoKind.HABIT && mode != TimerMode.NONE)) {
+                    mode = TimerMode.COUNTUP
+                }
                 Chip("不计时", mode == TimerMode.NONE) { mode = TimerMode.NONE }
+            }
+
+            if (kind != TodoKind.HABIT && mode == TimerMode.COUNTDOWN) {
+                Spacer(Modifier.height(14.dp))
+                Text("单次专注时长", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(15, 25, 35, 45, 60).forEach { value ->
+                        Chip("$value", minutes == value) { minutes = value }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Stepper(
+                    title = "更精确的分钟数",
+                    value = "$minutes 分钟",
+                    onMinus = { minutes = (minutes - 1).coerceAtLeast(1) },
+                    onPlus = { minutes = (minutes + 1).coerceAtMost(600) },
+                )
             }
 
             Spacer(Modifier.height(12.dp))
@@ -341,7 +367,7 @@ fun AddTodoDialog(
                                 setId = initial?.setId,
                                 title = title.trim(),
                                 kind = kind,
-                                timerMode = if (mode == TimerMode.COUNTDOWN) TimerMode.COUNTUP else mode,
+                                timerMode = mode,
                                 durationMin = minutes,
                                 targetHours = hoursText.toFloatOrNull() ?: 0f,
                                 dailyMin = dailyText.toIntOrNull() ?: 0,
