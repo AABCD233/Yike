@@ -704,7 +704,23 @@ fun FocusScreen(navController: Navigator) {
                         s.isPaused -> "已暂停"
                         s.kind == "rest_long" -> "长休息"
                         isRest -> "短休息"
-                        else -> "第 ${PomodoroSettings.roundIndex + 1} 个番茄"
+                        else -> {
+                            val t = TodoStore.todo(activeTodoId)
+                            when {
+                                t == null -> "专注中"
+                                t.kind == com.yike.focus.data.TodoKind.GOAL -> {
+                                    val doneH = TodoStore.totalSecondsFor(t.id) / 3600f
+                                    "目标 · 已累计 %.1f/%.1f 小时".format(doneH, t.targetHours)
+                                }
+                                t.kind == com.yike.focus.data.TodoKind.HABIT ->
+                                    "今日目标 ${t.dailyMin} 分钟"
+                                t.timerMode == com.yike.focus.data.TimerMode.COUNTDOWN && t.totalRounds > 0 -> {
+                                    val done = PomodoroSettings.runRounds(t.id)
+                                    "第 ${(done + 1).coerceAtMost(t.totalRounds)}/${t.totalRounds} 个番茄"
+                                }
+                                else -> "今日第 ${TodoStore.todayCount(t.id) + 1} 个番茄"
+                            }
+                        }
                     },
                     color = onBackground.copy(alpha = 0.65f),
                     fontSize = 13.sp,
@@ -717,25 +733,34 @@ fun FocusScreen(navController: Navigator) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (!strictLocked) {
+                if (targetKinds && !isRest) {
+                    // 定目标/养习惯：只保留暂停和「结束并记录」，时长可能很长，不能把人困住
                     TextAction(if (s.isPaused) "继续" else "暂停", onBackground, primary = true) {
                         if (s.isPaused) FocusTimer.resume() else FocusTimer.pause()
                     }
                     Spacer(Modifier.width(10.dp))
-                    TextAction("重开", onBackground) { FocusTimer.restart() }
-                    Spacer(Modifier.width(10.dp))
-                    TextAction("跳过", onBackground) { skipConfirm = true }
-                    Spacer(Modifier.width(10.dp))
-                }
-                TextAction(
-                    if (strictLocked && remaining > 0) "严格模式中" else "停止",
-                    onBackground,
-                ) {
-                    if (!strictLocked || remaining <= 0) {
-                        MusicPlayer.stop()
-                        MusicPlaylist.release()
-                        FocusTimer.stop(abandoned = false)
-                        navController.pop()
+                    TextAction("结束并记录", onBackground) { skipConfirm = true }
+                } else {
+                    if (!strictLocked) {
+                        TextAction(if (s.isPaused) "继续" else "暂停", onBackground, primary = true) {
+                            if (s.isPaused) FocusTimer.resume() else FocusTimer.pause()
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        TextAction("重开", onBackground) { FocusTimer.restart() }
+                        Spacer(Modifier.width(10.dp))
+                        TextAction("跳过", onBackground) { skipConfirm = true }
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    TextAction(
+                        if (strictLocked && remaining > 0) "严格模式中" else "停止",
+                        onBackground,
+                    ) {
+                        if (!strictLocked || remaining <= 0) {
+                            MusicPlayer.stop()
+                            MusicPlaylist.release()
+                            FocusTimer.stop(abandoned = false)
+                            navController.pop()
+                        }
                     }
                 }
             }
