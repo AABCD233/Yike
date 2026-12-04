@@ -428,7 +428,7 @@ fun FocusScreen(navController: Navigator) {
         }
     }
 
-    val countUpTarget = remember(s.todoId, s.timerMode) {
+    val countUpTarget = remember(s.todoId, s.isCountdown) {
         TodoStore.todo(s.todoId ?: -1L)?.let { t ->
             if (t.timerMode == com.yike.focus.data.TimerMode.COUNTUP && t.kind == com.yike.focus.data.TodoKind.HABIT) {
                 t.dailyMin * 60
