@@ -11,5 +11,5 @@ extra["androidCompileSdkVersionMinor"] = 0
 extra["androidBuildToolsVersion"] = "37.0.0"
 extra["androidSourceCompatibility"] = JavaVersion.VERSION_21
 extra["androidTargetCompatibility"] = JavaVersion.VERSION_21
-extra["managerVersionCode"] = 10300
-extra["managerVersionName"] = "1.3.0"
+extra["managerVersionCode"] = 10400
+extra["managerVersionName"] = "1.4.0"
