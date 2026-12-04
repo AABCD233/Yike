@@ -740,7 +740,7 @@ internal fun TodoCard(
                             todo.kind == TodoKind.GOAL ->
                                 subtitleOf(todo, todaySec, totalSec)
                             todo.kind == TodoKind.HABIT ->
-                                subtitleOf(todo, todaySec, totalSec)
+                                subtitleOf(todo, todaySec, totalSec) + repeatHint
                             todo.timerMode == TimerMode.COUNTDOWN && todo.totalRounds > 0 ->
                                 "已完成 $roundsDone/${todo.totalRounds} 轮$repeatHint"
                             else -> subtitleOf(todo, todaySec, totalSec) + repeatHint

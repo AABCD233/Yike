@@ -305,6 +305,7 @@ class MainActivity : ComponentActivity() {
                                     onConfirm = {
                                         com.yike.focus.data.TodoStore.deleteTodo(done.id)
                                         com.yike.focus.data.Repeat.finishedEvent.value = null
+                                        com.yike.focus.data.Repeat.version.value++
                                     },
                                     onDismiss = {
                                         com.yike.focus.data.Repeat.finishedEvent.value = null
@@ -326,6 +327,7 @@ class MainActivity : ComponentActivity() {
                                     onConfirm = {
                                         com.yike.focus.data.TodoStore.deleteTodo(done.id)
                                         com.yike.focus.data.Repeat.finishedEvent.value = null
+                                        com.yike.focus.data.Repeat.version.value++
                                     },
                                     onDismiss = {
                                         com.yike.focus.data.Repeat.finishedEvent.value = null

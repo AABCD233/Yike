@@ -310,7 +310,7 @@ fun AddTodoDialog(
             }
 
             if (advanced) {
-                if (mode == TimerMode.COUNTDOWN) {
+                if (mode == TimerMode.COUNTDOWN && kind == TodoKind.NORMAL) {
                 Stepper(
                     title = "休息时长",
                     value = "$breakMin 分钟",

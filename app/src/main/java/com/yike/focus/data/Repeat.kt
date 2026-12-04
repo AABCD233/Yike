@@ -88,10 +88,7 @@ object Repeat {
     fun markDone(todo: Todo): Boolean {
         if (todo.repeatType == RepeatType.NONE) return false
         if (todo.repeatEnd != RepeatEnd.COUNT) return false
-        val prefs = templateApp.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-        val key = "repeat_done_${todo.id}_${LocalDate.now()}"
-        if (prefs.getBoolean(key, false)) return false
-        prefs.edit().putBoolean(key, true).apply()
+        // 每完成一次都算一次，不再限制同一天只算一次（否则测第二次就没反应）
         val done = todo.repeatDoneCount + 1
         TodoStore.updateTodo(todo.copy(repeatDoneCount = done))
         version.value++

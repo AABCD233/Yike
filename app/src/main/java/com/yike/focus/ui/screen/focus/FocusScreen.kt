@@ -288,7 +288,10 @@ fun FocusScreen(navController: Navigator) {
         val t = TodoStore.todo(activeTodoId)
         t != null && t.totalRounds <= 0 && t.setId != null
     }
-    val strictLocked = strictMode && !unlimitedRounds
+    val activeKind = remember(activeTodoId) { TodoStore.todo(activeTodoId)?.kind }
+    // 定目标/养习惯时长可能很长，严格模式会把人困住，对它们不生效
+    val targetKinds = activeKind == com.yike.focus.data.TodoKind.GOAL || activeKind == com.yike.focus.data.TodoKind.HABIT
+    val strictLocked = strictMode && !unlimitedRounds && !targetKinds
 
     // 严格模式：返回手势也不能退出
     BackHandler(enabled = strictLocked && FocusTimer.state.value?.mode == com.yike.focus.data.TimerMode.COUNTDOWN) { }
@@ -397,7 +400,36 @@ fun FocusScreen(navController: Navigator) {
                 }
             }
         } else {
-            com.yike.focus.ui.component.miuix.ConfirmDialog(
+            if (targetKinds) {
+                com.yike.focus.ui.component.miuix.ConfirmDialog(
+                    show = true,
+                    title = "结束计时",
+                    summary = "会把已专注的时长记入统计，然后退出。",
+                    confirmText = "结束并记录",
+                    dismissText = "继续",
+                    onConfirm = {
+                        skipConfirm = false
+                        val used = FocusTimer.elapsedSeconds(s).coerceAtLeast(1)
+                        val now = System.currentTimeMillis()
+                        TodoStore.insertSession(
+                            com.yike.focus.data.FocusSession(
+                                todoId = s.todoId,
+                                title = s.title,
+                                startTs = now - used * 1000L,
+                                endTs = now,
+                                seconds = used,
+                                kind = "focus",
+                                abandoned = false,
+                            )
+                        )
+                        MusicPlayer.stop()
+                        MusicPlaylist.release()
+                        FocusTimer.stop(abandoned = false)
+                        navController.pop()
+                    },
+                    onDismiss = { skipConfirm = false },
+                )
+            } else com.yike.focus.ui.component.miuix.ConfirmDialog(
                 show = true,
                 title = if (s.isCountdown) "提前完成这一轮" else "结束这段计时",
                 summary = if (s.isCountdown) "记为完成，然后进入休息。" else "记为完成并退出，正计时没有休息。",
@@ -459,7 +491,12 @@ fun FocusScreen(navController: Navigator) {
             if (!isRest) {
                 Notify.focusDone(context, s.title, done?.seconds ?: s.totalSeconds)
                 PomodoroSettings.roundIndex = PomodoroSettings.roundIndex + 1
-                TodoStore.todo(PomodoroSettings.lastTodoId)?.let { PomodoroSettings.addRunRound(it.id) }
+                TodoStore.todo(PomodoroSettings.lastTodoId)?.let { t ->
+                    PomodoroSettings.addRunRound(t.id)
+                    if (t.kind == com.yike.focus.data.TodoKind.HABIT) {
+                        com.yike.focus.data.Repeat.markDone(t)
+                    }
+                }
                 finishedTitle = s.title
                 finishedSeconds = done?.seconds ?: (s.totalSeconds - 1)
                 val activeTodo = TodoStore.todo(PomodoroSettings.lastTodoId)
