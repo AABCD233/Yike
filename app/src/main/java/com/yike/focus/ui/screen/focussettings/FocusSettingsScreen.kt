@@ -36,6 +36,7 @@ fun FocusSettingsScreen() {
     val navigator = LocalNavigator.current
     var autoBreak by remember { mutableStateOf(PomodoroSettings.autoBreak) }
     var autoNext by remember { mutableStateOf(PomodoroSettings.autoNext) }
+    var hideRest by remember { mutableStateOf(com.yike.focus.data.Repeat.hideUnscheduled) }
     var scheduleService by remember {
         mutableStateOf(com.yike.focus.data.ScheduleMode.useService || PomodoroSettings.reminderService)
     }
@@ -73,6 +74,16 @@ fun FocusSettingsScreen() {
                     }
                     com.yike.focus.data.ScheduledLock.schedule(context)
                     com.yike.focus.data.ScheduledLock.scheduleExact(context)
+                },
+            )
+            SwitchPreference(
+                title = "隐藏今天不用做的习惯",
+                summary = "关闭时这些待办会置灰排在列表最后",
+                checked = hideRest,
+                onCheckedChange = { on ->
+                    hideRest = on
+                    com.yike.focus.data.Repeat.hideUnscheduled = on
+                    com.yike.focus.data.Repeat.version.value++
                 },
             )
             SwitchPreference(

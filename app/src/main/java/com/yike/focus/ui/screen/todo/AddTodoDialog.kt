@@ -66,11 +66,16 @@ fun AddTodoDialog(
     var reminderHour by remember { mutableStateOf(initial?.reminderHour ?: 8) }
     var reminderMinute by remember { mutableStateOf(initial?.reminderMinute ?: 0) }
     var totalRounds by remember { mutableStateOf(initial?.totalRounds ?: 2) }
-    var habitPerWeek by remember { mutableStateOf(initial?.habitPerWeek ?: 0) }
+    var repeatType by remember { mutableStateOf(initial?.repeatType ?: com.yike.focus.data.RepeatType.NONE) }
+    var repeatDays by remember { mutableStateOf(com.yike.focus.data.Repeat.weekdays(initial ?: Todo(title = "")).toMutableSet()) }
+    var repeatInterval by remember { mutableStateOf(initial?.repeatInterval ?: 2) }
+    var repeatEnd by remember { mutableStateOf(initial?.repeatEnd ?: com.yike.focus.data.RepeatEnd.NEVER) }
+    var repeatEndDate by remember { mutableStateOf(initial?.repeatEndDate) }
+    var repeatEndCount by remember { mutableStateOf(if ((initial?.repeatEndCount ?: 0) > 0) initial!!.repeatEndCount else 30) }
+    var showRepeatDate by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var goalDate by remember { mutableStateOf(initial?.endDate) }
     var showDatePicker by remember { mutableStateOf(false) }
-    var showFreqPicker by remember { mutableStateOf(false) }
 
     OverlayDialog(
         show = true,
@@ -143,25 +148,80 @@ fun AddTodoDialog(
 
             if (kind == TodoKind.HABIT) {
                 Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("我想", fontSize = 13.sp, color = colorScheme.onSurface)
-                    Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colorScheme.primaryContainer)
-                            .clickable { showFreqPicker = true }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) {
-                        Text(
-                            if (habitPerWeek == 0) "每天" else "每周 $habitPerWeek 次",
-                            fontSize = 13.sp,
-                            color = colorScheme.onPrimaryContainer,
-                        )
+                Text("多久做一次", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("每天", repeatType == com.yike.focus.data.RepeatType.DAILY) {
+                        repeatType = com.yike.focus.data.RepeatType.DAILY
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text("完成", fontSize = 13.sp, color = colorScheme.onSurface)
+                    Chip("工作日", repeatType == com.yike.focus.data.RepeatType.WEEKDAYS) {
+                        repeatType = com.yike.focus.data.RepeatType.WEEKDAYS
+                    }
+                    Chip("每周", repeatType == com.yike.focus.data.RepeatType.WEEKLY) {
+                        repeatType = com.yike.focus.data.RepeatType.WEEKLY
+                    }
+                    Chip("每 N 天", repeatType == com.yike.focus.data.RepeatType.EVERY_N) {
+                        repeatType = com.yike.focus.data.RepeatType.EVERY_N
+                    }
                 }
+                if (repeatType == com.yike.focus.data.RepeatType.WEEKLY) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("一", "二", "三", "四", "五", "六", "日").forEachIndexed { i, name ->
+                            val d = i + 1
+                            Chip(name, d in repeatDays) {
+                                repeatDays = if (d in repeatDays) (repeatDays - d).toMutableSet() else (repeatDays + d).toMutableSet()
+                            }
+                        }
+                    }
+                }
+                if (repeatType == com.yike.focus.data.RepeatType.EVERY_N) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("每", fontSize = 13.sp, color = colorScheme.onSurface)
+                        Spacer(Modifier.width(8.dp))
+                        TextField(
+                            value = repeatInterval.toString(),
+                            onValueChange = { repeatInterval = it.filter(Char::isDigit).toIntOrNull() ?: 1 },
+                            modifier = Modifier.width(80.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("天一次", fontSize = 13.sp, color = colorScheme.onSurface)
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Text("什么时候结束", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("一直做", repeatEnd == com.yike.focus.data.RepeatEnd.NEVER) {
+                        repeatEnd = com.yike.focus.data.RepeatEnd.NEVER
+                    }
+                    Chip(repeatEndDate?.let { "到 $it" } ?: "到某天", repeatEnd == com.yike.focus.data.RepeatEnd.DATE) {
+                        repeatEnd = com.yike.focus.data.RepeatEnd.DATE
+                        if (repeatEndDate == null) showRepeatDate = true
+                    }
+                    Chip("做满几次", repeatEnd == com.yike.focus.data.RepeatEnd.COUNT) {
+                        repeatEnd = com.yike.focus.data.RepeatEnd.COUNT
+                    }
+                }
+                if (repeatEnd == com.yike.focus.data.RepeatEnd.COUNT) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("做满", fontSize = 13.sp, color = colorScheme.onSurface)
+                        Spacer(Modifier.width(8.dp))
+                        TextField(
+                            value = repeatEndCount.toString(),
+                            onValueChange = { repeatEndCount = it.filter(Char::isDigit).toIntOrNull() ?: 1 },
+                            modifier = Modifier.width(80.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("次就结束", fontSize = 13.sp, color = colorScheme.onSurface)
+                    }
+                }
+
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("每天目标", fontSize = 13.sp, color = colorScheme.onSurface)
@@ -312,7 +372,14 @@ fun AddTodoDialog(
                                 reminderHour = reminderHour,
                                 reminderMinute = reminderMinute,
                                 totalRounds = totalRounds,
-                                habitPerWeek = habitPerWeek,
+                                habitPerWeek = repeatDays.size,
+                                repeatType = if (kind == TodoKind.HABIT) repeatType else com.yike.focus.data.RepeatType.NONE,
+                                repeatDays = repeatDays.sorted().joinToString(","),
+                                repeatInterval = repeatInterval.coerceAtLeast(1),
+                                repeatEnd = repeatEnd,
+                                repeatEndDate = if (repeatEnd == com.yike.focus.data.RepeatEnd.DATE) repeatEndDate else null,
+                                repeatEndCount = if (repeatEnd == com.yike.focus.data.RepeatEnd.COUNT) repeatEndCount else 0,
+                                repeatDoneCount = initial?.repeatDoneCount ?: 0,
                                 endDate = if (kind == TodoKind.GOAL) goalDate else initial?.endDate,
                             )
                         )
@@ -321,6 +388,30 @@ fun AddTodoDialog(
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.textButtonColorsPrimary(),
             )
+        }
+    }
+
+    if (showRepeatDate) {
+        val state = androidx.compose.material3.rememberDatePickerState()
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { showRepeatDate = false },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    val millis = state.selectedDateMillis
+                    if (millis != null) {
+                        repeatEndDate = java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
+                    }
+                    showRepeatDate = false
+                }) { androidx.compose.material3.Text("确定") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showRepeatDate = false }) {
+                    androidx.compose.material3.Text("取消")
+                }
+            },
+        ) {
+            androidx.compose.material3.DatePicker(state = state)
         }
     }
 
@@ -350,36 +441,7 @@ fun AddTodoDialog(
         }
     }
 
-    if (showFreqPicker) {
-        top.yukonga.miuix.kmp.overlay.OverlayDialog(
-            show = true,
-            title = "频率",
-            onDismissRequest = { showFreqPicker = false },
-        ) {
-            Column {
-                listOf(0 to "每天", 1 to "每周 1 次", 2 to "每周 2 次", 3 to "每周 3 次",
-                    4 to "每周 4 次", 5 to "每周 5 次", 6 to "每周 6 次", 7 to "每周 7 次").forEach { (value, label) ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                if (habitPerWeek == value) colorScheme.primaryContainer
-                                else androidx.compose.ui.graphics.Color.Transparent
-                            )
-                            .clickable {
-                                habitPerWeek = value
-                                showFreqPicker = false
-                            }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                    ) {
-                        Text(label, fontSize = 14.sp, color = colorScheme.onSurface)
-                    }
-                }
-            }
-        }
     }
-}
 
 @Composable
 private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {

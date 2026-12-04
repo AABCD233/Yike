@@ -32,7 +32,7 @@ object Reminders {
             alarmManager.cancel(pending)
             return
         }
-        val trigger = nextTrigger(todo.reminderHour, todo.reminderMinute)
+        val trigger = nextTrigger(todo)
         val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
         runCatching {
             if (canExact) {
@@ -138,6 +138,24 @@ object Reminders {
     private fun firedOn(todoId: Long): String? =
         templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
             .getString("fired_$todoId", null)
+
+    /** 重复待办只在有安排的那天响，最多往后找 60 天 */
+    private fun nextTrigger(todo: Todo): Long {
+        val hour = todo.reminderHour
+        val minute = todo.reminderMinute
+        val base = nextTrigger(hour, minute)
+        if (todo.repeatType == RepeatType.NONE) return base
+        val now = java.time.LocalDateTime.now()
+        for (offset in 0..60) {
+            val date = now.toLocalDate().plusDays(offset.toLong())
+            if (!Repeat.scheduledOn(todo, date)) continue
+            val candidate = date.atTime(hour, minute)
+            if (candidate.isAfter(now)) {
+                return candidate.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            }
+        }
+        return base
+    }
 
     private fun nextTrigger(hour: Int, minute: Int): Long {
         val now = Calendar.getInstance()

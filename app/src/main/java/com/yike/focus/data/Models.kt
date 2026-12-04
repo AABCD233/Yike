@@ -3,6 +3,12 @@ package com.yike.focus.data
 /** 待办类型：普通番茄钟 / 定目标 / 养习惯 */
 enum class TodoKind { NORMAL, GOAL, HABIT }
 
+/** 重复周期 */
+enum class RepeatType { NONE, DAILY, WEEKDAYS, WEEKLY, EVERY_N }
+
+/** 重复结束条件 */
+enum class RepeatEnd { NEVER, DATE, COUNT }
+
 /** 计时方式：倒计时 / 正向计时 / 不计时 */
 enum class TimerMode { COUNTDOWN, COUNTUP, NONE }
 
@@ -49,6 +55,19 @@ data class Todo(
     val habitPerWeek: Int = 0,
     val reminderHour: Int = 8,
     val reminderMinute: Int = 0,
+    /** 重复周期；NONE = 只做一次 */
+    val repeatType: RepeatType = RepeatType.NONE,
+    /** WEEKLY 用的星期，逗号分隔，1=周一…7=周日 */
+    val repeatDays: String = "",
+    /** EVERY_N 的间隔天数 */
+    val repeatInterval: Int = 1,
+    val repeatEnd: RepeatEnd = RepeatEnd.NEVER,
+    /** 结束日期 yyyy-MM-dd（repeatEnd = DATE 时有效） */
+    val repeatEndDate: String? = null,
+    /** 完成次数上限（repeatEnd = COUNT 时有效） */
+    val repeatEndCount: Int = 0,
+    /** 已经完成过多少个「有安排的日期」 */
+    val repeatDoneCount: Int = 0,
 )
 
 data class FocusSession(

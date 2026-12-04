@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -91,6 +92,8 @@ fun TodoScreen(
     var deleting by remember { mutableStateOf<Todo?>(null) }
     var checkIn by remember { mutableStateOf<Todo?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    val repeatVersion = com.yike.focus.data.Repeat.version.value
+    androidx.compose.runtime.LaunchedEffect(repeatVersion) { todos = TodoStore.todos() }
     var bgFor by remember { mutableStateOf<Todo?>(null) }
     var bgMenuFor by remember { mutableStateOf<Todo?>(null) }
     val focusState by FocusTimer.state.collectAsState()
@@ -185,7 +188,12 @@ fun TodoScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(todos, key = { it.id }) { todo ->
+                val scheduled = todos.filter { com.yike.focus.data.Repeat.scheduledToday(it) }
+                val resting = if (com.yike.focus.data.Repeat.hideUnscheduled) emptyList()
+                else todos.filter { !com.yike.focus.data.Repeat.scheduledToday(it) }
+                items(scheduled + resting, key = { it.id }) { todo ->
+                    val restDay = !com.yike.focus.data.Repeat.scheduledToday(todo)
+                    Box(modifier = if (restDay) Modifier.alpha(0.45f) else Modifier) {
                     TodoCard(
                         todo = todo,
                         refreshKey = refreshKey,
@@ -204,6 +212,7 @@ fun TodoScreen(
                         onLongPress = { detailed = todo },
                         onMenu = { detailed = todo },
                     )
+                    }
                 }
             }
         }
@@ -694,9 +703,12 @@ internal fun TodoCard(
                         textDecoration = if (finished) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                     )
                     Spacer(Modifier.height(4.dp))
+                    val repeatHint = if (todo.repeatType != com.yike.focus.data.RepeatType.NONE &&
+                        !com.yike.focus.data.Repeat.scheduledToday(todo)
+                    ) " · 今天不用做" else ""
                     Text(
-                        if (todo.totalRounds > 0) "已完成 $roundsDone/${todo.totalRounds} 轮"
-                        else subtitleOf(todo, todaySec),
+                        if (todo.totalRounds > 0) "已完成 $roundsDone/${todo.totalRounds} 轮$repeatHint"
+                        else subtitleOf(todo, todaySec) + repeatHint,
                         fontSize = 13.sp,
                         color = if (bitmap != null) Color.White.copy(alpha = 0.85f)
                         else colorScheme.onSurfaceVariantSummary,

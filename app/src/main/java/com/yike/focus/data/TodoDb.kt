@@ -10,7 +10,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private const val DB_NAME = "yike.db"
-private const val DB_VERSION = 7
+private const val DB_VERSION = 8
 private val DAY_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
 class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
@@ -84,6 +84,15 @@ class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VER
             runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN break_min INTEGER NOT NULL DEFAULT 5") }
             runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN long_break_min INTEGER NOT NULL DEFAULT 15") }
             runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN rounds INTEGER NOT NULL DEFAULT 4") }
+        }
+        if (oldVersion < 8) {
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_type TEXT NOT NULL DEFAULT 'NONE'") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_days TEXT NOT NULL DEFAULT ''") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_interval INTEGER NOT NULL DEFAULT 1") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_end TEXT NOT NULL DEFAULT 'NEVER'") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_end_date TEXT") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_end_count INTEGER NOT NULL DEFAULT 0") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_done_count INTEGER NOT NULL DEFAULT 0") }
         }
         if (oldVersion < 7) {
             runCatching { db.execSQL("ALTER TABLE todo_set ADD COLUMN rest_min INTEGER NOT NULL DEFAULT 5") }
@@ -166,6 +175,18 @@ object TodoStore {
                     reminderMinute = c.getInt(c.getColumnIndexOrThrow("reminder_minute")),
                     totalRounds = c.getInt(c.getColumnIndexOrThrow("total_rounds")),
                     habitPerWeek = c.getInt(c.getColumnIndexOrThrow("habit_per_week")),
+                    repeatType = runCatching {
+                        RepeatType.valueOf(c.getString(c.getColumnIndexOrThrow("repeat_type")))
+                    }.getOrDefault(RepeatType.NONE),
+                    repeatDays = c.getString(c.getColumnIndexOrThrow("repeat_days")) ?: "",
+                    repeatInterval = c.getInt(c.getColumnIndexOrThrow("repeat_interval")).coerceAtLeast(1),
+                    repeatEnd = runCatching {
+                        RepeatEnd.valueOf(c.getString(c.getColumnIndexOrThrow("repeat_end")))
+                    }.getOrDefault(RepeatEnd.NEVER),
+                    repeatEndDate = if (c.isNull(c.getColumnIndexOrThrow("repeat_end_date"))) null
+                    else c.getString(c.getColumnIndexOrThrow("repeat_end_date")),
+                    repeatEndCount = c.getInt(c.getColumnIndexOrThrow("repeat_end_count")),
+                    repeatDoneCount = c.getInt(c.getColumnIndexOrThrow("repeat_done_count")),
                 )
             }
         }
@@ -195,6 +216,13 @@ object TodoStore {
             put("reminder_enabled", if (todo.reminderEnabled) 1 else 0)
             put("reminder_hour", todo.reminderHour)
             put("reminder_minute", todo.reminderMinute)
+            put("repeat_type", todo.repeatType.name)
+            put("repeat_days", todo.repeatDays)
+            put("repeat_interval", todo.repeatInterval)
+            put("repeat_end", todo.repeatEnd.name)
+            put("repeat_end_date", todo.repeatEndDate)
+            put("repeat_end_count", todo.repeatEndCount)
+            put("repeat_done_count", todo.repeatDoneCount)
             put("total_rounds", todo.totalRounds)
             put("habit_per_week", todo.habitPerWeek)
         }
@@ -221,6 +249,13 @@ object TodoStore {
             put("reminder_enabled", if (todo.reminderEnabled) 1 else 0)
             put("reminder_hour", todo.reminderHour)
             put("reminder_minute", todo.reminderMinute)
+            put("repeat_type", todo.repeatType.name)
+            put("repeat_days", todo.repeatDays)
+            put("repeat_interval", todo.repeatInterval)
+            put("repeat_end", todo.repeatEnd.name)
+            put("repeat_end_date", todo.repeatEndDate)
+            put("repeat_end_count", todo.repeatEndCount)
+            put("repeat_done_count", todo.repeatDoneCount)
             put("total_rounds", todo.totalRounds)
             put("habit_per_week", todo.habitPerWeek)
         }

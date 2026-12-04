@@ -311,6 +311,7 @@ fun FocusScreen(navController: Navigator) {
                     abandoned = false,
                 )
             )
+            com.yike.focus.data.Repeat.markDone(t)
         }
 
         fun isDone(t: com.yike.focus.data.Todo): Boolean {

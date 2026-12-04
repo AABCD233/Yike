@@ -186,7 +186,7 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                 ArrowPreference(
                     title = "导出 CSV",
                     summary = "专注记录导出成表格，方便自己算",
-                    startAction = { PrefIcon(Icons.Rounded.Timer) },
+                    startAction = { PrefIcon(Icons.Rounded.Backup) },
                     onClick = { csvLauncher.launch("yike-sessions.csv") },
                 )
                 ArrowPreference(
