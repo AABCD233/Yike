@@ -46,13 +46,16 @@ object Notify {
             daysLeft == 0L -> "就是今天"
             else -> "已经过去 ${-daysLeft} 天"
         }
-        val notification = Notification.Builder(context, "countdown")
+        val notification = NotificationCompat.Builder(context, "countdown")
             .setContentTitle(title)
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setAutoCancel(true)
             .build()
-        runCatching { manager.notify((title.hashCode() and 0xFFFF) + 1000, notification) }
+        runCatching {
+            NotificationManagerCompat.from(context)
+                .notify((title.hashCode() and 0xFFFF) + 1000, notification)
+        }
     }
 
     fun leavingFocus(context: Context, title: String) {
