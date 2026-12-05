@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -200,6 +201,12 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
 
         item {
             Card {
+                ArrowPreference(
+                    title = "底栏显示",
+                    summary = "选择底部只显示哪几页",
+                    startAction = { PrefIcon(Icons.Rounded.Tune) },
+                    onClick = { navController.push(com.yike.focus.ui.navigation3.Route.TabSettings) },
+                )
                 ArrowPreference(
                     title = "设置",
                     summary = "界面、主题、更新检查",

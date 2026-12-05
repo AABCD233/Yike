@@ -56,7 +56,7 @@ fun BottomBarMiuix(
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
     val enableFloatingBottomBarBlur = LocalEnableFloatingBottomBarBlur.current
 
-    val items = BottomBarDestination.entries.map { destination ->
+    val items = TabPrefs.visible().map { destination ->
         NavigationItem(
             label = stringResource(destination.label),
             icon = destination.icon,

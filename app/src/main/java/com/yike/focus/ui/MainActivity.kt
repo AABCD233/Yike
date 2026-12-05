@@ -278,6 +278,9 @@ class MainActivity : ComponentActivity() {
                             entry<Route.Settings>(swipeDismiss = swipeDismiss) { SettingPager(navigator, androidx.compose.ui.unit.Dp(0f)) }
                             entry<Route.Focus>(swipeDismiss = NavSwipeDirection.None) { FocusScreen(navigator) }
                             entry<Route.History>(swipeDismiss = swipeDismiss) { HistoryScreen(navigator) }
+                            entry<Route.TabSettings>(swipeDismiss = swipeDismiss) {
+                                com.yike.focus.ui.screen.tabsettings.TabSettingsScreen(navigator)
+                            }
                             entry<Route.Countdown>(swipeDismiss = swipeDismiss) { com.yike.focus.ui.screen.countdown.CountdownScreen(navigator) }
                             entry<Route.Backfill>(swipeDismiss = NavSwipeDirection.None) {
                                 com.yike.focus.ui.screen.backfill.BackfillScreen(
@@ -468,7 +471,10 @@ fun MainScreen(
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
     val enableFloatingBottomBarBlur = LocalEnableFloatingBottomBarBlur.current
     val useNavigationRail = useNavigationRail(enableFloatingBottomBar)
-    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { MainPagerConfig.PAGE_COUNT })
+    val pagerState = rememberPagerState(
+        initialPage = initialPage.coerceAtMost(com.yike.focus.ui.component.bottombar.TabPrefs.visible().lastIndex),
+        pageCount = { com.yike.focus.ui.component.bottombar.TabPrefs.visible().size },
+    )
     val mainPagerState = rememberMainPagerState(pagerState, animatePageChanges = !useNavigationRail)
     val pagerMode = PagerInterceptionMode.entries.getOrElse(pagerInterceptionMode) { PagerInterceptionMode.Native }
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor
@@ -486,7 +492,11 @@ fun MainScreen(
 
     LaunchedEffect(com.yike.focus.data.RoundEvent.requestPage) {
         com.yike.focus.data.RoundEvent.requestPage?.let { page ->
-            mainPagerState.animateToPage(page)
+            mainPagerState.animateToPage(
+                com.yike.focus.ui.component.bottombar.TabPrefs.indexOf(
+                    com.yike.focus.ui.component.bottombar.BottomBarDestination.TodoSet
+                )
+            )
             com.yike.focus.data.RoundEvent.requestPage = null
         }
     }
@@ -531,13 +541,21 @@ fun MainScreen(
                     ),
                 ) { page ->
                     val isCurrentPage = page == settledPage
-                    when (page) {
-                        0 -> if (isCurrentPage || contentReady) LockScreen(navController, bottomInnerPadding)
-                        1 -> if (isCurrentPage || contentReady) TodoScreen(navController, bottomInnerPadding)
-                        2 -> if (isCurrentPage || contentReady) TodoSetScreen(navController, bottomInnerPadding)
-                        3 -> if (isCurrentPage || contentReady) StatsScreen(navController, bottomInnerPadding)
-                        4 -> if (isCurrentPage || contentReady) com.yike.focus.ui.screen.countdown.CountdownScreen(navController)
-                        5 -> if (isCurrentPage || contentReady) MeScreen(navController, bottomInnerPadding)
+                    val destinations = com.yike.focus.ui.component.bottombar.TabPrefs.visible()
+                    when (destinations.getOrNull(page)) {
+                        com.yike.focus.ui.component.bottombar.BottomBarDestination.Lock ->
+                            if (isCurrentPage || contentReady) LockScreen(navController, bottomInnerPadding)
+                        com.yike.focus.ui.component.bottombar.BottomBarDestination.Todo ->
+                            if (isCurrentPage || contentReady) TodoScreen(navController, bottomInnerPadding)
+                        com.yike.focus.ui.component.bottombar.BottomBarDestination.TodoSet ->
+                            if (isCurrentPage || contentReady) TodoSetScreen(navController, bottomInnerPadding)
+                        com.yike.focus.ui.component.bottombar.BottomBarDestination.Stats ->
+                            if (isCurrentPage || contentReady) StatsScreen(navController, bottomInnerPadding)
+                        com.yike.focus.ui.component.bottombar.BottomBarDestination.Countdown ->
+                            if (isCurrentPage || contentReady) com.yike.focus.ui.screen.countdown.CountdownScreen(navController)
+                        com.yike.focus.ui.component.bottombar.BottomBarDestination.Me ->
+                            if (isCurrentPage || contentReady) MeScreen(navController, bottomInnerPadding)
+                        null -> Unit
                     }
                 }
             }
