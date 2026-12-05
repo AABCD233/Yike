@@ -92,7 +92,7 @@ private class MainPageState(
 }
 
 object MainPagerConfig {
-    const val PAGE_COUNT = 5
+    const val PAGE_COUNT = 6
     const val LAST_PAGE_INDEX = PAGE_COUNT - 1
     /** 默认进入「待办」页（0=锁机, 1=待办） */
     const val DEFAULT_PAGE_INDEX = 1

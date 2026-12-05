@@ -8,12 +8,23 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/** 倒计时日子：考试、纪念日这种「还有几天」 */
+/** 倒数日 / 纪念日 */
 data class Countdown(
     val id: Long,
     val title: String,
     /** yyyy-MM-dd */
     val date: String,
+    /** 提醒：提前多少天（0 = 当天），可多选 */
+    val reminders: List<Int> = listOf(0, 3),
+    /** 提醒时间，默认 9:00 */
+    val hour: Int = 9,
+    val minute: Int = 0,
+    /** 重复：NONE / YEARLY */
+    val repeat: String = "NONE",
+    /** 类型：COUNTDOWN 倒数日 / ANNIVERSARY 纪念日（已过去） */
+    val type: String = "COUNTDOWN",
+    /** 智能清单显示：ALWAYS / ON_DAY */
+    val showInList: String = "ALWAYS",
 ) {
     fun daysLeft(today: LocalDate = LocalDate.now()): Long =
         runCatching { ChronoUnit.DAYS.between(today, LocalDate.parse(date)) }.getOrDefault(0)
@@ -30,7 +41,20 @@ object Countdowns {
             val arr = JSONArray(raw)
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
-                Countdown(o.optLong("id"), o.optString("title"), o.optString("date"))
+                Countdown(
+                    id = o.optLong("id"),
+                    title = o.optString("title"),
+                    date = o.optString("date"),
+                    reminders = runCatching {
+                        val a = o.optJSONArray("reminders") ?: JSONArray()
+                        (0 until a.length()).map { idx -> a.getInt(idx) }
+                    }.getOrDefault(listOf(0, 3)),
+                    hour = o.optInt("hour", 9),
+                    minute = o.optInt("minute", 0),
+                    repeat = o.optString("repeat", "NONE"),
+                    type = o.optString("type", "COUNTDOWN"),
+                    showInList = o.optString("showInList", "ALWAYS"),
+                )
             }
         }.getOrDefault(emptyList()).sortedBy { it.date }
     }
@@ -42,6 +66,12 @@ object Countdowns {
                 put("id", c.id)
                 put("title", c.title)
                 put("date", c.date)
+                put("reminders", JSONArray(c.reminders))
+                put("hour", c.hour)
+                put("minute", c.minute)
+                put("repeat", c.repeat)
+                put("type", c.type)
+                put("showInList", c.showInList)
             })
         }
         prefs.edit().putString("countdowns", arr.toString()).apply()
@@ -59,14 +89,20 @@ object Countdowns {
 
     private fun nextId(): Long = (all().maxOfOrNull { it.id } ?: 0L) + 1L
 
-    /** 备份导出用 */
+    fun reminderLabel(c: Countdown): String {
+        if (c.reminders.isEmpty()) return "无"
+        val labels = c.reminders.sortedDescending().map {
+            if (it == 0) "当天" else if (it % 7 == 0) "提前 ${it / 7} 周" else "提前 $it 天"
+        }
+        return labels.joinToString("，")
+    }
+
     fun exportJson(): JSONArray = JSONArray().apply {
         all().forEach { c ->
             put(JSONObject().apply { put("title", c.title); put("date", c.date) })
         }
     }
 
-    /** 备份导入用：同日同名去重 */
     fun importJson(arr: JSONArray?): Int {
         if (arr == null) return 0
         val list = all().toMutableList()

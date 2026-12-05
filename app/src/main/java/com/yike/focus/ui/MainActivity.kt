@@ -278,6 +278,7 @@ class MainActivity : ComponentActivity() {
                             entry<Route.Settings>(swipeDismiss = swipeDismiss) { SettingPager(navigator, androidx.compose.ui.unit.Dp(0f)) }
                             entry<Route.Focus>(swipeDismiss = NavSwipeDirection.None) { FocusScreen(navigator) }
                             entry<Route.History>(swipeDismiss = swipeDismiss) { HistoryScreen(navigator) }
+                            entry<Route.Countdown>(swipeDismiss = swipeDismiss) { com.yike.focus.ui.screen.countdown.CountdownScreen(navigator) }
                             entry<Route.LockActive>(swipeDismiss = NavSwipeDirection.None) { LockActiveScreen(onExit = { navigator.pop() }) }
                             entry<Route.Whitelist>(swipeDismiss = swipeDismiss) { WhitelistScreen(navigator) }
                             entry<Route.WhitelistOpen>(swipeDismiss = swipeDismiss) { WhitelistOpenScreen(navigator) }
@@ -527,7 +528,8 @@ fun MainScreen(
                         1 -> if (isCurrentPage || contentReady) TodoScreen(navController, bottomInnerPadding)
                         2 -> if (isCurrentPage || contentReady) TodoSetScreen(navController, bottomInnerPadding)
                         3 -> if (isCurrentPage || contentReady) StatsScreen(navController, bottomInnerPadding)
-                        4 -> if (isCurrentPage || contentReady) MeScreen(navController, bottomInnerPadding)
+                        4 -> if (isCurrentPage || contentReady) com.yike.focus.ui.screen.countdown.CountdownScreen(navController)
+                        5 -> if (isCurrentPage || contentReady) MeScreen(navController, bottomInnerPadding)
                     }
                 }
             }

@@ -97,6 +97,7 @@ fun TodoScreen(
     androidx.compose.runtime.LaunchedEffect(repeatVersion) { todos = TodoStore.todos() }
     var bgFor by remember { mutableStateOf<Todo?>(null) }
     var bgMenuFor by remember { mutableStateOf<Todo?>(null) }
+    var showLog by remember { mutableStateOf(false) }
     val focusState by FocusTimer.state.collectAsState()
 
     val cropLauncher = rememberLauncherForActivityResult(
@@ -147,6 +148,9 @@ fun TodoScreen(
         ) {
             Text("待办", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
             Spacer(Modifier.weight(1f))
+            IconButton(onClick = { showLog = true }) {
+                Icon(Icons.Rounded.Edit, contentDescription = "补录专注", tint = colorScheme.onBackground)
+            }
             IconButton(onClick = { navController.push(Route.History) }) {
                 Icon(Icons.Rounded.History, contentDescription = "专注记录", tint = colorScheme.onBackground)
             }
@@ -189,14 +193,6 @@ fun TodoScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                item(key = "countdown-row") {
-                    com.yike.focus.ui.component.CountdownRow(
-                        onChanged = {
-                            refreshKey++
-                            todos = TodoStore.todos()
-                        }
-                    )
-                }
                 val doneToday = todos.filter { t ->
                     habitDone(t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id))
                 }.map { it.id }.toSet()
@@ -353,6 +349,13 @@ fun TodoScreen(
         }
     }
 
+    if (showLog) {
+        com.yike.focus.ui.component.ManualLogDialog(
+            onDismiss = { showLog = false },
+            onSaved = { showLog = false; refreshKey++ },
+        )
+    }
+
     bgMenuFor?.let { todo ->
         top.yukonga.miuix.kmp.overlay.OverlayDialog(
             show = true,
@@ -491,6 +494,13 @@ fun TodoScreen(
                 )
             }
         }
+    }
+
+    if (showLog) {
+        com.yike.focus.ui.component.ManualLogDialog(
+            onDismiss = { showLog = false },
+            onSaved = { showLog = false; refreshKey++ },
+        )
     }
 
     bgMenuFor?.let { todo ->

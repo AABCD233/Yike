@@ -27,6 +27,7 @@
     <string name="tab_todoset">待办清单</string>
     <string name="tab_lock">锁机</string>
     <string name="tab_stats">统计数据</string>
+    <string name="tab_countdown">倒数日</string>
     <string name="tab_me">设置</string>
     <string name="confirm">Confirm</string>
     <string name="search">Search</string>

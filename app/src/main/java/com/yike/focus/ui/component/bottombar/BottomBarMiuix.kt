@@ -131,5 +131,6 @@ enum class BottomBarDestination(
     Todo(R.string.tab_todo, Icons.Rounded.Checklist, Icons.Outlined.Checklist),
     TodoSet(R.string.tab_todoset, Icons.Rounded.FolderCopy, Icons.Outlined.FolderCopy),
     Stats(R.string.tab_stats, Icons.Rounded.PieChart, Icons.Outlined.PieChart),
+    Countdown(R.string.tab_countdown, Icons.Rounded.Event, Icons.Outlined.Event),
     Me(R.string.tab_me, Icons.Rounded.Person, Icons.Outlined.Person)
 }
