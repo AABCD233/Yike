@@ -19,15 +19,65 @@ data class Countdown(
     /** 提醒时间，默认 9:00 */
     val hour: Int = 9,
     val minute: Int = 0,
-    /** 重复：NONE / YEARLY */
+    /** 重复：NONE / DAILY / WEEKLY / MONTHLY / YEARLY */
     val repeat: String = "NONE",
-    /** 类型：COUNTDOWN 倒数日 / ANNIVERSARY 纪念日（已过去） */
-    val type: String = "COUNTDOWN",
-    /** 智能清单显示：ALWAYS / ON_DAY */
+    /** 显示：ALWAYS / ON_DAY / BEFORE3 / BEFORE7 / NEVER */
     val showInList: String = "ALWAYS",
 ) {
+    /** 下一次发生的日期（重复规则生效后） */
+    fun nextDate(today: LocalDate = LocalDate.now()): LocalDate {
+        val base = runCatching { LocalDate.parse(date) }.getOrDefault(today)
+        return when (repeat) {
+            "DAILY" -> if (base.isBefore(today)) today else base
+            "WEEKLY" -> {
+                var d = base
+                while (d.isBefore(today)) d = d.plusWeeks(1)
+                d
+            }
+            "MONTHLY" -> {
+                var d = base
+                while (d.isBefore(today)) d = d.plusMonths(1)
+                d
+            }
+            "YEARLY" -> {
+                var d = base
+                while (d.isBefore(today)) d = d.plusYears(1)
+                d
+            }
+            else -> base
+        }
+    }
+
     fun daysLeft(today: LocalDate = LocalDate.now()): Long =
-        runCatching { ChronoUnit.DAYS.between(today, LocalDate.parse(date)) }.getOrDefault(0)
+        runCatching { ChronoUnit.DAYS.between(today, nextDate(today)) }.getOrDefault(0)
+
+    /** 当前是否应该出现在列表里 */
+    fun visible(today: LocalDate = LocalDate.now()): Boolean {
+        val days = daysLeft(today)
+        return when (showInList) {
+            "NEVER" -> false
+            "ON_DAY" -> days == 0L
+            "BEFORE3" -> days in 0..3
+            "BEFORE7" -> days in 0..7
+            else -> true
+        }
+    }
+
+    fun repeatLabel(): String = when (repeat) {
+        "DAILY" -> "每天"
+        "WEEKLY" -> "每周"
+        "MONTHLY" -> "每月"
+        "YEARLY" -> "每年"
+        else -> "无"
+    }
+
+    fun showLabel(): String = when (showInList) {
+        "ON_DAY" -> "当天显示"
+        "BEFORE3" -> "提前 3 天显示"
+        "BEFORE7" -> "提前 7 天显示"
+        "NEVER" -> "不显示"
+        else -> "一直显示"
+    }
 }
 
 object Countdowns {
@@ -52,7 +102,6 @@ object Countdowns {
                     hour = o.optInt("hour", 9),
                     minute = o.optInt("minute", 0),
                     repeat = o.optString("repeat", "NONE"),
-                    type = o.optString("type", "COUNTDOWN"),
                     showInList = o.optString("showInList", "ALWAYS"),
                 )
             }
@@ -70,7 +119,6 @@ object Countdowns {
                 put("hour", c.hour)
                 put("minute", c.minute)
                 put("repeat", c.repeat)
-                put("type", c.type)
                 put("showInList", c.showInList)
             })
         }

@@ -15,5 +15,7 @@ class CountdownReceiver : BroadcastReceiver() {
             ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(date))
         }.getOrDefault(0)
         Notify.countdown(context, title, days)
+        // 重复的倒数日：把下一次的提醒重新排上
+        com.yike.focus.data.CountdownReminders.reschedule(context)
     }
 }

@@ -18,10 +18,7 @@ object CountdownReminders {
         Countdowns.all().forEach { c -> cancel(context, c) }
         val now = LocalDateTime.now()
         Countdowns.all().forEach { c ->
-            val base = runCatching { LocalDate.parse(c.date) }.getOrNull() ?: return@forEach
-            val targets = mutableListOf<LocalDate>()
-            targets += base
-            if (c.repeat == "YEARLY") targets += base.plusYears(1)
+            val targets = runCatching { listOf(c.nextDate()) }.getOrDefault(emptyList())
             c.reminders.forEach { offset ->
                 targets.forEach { date ->
                     val at = date.minusDays(offset.toLong()).atTime(c.hour, c.minute)

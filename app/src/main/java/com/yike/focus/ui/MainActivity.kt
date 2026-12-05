@@ -279,6 +279,14 @@ class MainActivity : ComponentActivity() {
                             entry<Route.Focus>(swipeDismiss = NavSwipeDirection.None) { FocusScreen(navigator) }
                             entry<Route.History>(swipeDismiss = swipeDismiss) { HistoryScreen(navigator) }
                             entry<Route.Countdown>(swipeDismiss = swipeDismiss) { com.yike.focus.ui.screen.countdown.CountdownScreen(navigator) }
+                            entry<Route.Backfill>(swipeDismiss = NavSwipeDirection.None) {
+                                com.yike.focus.ui.screen.backfill.BackfillScreen(
+                                    navController = navigator,
+                                    date = it.date,
+                                    todoId = it.todoId,
+                                    title = it.title,
+                                )
+                            }
                             entry<Route.LockActive>(swipeDismiss = NavSwipeDirection.None) { LockActiveScreen(onExit = { navigator.pop() }) }
                             entry<Route.Whitelist>(swipeDismiss = swipeDismiss) { WhitelistScreen(navigator) }
                             entry<Route.WhitelistOpen>(swipeDismiss = swipeDismiss) { WhitelistOpenScreen(navigator) }

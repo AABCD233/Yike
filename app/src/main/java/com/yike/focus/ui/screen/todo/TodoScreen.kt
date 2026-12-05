@@ -350,9 +350,12 @@ fun TodoScreen(
     }
 
     if (showLog) {
-        com.yike.focus.ui.component.ManualLogDialog(
+        com.yike.focus.ui.component.BackfillStartDialog(
             onDismiss = { showLog = false },
-            onSaved = { showLog = false; refreshKey++ },
+            onStart = { todoId, title, date ->
+                showLog = false
+                navController.push(Route.Backfill(date, todoId, title))
+            },
         )
     }
 
@@ -497,9 +500,12 @@ fun TodoScreen(
     }
 
     if (showLog) {
-        com.yike.focus.ui.component.ManualLogDialog(
+        com.yike.focus.ui.component.BackfillStartDialog(
             onDismiss = { showLog = false },
-            onSaved = { showLog = false; refreshKey++ },
+            onStart = { todoId, title, date ->
+                showLog = false
+                navController.push(Route.Backfill(date, todoId, title))
+            },
         )
     }
 

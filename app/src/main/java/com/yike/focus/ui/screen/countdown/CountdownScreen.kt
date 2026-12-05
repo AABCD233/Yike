@@ -47,7 +47,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 @Composable
 fun CountdownScreen(navController: Navigator) {
     var version by remember { mutableStateOf(0) }
-    val list = remember(version, Countdowns.version.value) { Countdowns.all() }
+    val list = remember(version, Countdowns.version.value) {
+        Countdowns.all().filter { it.visible() }
+    }
     var editing by remember { mutableStateOf<Countdown?>(null) }
     var creating by remember { mutableStateOf(false) }
 
@@ -115,7 +117,12 @@ fun CountdownScreen(navController: Navigator) {
 @Composable
 private fun CountdownCard(item: Countdown, onClick: () -> Unit) {
     val days = item.daysLeft()
-    Card(modifier = Modifier.fillMaxWidth(), onClick = onClick, showIndication = true) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        showIndication = true,
+        pressFeedbackType = top.yukonga.miuix.kmp.utils.PressFeedbackType.Tilt,
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -161,10 +168,14 @@ private fun CountdownEditDialog(
     var date by remember { mutableStateOf(initial?.date ?: "") }
     var reminders by remember { mutableStateOf(initial?.reminders ?: listOf(0)) }
     var repeat by remember { mutableStateOf(initial?.repeat ?: "NONE") }
-    var type by remember { mutableStateOf(initial?.type ?: "COUNTDOWN") }
     var showInList by remember { mutableStateOf(initial?.showInList ?: "ALWAYS") }
     var showDatePicker by remember { mutableStateOf(false) }
     var showReminderPicker by remember { mutableStateOf(false) }
+    var showRepeatPicker by remember { mutableStateOf(false) }
+    var showShowPicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+    var hour by remember { mutableStateOf(initial?.hour ?: 9) }
+    var minute by remember { mutableStateOf(initial?.minute ?: 0) }
 
     OverlayDialog(
         show = true,
@@ -185,15 +196,11 @@ private fun CountdownEditDialog(
             SettingRow("提醒", Countdowns.reminderLabel(
                 Countdown(0, "", "", reminders = reminders)
             )) { showReminderPicker = true }
-            SettingRow("重复", if (repeat == "YEARLY") "每年" else "无") {
-                repeat = if (repeat == "YEARLY") "NONE" else "YEARLY"
+            SettingRow("重复", Countdown(0, "", "", repeat = repeat).repeatLabel()) { showRepeatPicker = true }
+            SettingRow("显示", Countdown(0, "", "", showInList = showInList).showLabel()) {
+                showShowPicker = true
             }
-            SettingRow("类型", if (type == "ANNIVERSARY") "纪念日" else "倒数日") {
-                type = if (type == "ANNIVERSARY") "COUNTDOWN" else "ANNIVERSARY"
-            }
-            SettingRow("在待办页显示", if (showInList == "ALWAYS") "总是显示" else "当天显示") {
-                showInList = if (showInList == "ALWAYS") "ON_DAY" else "ALWAYS"
-            }
+            SettingRow("提醒时间", "%02d:%02d".format(hour, minute)) { showTimePicker = true }
 
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -217,8 +224,9 @@ private fun CountdownEditDialog(
                                 date = date,
                                 reminders = reminders,
                                 repeat = repeat,
-                                type = type,
                                 showInList = showInList,
+                                hour = hour,
+                                minute = minute,
                             )
                         )
                     },
@@ -255,7 +263,7 @@ private fun CountdownEditDialog(
         OverlayDialog(
             show = true,
             title = "提醒",
-            summary = "提醒时间为 ${if (initial != null) initial.hour else 9}:00",
+            summary = "提醒时间为 %02d:%02d".format(hour, minute),
             onDismissRequest = { showReminderPicker = false },
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -295,6 +303,99 @@ private fun CountdownEditDialog(
                     )
                 }
             }
+        }
+    }
+
+    if (showRepeatPicker) {
+        PickerDialog(
+            title = "重复",
+            options = listOf(
+                "NONE" to "无", "DAILY" to "每天", "WEEKLY" to "每周",
+                "MONTHLY" to "每月", "YEARLY" to "每年",
+            ),
+            selected = repeat,
+            onDismiss = { showRepeatPicker = false },
+            onPick = { repeat = it; showRepeatPicker = false },
+        )
+    }
+
+    if (showShowPicker) {
+        PickerDialog(
+            title = "显示",
+            options = listOf(
+                "ALWAYS" to "一直显示", "ON_DAY" to "当天显示",
+                "BEFORE3" to "提前 3 天显示", "BEFORE7" to "提前 7 天显示",
+                "NEVER" to "不显示",
+            ),
+            selected = showInList,
+            onDismiss = { showShowPicker = false },
+            onPick = { showInList = it; showShowPicker = false },
+        )
+    }
+
+    if (showTimePicker) {
+        OverlayDialog(
+            show = true,
+            title = "提醒时间",
+            onDismissRequest = { showTimePicker = false },
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("时", fontSize = 14.sp, color = colorScheme.onSurface, modifier = Modifier.width(28.dp))
+                    Text("－", fontSize = 18.sp, color = colorScheme.primary, modifier = Modifier
+                        .clickable { hour = (hour - 1 + 24) % 24 }.padding(horizontal = 8.dp))
+                    Text("%02d".format(hour), fontSize = 18.sp, color = colorScheme.onSurface)
+                    Text("＋", fontSize = 18.sp, color = colorScheme.primary, modifier = Modifier
+                        .clickable { hour = (hour + 1) % 24 }.padding(horizontal = 8.dp))
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("分", fontSize = 14.sp, color = colorScheme.onSurface, modifier = Modifier.width(28.dp))
+                    Text("－", fontSize = 18.sp, color = colorScheme.primary, modifier = Modifier
+                        .clickable { minute = (minute - 5 + 60) % 60 }.padding(horizontal = 8.dp))
+                    Text("%02d".format(minute), fontSize = 18.sp, color = colorScheme.onSurface)
+                    Text("＋", fontSize = 18.sp, color = colorScheme.primary, modifier = Modifier
+                        .clickable { minute = (minute + 5) % 60 }.padding(horizontal = 8.dp))
+                }
+                Spacer(Modifier.height(12.dp))
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "好",
+                    onClick = { showTimePicker = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerDialog(
+    title: String,
+    options: List<Pair<String, String>>,
+    selected: String,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    OverlayDialog(show = true, title = title, onDismissRequest = onDismiss) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            options.forEach { (value, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onPick(value) }
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, fontSize = 14.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
+                    if (value == selected) Text("✓", fontSize = 16.sp, color = colorScheme.primary)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            top.yukonga.miuix.kmp.basic.TextButton(
+                text = "取消", onClick = onDismiss, modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
