@@ -76,6 +76,7 @@ object Countdowns {
         }
         prefs.edit().putString("countdowns", arr.toString()).apply()
         version.value++
+        runCatching { CountdownReminders.reschedule(templateApp) }
     }
 
     fun upsert(item: Countdown) {

@@ -30,6 +30,31 @@ object Notify {
         manager.createNotificationChannel(channel)
     }
 
+    /** 倒数日提醒 */
+    fun countdown(context: Context, title: String, daysLeft: Long) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel("countdown") == null) {
+            manager.createNotificationChannel(
+                NotificationChannel("countdown", "倒数日提醒", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "考试、纪念日等倒数提醒"
+                    enableVibration(true)
+                }
+            )
+        }
+        val text = when {
+            daysLeft > 0 -> "还有 $daysLeft 天"
+            daysLeft == 0L -> "就是今天"
+            else -> "已经过去 ${-daysLeft} 天"
+        }
+        val notification = Notification.Builder(context, "countdown")
+            .setContentTitle(title)
+            .setContentText(text)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setAutoCancel(true)
+            .build()
+        runCatching { manager.notify((title.hashCode() and 0xFFFF) + 1000, notification) }
+    }
+
     fun leavingFocus(context: Context, title: String) {
         ensureChannel(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)

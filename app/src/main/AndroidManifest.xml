@@ -146,6 +146,10 @@
         </provider>
 
         <receiver
+            android:name=".receiver.CountdownReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.ScheduledLockReceiver"
             android:exported="false" />
     </application>
