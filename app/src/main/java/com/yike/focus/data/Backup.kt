@@ -73,6 +73,7 @@ object Backup {
             )
         }
         root.put("sessions", sessionsArray)
+        root.put("countdowns", Countdowns.exportJson())
         return root.toString(2)
     }
 
@@ -212,6 +213,8 @@ object Backup {
             todoStoreInsert(title, o)
             todos++
         }
+
+        Countdowns.importJson(root.optJSONArray("countdowns"))
 
         val sessionsJson = root.optJSONArray("sessions") ?: JSONArray()
         for (i in 0 until sessionsJson.length()) {

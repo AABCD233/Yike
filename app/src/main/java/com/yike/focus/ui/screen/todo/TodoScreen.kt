@@ -189,6 +189,14 @@ fun TodoScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                item(key = "countdown-row") {
+                    com.yike.focus.ui.component.CountdownRow(
+                        onChanged = {
+                            refreshKey++
+                            todos = TodoStore.todos()
+                        }
+                    )
+                }
                 val doneToday = todos.filter { t ->
                     habitDone(t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id))
                 }.map { it.id }.toSet()
