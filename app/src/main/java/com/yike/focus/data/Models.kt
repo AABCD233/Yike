@@ -80,4 +80,6 @@ data class FocusSession(
     /** focus / lock / relax */
     val kind: String = "focus",
     val abandoned: Boolean = false,
+    /** 手动补录的记录 */
+    val manual: Boolean = false,
 )

@@ -10,7 +10,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private const val DB_NAME = "yike.db"
-private const val DB_VERSION = 8
+private const val DB_VERSION = 10
 private val DAY_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
 class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
@@ -67,7 +67,8 @@ class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VER
                 end_ts INTEGER NOT NULL,
                 seconds INTEGER NOT NULL,
                 kind TEXT NOT NULL DEFAULT 'focus',
-                abandoned INTEGER NOT NULL DEFAULT 0
+                abandoned INTEGER NOT NULL DEFAULT 0,
+                manual INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
@@ -76,6 +77,12 @@ class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VER
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 9) {
+            // 9 只是占位版本号，没有结构变化
+        }
+        if (oldVersion < 10) {
+            runCatching { db.execSQL("ALTER TABLE session ADD COLUMN manual INTEGER NOT NULL DEFAULT 0") }
+        }
         // 只做加列，不重建表：重建会把用户已有的待办和记录全清掉
         if (oldVersion < 2) {
             runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN bg_path TEXT") }
@@ -367,6 +374,7 @@ object TodoStore {
             put("seconds", session.seconds)
             put("kind", session.kind)
             put("abandoned", if (session.abandoned) 1 else 0)
+            put("manual", if (session.manual) 1 else 0)
         }
         return db.insert("session", null, values)
     }
@@ -397,6 +405,7 @@ object TodoStore {
                     seconds = c.getInt(c.getColumnIndexOrThrow("seconds")),
                     kind = c.getString(c.getColumnIndexOrThrow("kind")),
                     abandoned = c.getInt(c.getColumnIndexOrThrow("abandoned")) != 0,
+                    manual = c.getInt(c.getColumnIndexOrThrow("manual")) != 0,
                 )
             }
         }

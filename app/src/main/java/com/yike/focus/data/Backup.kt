@@ -68,6 +68,7 @@ object Backup {
                     put("seconds", s.seconds)
                     put("kind", s.kind)
                     put("abandoned", s.abandoned)
+                    put("manual", s.manual)
                 }
             )
         }
@@ -224,6 +225,7 @@ object Backup {
                     seconds = o.optInt("seconds"),
                     kind = o.optString("kind", "focus"),
                     abandoned = o.optBoolean("abandoned", false),
+                    manual = o.optBoolean("manual", false),
                 )
             )
             sessions++
