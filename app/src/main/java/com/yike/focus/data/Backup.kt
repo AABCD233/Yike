@@ -120,11 +120,34 @@ object Backup {
             zip.putNextEntry(ZipEntry("backup.json"))
             zip.write(root.toString(2).toByteArray())
             zip.closeEntry()
+            val cds = root.optJSONArray("countdowns")
+            if (cds != null) {
+                for (i in 0 until cds.length()) {
+                    val o = cds.getJSONObject(i)
+                    val raw = o.optString("image")
+                    if (raw.isBlank()) continue
+                    val file = File(raw)
+                    if (!file.exists()) continue
+                    o.put("image", "images/" + file.name)
+                    images++
+                }
+            }
             if (todos != null) {
                 for (i in 0 until todos.length()) {
                     val name = todos.getJSONObject(i).optString("bgPath")
                     if (!name.startsWith("images/")) continue
                     val src = File(context.filesDir, "todo_bg/" + name.removePrefix("images/"))
+                    if (!src.exists()) continue
+                    zip.putNextEntry(ZipEntry(name))
+                    src.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
+            if (cds != null) {
+                for (i in 0 until cds.length()) {
+                    val name = cds.getJSONObject(i).optString("image")
+                    if (!name.startsWith("images/")) continue
+                    val src = File(context.filesDir, "countdown_bg/" + name.removePrefix("images/"))
                     if (!src.exists()) continue
                     zip.putNextEntry(ZipEntry(name))
                     src.inputStream().use { it.copyTo(zip) }
@@ -168,6 +191,23 @@ object Backup {
         }
         val text = json ?: error("压缩包里没有 backup.json")
         val root = JSONObject(text)
+        val cdsJson = root.optJSONArray("countdowns")
+        if (cdsJson != null) {
+            val dir = File(context.filesDir, "countdown_bg").apply { mkdirs() }
+            for (i in 0 until cdsJson.length()) {
+                val o = cdsJson.getJSONObject(i)
+                val name = o.optString("image")
+                if (!name.startsWith("images/")) continue
+                val src = extracted[name.removePrefix("images/")]
+                if (src != null) {
+                    val target = File(dir, "restore_${System.currentTimeMillis()}_${File(src).name}")
+                    runCatching { File(src).copyTo(target, overwrite = true) }
+                    o.put("image", target.absolutePath)
+                } else {
+                    o.remove("image")
+                }
+            }
+        }
         val todos = root.optJSONArray("todos")
         if (todos != null) {
             for (i in 0 until todos.length()) {

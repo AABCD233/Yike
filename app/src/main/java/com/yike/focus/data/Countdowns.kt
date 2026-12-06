@@ -181,7 +181,16 @@ object Countdowns {
 
     fun exportJson(): JSONArray = JSONArray().apply {
         all().forEach { c ->
-            put(JSONObject().apply { put("title", c.title); put("date", c.date) })
+            put(JSONObject().apply {
+                put("title", c.title)
+                put("date", c.date)
+                put("reminders", JSONArray(c.reminders))
+                put("hour", c.hour)
+                put("minute", c.minute)
+                put("repeat", c.repeat)
+                put("showInList", c.showInList)
+                put("image", c.imagePath ?: "")
+            })
         }
     }
 
@@ -196,7 +205,21 @@ object Countdowns {
             val date = o.optString("date")
             if (date.isBlank()) continue
             if (list.any { it.title == title && it.date == date }) continue
-            list += Countdown(++maxId, title, date)
+            val reminders = runCatching {
+                val a = o.optJSONArray("reminders") ?: JSONArray()
+                (0 until a.length()).map { i -> a.getInt(i) }
+            }.getOrDefault(listOf(0))
+            list += Countdown(
+                id = ++maxId,
+                title = title,
+                date = date,
+                reminders = reminders,
+                hour = o.optInt("hour", 9),
+                minute = o.optInt("minute", 0),
+                repeat = o.optString("repeat", "NONE"),
+                showInList = o.optString("showInList", "ALWAYS"),
+                imagePath = o.optString("image").takeIf { it.isNotBlank() },
+            )
             added++
         }
         if (added > 0) save(list)
