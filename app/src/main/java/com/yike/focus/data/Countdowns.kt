@@ -25,6 +25,8 @@ data class Countdown(
     val showInList: String = "ALWAYS",
     /** 卡片背景图（filesDir 下的绝对路径） */
     val imagePath: String? = null,
+    /** 列表顺序 */
+    val sortOrder: Int = 0,
 ) {
     /** 下一次发生的日期（重复规则生效后） */
     fun nextDate(today: LocalDate = LocalDate.now()): LocalDate {
@@ -116,9 +118,10 @@ object Countdowns {
                     repeat = o.optString("repeat", "NONE"),
                     showInList = o.optString("showInList", "ALWAYS"),
                     imagePath = o.optString("image").takeIf { it.isNotBlank() && it != "null" },
+                    sortOrder = o.optInt("sortOrder", 0),
                 )
             }
-        }.getOrDefault(emptyList()).sortedBy { it.date }
+        }.getOrDefault(emptyList()).sortedWith(compareBy({ it.sortOrder }, { it.id }))
     }
 
     fun save(list: List<Countdown>) {
@@ -134,6 +137,7 @@ object Countdowns {
                 put("repeat", c.repeat)
                 put("showInList", c.showInList)
                 put("image", c.imagePath ?: "")
+                put("sortOrder", c.sortOrder)
             })
         }
         prefs.edit().putString("countdowns", arr.toString()).apply()
@@ -144,7 +148,27 @@ object Countdowns {
     fun upsert(item: Countdown) {
         val list = all().toMutableList()
         val index = list.indexOfFirst { it.id == item.id }
-        if (index >= 0) list[index] = item else list.add(item.copy(id = nextId()))
+        if (index >= 0) {
+            list[index] = item
+        } else {
+            val order = (list.maxOfOrNull { it.sortOrder } ?: -1) + 1
+            list.add(item.copy(id = nextId(), sortOrder = order))
+        }
+        save(list)
+    }
+
+    /** 上移 / 下移一项 */
+    fun move(item: Countdown, up: Boolean) {
+        val list = all().toMutableList()
+        val index = list.indexOfFirst { it.id == item.id }
+        if (index < 0) return
+        val target = if (up) index - 1 else index + 1
+        if (target !in list.indices) return
+        list.forEachIndexed { i, c -> list[i] = c.copy(sortOrder = i) }
+        val a = list[index]
+        list[index] = list[target]
+        list[target] = a
+        list.forEachIndexed { i, c -> list[i] = c.copy(sortOrder = i) }
         save(list)
     }
 
@@ -190,6 +214,7 @@ object Countdowns {
                 put("repeat", c.repeat)
                 put("showInList", c.showInList)
                 put("image", c.imagePath ?: "")
+                put("sortOrder", c.sortOrder)
             })
         }
     }

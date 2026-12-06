@@ -29,6 +29,8 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -191,6 +193,27 @@ fun CountdownScreen(navController: Navigator) {
                     ) {
                         menuFor = null
                         editing = item
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MenuTile(
+                        icon = androidx.compose.material.icons.Icons.Rounded.ArrowUpward,
+                        label = "上移",
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Countdowns.move(item, up = true)
+                        version++
+                        menuFor = null
+                    }
+                    MenuTile(
+                        icon = androidx.compose.material.icons.Icons.Rounded.ArrowDownward,
+                        label = "下移",
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Countdowns.move(item, up = false)
+                        version++
+                        menuFor = null
                     }
                 }
                 Spacer(Modifier.height(10.dp))
