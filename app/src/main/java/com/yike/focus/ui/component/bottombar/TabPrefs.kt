@@ -18,11 +18,19 @@ object TabPrefs {
         version.value++
     }
 
-    /** 「设置」永远在底栏，不参与隐藏 */
-    fun visible(): List<BottomBarDestination> =
-        BottomBarDestination.entries.filter {
+    private var cached: List<BottomBarDestination>? = null
+
+    /** 「设置」永远在底栏，不参与隐藏；只在 App 启动时算一次，避免运行中改页数导致翻页越界 */
+    fun launchVisible(): List<BottomBarDestination> {
+        cached?.let { return it }
+        val list = BottomBarDestination.entries.filter {
             it == BottomBarDestination.Me || it.name !in hidden()
         }.ifEmpty { listOf(BottomBarDestination.Me) }
+        cached = list
+        return list
+    }
+
+    fun visible(): List<BottomBarDestination> = launchVisible()
 
     fun indexOf(destination: BottomBarDestination): Int =
         visible().indexOfFirst { it == destination }.coerceAtLeast(0)

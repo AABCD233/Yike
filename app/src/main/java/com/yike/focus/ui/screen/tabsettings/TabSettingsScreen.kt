@@ -87,7 +87,9 @@ fun TabSettingsScreen(navController: Navigator) {
                                     } else {
                                         hidden = next
                                         TabPrefs.setHidden(next)
-                                        Toast.makeText(context, "底栏已更新", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(
+                                            context, "已保存，重启 App 后生效", Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 },
                             )
