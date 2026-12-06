@@ -34,6 +34,26 @@ object StorageStats {
         return before - sizeOf(context.cacheDir)
     }
 
+    /** 删除数据库里已经没有引用的卡片背景图，返回释放的字节数 */
+    fun cleanOrphanImages(context: Context): Long {
+        val referenced = (TodoStore.todos().mapNotNull { it.bgPath } +
+            Countdowns.all().mapNotNull { it.imagePath })
+            .map { runCatching { File(it).canonicalPath }.getOrDefault(it) }
+            .toSet()
+        var freed = 0L
+        listOf("todo_bg", "countdown_bg").forEach { dirName ->
+            val dir = File(context.filesDir, dirName)
+            dir.listFiles()?.forEach { file ->
+                val path = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+                if (path !in referenced) {
+                    val size = file.length()
+                    if (runCatching { file.delete() }.getOrDefault(false)) freed += size
+                }
+            }
+        }
+        return freed
+    }
+
     fun format(bytes: Long): String = when {
         bytes >= 1024L * 1024 * 1024 -> "%.1f GB".format(bytes / 1024.0 / 1024 / 1024)
         bytes >= 1024L * 1024 -> "%.1f MB".format(bytes / 1024.0 / 1024)

@@ -45,6 +45,7 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
         runCatching { com.yike.focus.data.ScheduledLock.scheduleExact(this) }
         runCatching { com.yike.focus.data.CountdownReminders.reschedule(this) }
         runCatching { com.yike.focus.data.ReminderJob.schedule(this) }
+        runCatching { com.yike.focus.data.StorageStats.cleanOrphanImages(this) }
         if (true) {
             runCatching { com.yike.focus.service.ReminderService.start(this) }
         }

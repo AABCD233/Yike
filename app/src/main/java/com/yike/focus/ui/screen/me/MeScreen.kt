@@ -261,10 +261,21 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                 }
                 Spacer(Modifier.height(8.dp))
                 top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "清理无用图片",
+                    onClick = {
+                        val freed = com.yike.focus.data.StorageStats.cleanOrphanImages(context)
+                        backupTip = "已清理无用图片 " + com.yike.focus.data.StorageStats.format(freed)
+                        refreshKey++
+                        showStorage = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                top.yukonga.miuix.kmp.basic.TextButton(
                     text = "清理缓存",
                     onClick = {
                         val freed = com.yike.focus.data.StorageStats.cleanCache(context)
                         backupTip = "已清理 " + com.yike.focus.data.StorageStats.format(freed)
+                        refreshKey++
                         showStorage = false
                     },
                     modifier = Modifier.fillMaxWidth(),
