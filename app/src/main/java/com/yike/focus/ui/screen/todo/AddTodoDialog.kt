@@ -345,18 +345,30 @@ fun AddTodoDialog(
                     androidx.compose.material3.Switch(checked = reminder, onCheckedChange = { reminder = it })
                 }
                 if (reminder) {
-                    Stepper(
-                        title = "提醒时间（小时）",
-                        value = "%02d".format(reminderHour),
-                        onMinus = { reminderHour = (reminderHour - 1 + 24) % 24 },
-                        onPlus = { reminderHour = (reminderHour + 1) % 24 },
-                    )
-                    Stepper(
-                        title = "提醒时间（分钟）",
-                        value = "%02d".format(reminderMinute),
-                        onMinus = { reminderMinute = (reminderMinute - 5 + 60) % 60 },
-                        onPlus = { reminderMinute = (reminderMinute + 5) % 60 },
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("提醒时间", fontSize = 13.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colorScheme.primaryContainer)
+                                .clickable {
+                                    android.app.TimePickerDialog(
+                                        ctx,
+                                        { _, h, m -> reminderHour = h; reminderMinute = m },
+                                        reminderHour,
+                                        reminderMinute,
+                                        true,
+                                    ).show()
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                "%02d:%02d".format(reminderHour, reminderMinute),
+                                fontSize = 13.sp,
+                                color = colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    }
                 }
                 Spacer(Modifier.height(6.dp))
                 TextField(

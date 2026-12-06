@@ -303,7 +303,14 @@ fun FocusScreen(navController: Navigator) {
         fun markDone(t: com.yike.focus.data.Todo?) {
             if (t == null) return
             val used = FocusTimer.elapsedSeconds(s).coerceAtLeast(1)
-            val now = System.currentTimeMillis()
+            val now = if (s.backfillDate != null) {
+                runCatching {
+                    java.time.LocalDate.parse(s.backfillDate)
+                        .atTime(java.time.LocalTime.now())
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .toInstant().toEpochMilli()
+                }.getOrDefault(System.currentTimeMillis())
+            } else System.currentTimeMillis()
             TodoStore.insertSession(
                 com.yike.focus.data.FocusSession(
                     todoId = t.id,
@@ -313,6 +320,7 @@ fun FocusScreen(navController: Navigator) {
                     seconds = used,
                     kind = "focus",
                     abandoned = false,
+                    manual = s.backfillDate != null,
                 )
             )
             com.yike.focus.data.Repeat.markDone(t)
@@ -401,11 +409,11 @@ fun FocusScreen(navController: Navigator) {
                 }
             }
         } else {
-            if (targetKinds || backfillDate != null) {
+            if (targetKinds) {
                 com.yike.focus.ui.component.miuix.ConfirmDialog(
                     show = true,
-                    title = if (backfillDate != null) "结束补录" else "结束计时",
-                    summary = if (backfillDate != null) "把这段时长记到 $backfillDate，然后退出。" else "会把已专注的时长记入统计，然后退出。",
+                    title = "结束计时",
+                    summary = "会把已专注的时长记入统计，然后退出。",
                     confirmText = "结束并记录",
                     dismissText = "继续",
                     onConfirm = {
@@ -713,6 +721,7 @@ fun FocusScreen(navController: Navigator) {
                         s.isPaused -> "已暂停"
                         s.kind == "rest_long" -> "长休息"
                         isRest -> "短休息"
+                        backfillDate != null -> "补录 · 记到 $backfillDate"
                         else -> {
                             val t = TodoStore.todo(activeTodoId)
                             when {
@@ -742,7 +751,7 @@ fun FocusScreen(navController: Navigator) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if ((targetKinds || backfillDate != null) && !isRest) {
+                if (targetKinds && !isRest) {
                     // 定目标/养习惯：只保留暂停和「结束并记录」，时长可能很长，不能把人困住
                     TextAction(if (s.isPaused) "继续" else "暂停", onBackground, primary = true) {
                         if (s.isPaused) FocusTimer.resume() else FocusTimer.pause()

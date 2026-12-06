@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BatterySaver
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Notifications
@@ -159,6 +160,26 @@ fun PermissionScreen() {
                         runCatching {
                             context.startActivity(
                                 android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                                    .setData(android.net.Uri.parse("package:${context.packageName}"))
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                )
+            }
+            item {
+                val alarm = context.getSystemService(android.app.AlarmManager::class.java)
+                val canExact = alarm == null || android.os.Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()
+                PermissionRow(
+                    icon = Icons.Rounded.Schedule,
+                    title = "精确闹钟",
+                    summary = "每日提醒、定时锁机准点触发；关掉定时锁机也会被系统延后",
+                    granted = canExact,
+                    actionText = "去设置",
+                    onAction = {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                                     .setData(android.net.Uri.parse("package:${context.packageName}"))
                                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                             )

@@ -89,14 +89,15 @@ object FocusTimer {
         p.edit().putString(KEY, o.toString()).apply()
     }
 
-    /** 补录：正常正计时，停止时把时长记到指定日期 */
+    /** 补录：和正常待办完全一样，只是结算时把记录写到指定日期 */
     fun startBackfill(todo: Todo, date: String) {
         PomodoroSettings.lastTodoId = todo.id
+        val minutes = StartTodo.minutesFor(todo) ?: todo.durationMin
         _state.value = State(
             todoId = todo.id,
             title = todo.title,
-            mode = TimerMode.COUNTUP,
-            totalSeconds = 0,
+            mode = todo.timerMode,
+            totalSeconds = if (todo.timerMode == TimerMode.COUNTDOWN) minutes * 60 else 0,
             startWall = System.currentTimeMillis(),
             backfillDate = date,
         )
@@ -210,14 +211,23 @@ object FocusTimer {
         _state.value = null
         persist()
         if (used < 60 && !abandoned) return null
+        val endTs = if (s.backfillDate != null) {
+            runCatching {
+                java.time.LocalDate.parse(s.backfillDate)
+                    .atTime(java.time.LocalTime.now())
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toInstant().toEpochMilli()
+            }.getOrDefault(System.currentTimeMillis())
+        } else System.currentTimeMillis()
         val session = FocusSession(
             todoId = s.todoId,
             title = s.title,
-            startTs = s.startWall,
-            endTs = System.currentTimeMillis(),
+            startTs = if (s.backfillDate != null) endTs - used * 1000L else s.startWall,
+            endTs = endTs,
             seconds = used,
             kind = s.kind,
             abandoned = abandoned,
+            manual = s.backfillDate != null,
         )
         TodoStore.insertSession(session)
         return session

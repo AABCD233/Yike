@@ -36,7 +36,11 @@ object Reminders {
         val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
         runCatching {
             if (canExact) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+                // setAlarmClock 会走系统闹钟通道，最不容易被省电策略吞掉
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(trigger, showIntent(context, todo)),
+                    pending,
+                )
             } else {
                 alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
             }
@@ -61,6 +65,16 @@ object Reminders {
                 checkIntent(context),
             )
         }
+    }
+
+    private fun showIntent(context: Context, todo: Todo): PendingIntent {
+        val launch = android.content.Intent(context, com.yike.focus.ui.MainActivity::class.java)
+        return PendingIntent.getActivity(
+            context,
+            todo.id.toInt(),
+            launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun exactIntent(context: Context, todo: Todo): PendingIntent {

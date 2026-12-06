@@ -123,8 +123,14 @@ object ScheduledLock {
         val canExact = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
             alarm.canScheduleExactAlarms()
         runCatching {
-            if (canExact) alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending)
-            else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending)
+            if (canExact) {
+                val show = PendingIntent.getActivity(
+                    context, 93,
+                    Intent(context, com.yike.focus.ui.MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                alarm.setAlarmClock(AlarmManager.AlarmClockInfo(ms, show), pending)
+            } else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending)
         }
     }
 
