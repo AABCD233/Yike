@@ -53,7 +53,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 fun CountdownScreen(navController: Navigator) {
     var version by remember { mutableIntStateOf(0) }
     val list = remember(version, Countdowns.version.value) {
-        Countdowns.all().filter { it.visible() }.sortedBy { if (it.due()) 0 else 1 }
+        Countdowns.all()
+            .filter { it.due() || (!Countdowns.hideFuture && it.showInList != "NEVER") }
+            .sortedBy { if (it.due()) 0 else 1 }
     }
     var editing by remember { mutableStateOf<Countdown?>(null) }
     var creating by remember { mutableStateOf(false) }

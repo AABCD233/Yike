@@ -63,9 +63,7 @@ data class Countdown(
         }
     }
 
-    /** 当前是否应该出现在列表里 */
-    fun visible(today: LocalDate = LocalDate.now()): Boolean =
-        due(today) || (!hideFuture && showInList != "NEVER")
+
 
     fun repeatLabel(): String = when (repeat) {
         "DAILY" -> "每天"

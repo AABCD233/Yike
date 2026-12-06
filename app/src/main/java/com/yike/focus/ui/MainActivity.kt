@@ -481,7 +481,7 @@ fun MainScreen(
     )
     LaunchedEffect(visibleDestinations.size) {
         if (pagerState.currentPage > visibleDestinations.lastIndex) {
-            pagerState.animateToPage(visibleDestinations.lastIndex)
+            pagerState.scrollToPage(visibleDestinations.lastIndex)
         }
     }
     val mainPagerState = rememberMainPagerState(pagerState, animatePageChanges = !useNavigationRail)
