@@ -194,19 +194,15 @@ fun TodoScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                // 列表严格按 sort_order 显示，完成/今天不用做只置灰，不再挪位置，
+                // 否则手动排序会看起来「没反应」或「乱套」
                 val doneToday = todos.filter { t ->
                     habitDone(t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id))
                 }.map { it.id }.toSet()
-                val scheduled = todos.filter {
-                    com.yike.focus.data.Repeat.scheduledToday(it) && it.id !in doneToday
-                }
-                val finishedHabits = todos.filter {
-                    com.yike.focus.data.Repeat.scheduledToday(it) && it.id in doneToday
-                }
-                // 今天没安排的习惯受「隐藏」设置影响；今天做完的只置底，不隐藏
-                val resting = if (com.yike.focus.data.Repeat.hideUnscheduled) emptyList()
-                else todos.filter { !com.yike.focus.data.Repeat.scheduledToday(it) }
-                items(scheduled + finishedHabits + resting, key = { it.id }) { todo ->
+                val shownTodos = if (com.yike.focus.data.Repeat.hideUnscheduled) {
+                    todos.filter { com.yike.focus.data.Repeat.scheduledToday(it) }
+                } else todos
+                items(shownTodos, key = { it.id }) { todo ->
                     val restDay = !com.yike.focus.data.Repeat.scheduledToday(todo)
                     val dim = restDay || todo.id in doneToday
                     Box(modifier = if (dim) Modifier.alpha(0.45f) else Modifier) {

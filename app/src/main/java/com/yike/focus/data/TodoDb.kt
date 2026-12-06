@@ -214,7 +214,8 @@ object TodoStore {
             put("end_date", todo.endDate)
             put("daily_min", todo.dailyMin)
             put("note", todo.note)
-            put("sort_order", todo.sortOrder)
+            // 新建待办排到同组末尾，避免大量 0 导致排序不稳定
+            put("sort_order", if (todo.sortOrder != 0) todo.sortOrder else (nextSortOrder(todo.setId)))
             put("created_at", todo.createdAt)
             if (todo.bgPath != null) put("bg_path", todo.bgPath) else putNull("bg_path")
             put("break_min", todo.breakMin)
@@ -248,7 +249,8 @@ object TodoStore {
             put("end_date", todo.endDate)
             put("daily_min", todo.dailyMin)
             put("note", todo.note)
-            put("sort_order", todo.sortOrder)
+            // 新建待办排到同组末尾，避免大量 0 导致排序不稳定
+            put("sort_order", if (todo.sortOrder != 0) todo.sortOrder else (nextSortOrder(todo.setId)))
             if (todo.bgPath != null) put("bg_path", todo.bgPath) else putNull("bg_path")
             put("break_min", todo.breakMin)
             put("long_break_min", todo.longBreakMin)
@@ -287,6 +289,13 @@ object TodoStore {
         list[index] = list[target]
         list[target] = tmp
         list.forEachIndexed { i, t -> updateOrder(t.id, i) }
+    }
+
+    private fun nextSortOrder(setId: Long?): Int {
+        val t = if (setId == null) "set_id IS NULL" else "set_id = $setId"
+        db.rawQuery("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM todo WHERE $t", null).use { c ->
+            return if (c.moveToFirst()) c.getInt(0) else 0
+        }
     }
 
     private fun updateOrder(id: Long, order: Int) {
