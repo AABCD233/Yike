@@ -36,6 +36,7 @@ fun FocusSettingsScreen() {
     val navigator = LocalNavigator.current
     var autoBreak by remember { mutableStateOf(PomodoroSettings.autoBreak) }
     var autoNext by remember { mutableStateOf(PomodoroSettings.autoNext) }
+    var showPowerGuide by remember { mutableStateOf(false) }
     var hideRest by remember { mutableStateOf(com.yike.focus.data.Repeat.hideUnscheduled) }
     var scheduleService by remember {
         mutableStateOf(com.yike.focus.data.ScheduleMode.useService || PomodoroSettings.reminderService)
@@ -69,6 +70,7 @@ fun FocusSettingsScreen() {
                     PomodoroSettings.reminderService = on
                     if (on) {
                         com.yike.focus.service.ReminderService.start(context)
+                        showPowerGuide = true
                     } else {
                         com.yike.focus.service.ReminderService.stop(context)
                     }
@@ -186,5 +188,9 @@ fun FocusSettingsScreen() {
                 }
             }
         }
+    }
+
+    if (showPowerGuide) {
+        com.yike.focus.ui.component.BackEndGuideDialog(onDismiss = { showPowerGuide = false })
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BatterySaver
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -260,6 +261,20 @@ fun PermissionScreen() {
                             )
                         }
                     }
+                }
+            }
+            item {
+                var showGuide by remember { mutableStateOf(false) }
+                PermissionRow(
+                    icon = Icons.Rounded.Bolt,
+                    title = "后台保活设置",
+                    summary = "关闭电池优化 + 允许自启动 / 锁定后台",
+                    granted = com.yike.focus.data.OemPowerGuide.isIgnoringBattery(context),
+                    actionText = "去设置",
+                    onAction = { showGuide = true },
+                )
+                if (showGuide) {
+                    com.yike.focus.ui.component.BackEndGuideDialog(onDismiss = { showGuide = false })
                 }
             }
             item {
