@@ -271,16 +271,21 @@ object TodoStore {
 
     fun moveTodo(todo: Todo, up: Boolean) {
         // 只在同一个清单（setId 相同，含未分组）内部移动，避免跨清单乱序
-        val group = todos().filter { it.setId == todo.setId }.sortedBy { it.sortOrder }
+        val group = todos().filter { it.setId == todo.setId }.sortedWith(
+            compareBy({ it.sortOrder }, { it.id })
+        )
         val index = group.indexOfFirst { it.id == todo.id }
         if (index < 0) return
         val target = if (up) index - 1 else index + 1
         if (target !in group.indices) return
+
+        // 先把组内 sort_order 归一化成 0..n-1，否则大量 0 值并列时「交换」看不出变化
+        group.forEachIndexed { i, t -> updateOrder(t.id, i) }
+
         val list = group.toMutableList()
         val tmp = list[index]
         list[index] = list[target]
         list[target] = tmp
-        // 重排后按顺序写回 sort_order，保证列表立即反映新顺序
         list.forEachIndexed { i, t -> updateOrder(t.id, i) }
     }
 

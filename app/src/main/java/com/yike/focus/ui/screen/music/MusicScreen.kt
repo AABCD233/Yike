@@ -58,7 +58,7 @@ fun MusicScreen(navController: Navigator) {
 
     androidx.compose.runtime.LaunchedEffect(MusicPlaylist.tracks.size) {
         while (MusicPlaylist.tracks.isNotEmpty()) {
-            kotlinx.coroutines.delay(500)
+            kotlinx.coroutines.delay(100)
             tick++
         }
     }
