@@ -10,7 +10,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private const val DB_NAME = "yike.db"
-private const val DB_VERSION = 10
+private const val DB_VERSION = 11
 private val DAY_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
 class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
@@ -53,7 +53,14 @@ class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VER
                 reminder_hour INTEGER NOT NULL DEFAULT 8,
                 reminder_minute INTEGER NOT NULL DEFAULT 0,
                 total_rounds INTEGER NOT NULL DEFAULT 0,
-                habit_per_week INTEGER NOT NULL DEFAULT 0
+                habit_per_week INTEGER NOT NULL DEFAULT 0,
+                repeat_type TEXT NOT NULL DEFAULT 'NONE',
+                repeat_days TEXT NOT NULL DEFAULT '',
+                repeat_interval INTEGER NOT NULL DEFAULT 1,
+                repeat_end TEXT NOT NULL DEFAULT 'NEVER',
+                repeat_end_date TEXT,
+                repeat_end_count INTEGER NOT NULL DEFAULT 0,
+                repeat_done_count INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
@@ -79,6 +86,16 @@ class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VER
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 9) {
             // 9 只是占位版本号，没有结构变化
+        }
+        if (oldVersion < 11) {
+            // 10 版新建的库里缺这几列（建表语句漏了），这里补齐；已存在的会报错，忽略即可
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_type TEXT NOT NULL DEFAULT 'NONE'") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_days TEXT NOT NULL DEFAULT ''") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_interval INTEGER NOT NULL DEFAULT 1") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_end TEXT NOT NULL DEFAULT 'NEVER'") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_end_date TEXT") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_end_count INTEGER NOT NULL DEFAULT 0") }
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN repeat_done_count INTEGER NOT NULL DEFAULT 0") }
         }
         if (oldVersion < 10) {
             runCatching { db.execSQL("ALTER TABLE session ADD COLUMN manual INTEGER NOT NULL DEFAULT 0") }

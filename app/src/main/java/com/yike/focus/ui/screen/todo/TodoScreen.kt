@@ -235,9 +235,16 @@ fun TodoScreen(
             onDismiss = { showAdd = false },
             onCreate = { todo ->
                 val id = TodoStore.insertTodo(todo)
-                TodoStore.todos().firstOrNull { it.id == id }?.let { Reminders.schedule(context, it) }
-                todos = TodoStore.todos()
-                showAdd = false
+                if (id <= 0) {
+                    // 写库失败一定要说，不要再静默关弹窗
+                    android.widget.Toast.makeText(
+                        context, "保存失败，请重试（数据库写入出错）", android.widget.Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    TodoStore.todos().firstOrNull { it.id == id }?.let { Reminders.schedule(context, it) }
+                    todos = TodoStore.todos()
+                    showAdd = false
+                }
             },
         )
     }
