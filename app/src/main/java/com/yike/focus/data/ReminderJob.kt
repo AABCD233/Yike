@@ -14,6 +14,20 @@ object ReminderJob {
 
     private const val JOB_ID = 1001
 
+    /** 诊断用：10 秒后触发一次后台任务 */
+    fun scheduleTest(context: Context) {
+        runCatching {
+            val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
+            val component = ComponentName(context, ReminderJobService::class.java)
+            val info = JobInfo.Builder(1002, component)
+                .setMinimumLatency(10_000L)
+                .setOverrideDeadline(30_000L)
+                .build()
+            scheduler.schedule(info)
+            android.util.Log.i("YikeAlarm", "test job scheduled")
+        }
+    }
+
     fun schedule(context: Context) {
         runCatching {
             val scheduler = context.getSystemService(JobScheduler::class.java) ?: return

@@ -12,6 +12,16 @@ class ReminderJobService : JobService() {
     override fun onStartJob(params: JobParameters?): Boolean {
         thread {
             runCatching {
+                if (params?.jobId == 1002) {
+                    val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
+                        .format(java.util.Date())
+                    runCatching {
+                        java.io.File(filesDir, "alarm_log.txt").appendText("收到后台任务 $time\n")
+                    }
+                    Reminders.notifyNow(this, 0L, "后台任务测试成功（划掉 App 也能跑）")
+                    jobFinished(params, false)
+                    return@thread
+                }
                 val running = FocusTimer.state.value
                 val busy = running != null && !running.isPaused &&
                     (running.kind == "focus" || running.kind == "lock")

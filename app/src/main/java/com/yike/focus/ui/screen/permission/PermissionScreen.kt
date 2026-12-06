@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Description
@@ -205,6 +206,25 @@ fun PermissionScreen() {
                         runCatching {
                             java.io.File(context.filesDir, "alarm_log.txt")
                                 .appendText(message + "\n")
+                        }
+                    },
+                )
+            }
+            item {
+                PermissionRow(
+                    icon = Icons.Rounded.Sync,
+                    title = "10 秒后测试后台任务",
+                    summary = "点完划掉 App，10 秒后也该收到通知（JobScheduler）",
+                    granted = null,
+                    actionText = "测试",
+                    onAction = {
+                        com.yike.focus.data.ReminderJob.scheduleTest(context)
+                        android.widget.Toast.makeText(
+                            context, "已排后台任务，划掉 App 等 10-30 秒", android.widget.Toast.LENGTH_LONG
+                        ).show()
+                        runCatching {
+                            java.io.File(context.filesDir, "alarm_log.txt")
+                                .appendText("已排后台任务测试\n")
                         }
                     },
                 )
