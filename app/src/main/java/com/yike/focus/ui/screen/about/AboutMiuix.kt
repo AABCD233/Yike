@@ -448,8 +448,8 @@ private fun AboutContent(
                             onClick = { nav.push(com.yike.focus.ui.navigation3.Route.Licenses) },
                         )
                         ArrowPreference(
-                            title = "赞助开发者",
-                            summary = "觉得好用的话，请我喝杯奶茶",
+                            title = "给开发者回回血(｡･ω･｡)",
+                            summary = "自愿赞助，本app不强制收费",
                             startAction = {
                                 Icon(
                                     Icons.Rounded.Favorite,

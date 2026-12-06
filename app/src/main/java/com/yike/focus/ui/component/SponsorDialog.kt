@@ -23,8 +23,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 fun SponsorDialog(onDismiss: () -> Unit) {
     OverlayDialog(
         show = true,
-        title = "请我喝杯奶茶",
-        summary = "完全自愿，不给钱也照样用得好好的",
+        title = "给开发者回回血(｡･ω･｡)",
+        summary = "自愿赞助，本app不强制收费",
         onDismissRequest = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -33,8 +33,6 @@ fun SponsorDialog(onDismiss: () -> Unit) {
                 contentDescription = "赞赏码",
                 modifier = Modifier.size(200.dp),
             )
-            Spacer(Modifier.height(8.dp))
-            Text("AABCD_ 的赞赏码", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(10.dp))
             TextButton(
                 text = "好的",
