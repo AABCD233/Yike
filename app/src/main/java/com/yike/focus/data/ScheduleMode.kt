@@ -9,7 +9,7 @@ object ScheduleMode {
     /** true = 前台服务常驻（最准，有常驻通知）；false = 精确闹钟 + 兜底轮询 */
     var useService: Boolean
         get() = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
-            .getBoolean("schedule_use_service", false)
+            .getBoolean("schedule_use_service", true)
         set(value) = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
             .edit().putBoolean("schedule_use_service", value).apply()
 }

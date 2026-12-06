@@ -97,6 +97,7 @@
 
         <service
             android:name=".service.ReminderService"
+            android:stopWithTask="false"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property

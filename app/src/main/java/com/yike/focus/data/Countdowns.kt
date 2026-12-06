@@ -148,6 +148,25 @@ object Countdowns {
 
     private fun nextId(): Long = (all().maxOfOrNull { it.id } ?: 0L) + 1L
 
+    /** 到点但还没提醒过的倒数日（常驻服务用） */
+    fun dueNow(today: LocalDate = LocalDate.now()): List<Pair<Countdown, Int>> {
+        val now = java.time.LocalTime.now()
+        val result = mutableListOf<Pair<Countdown, Int>>()
+        all().forEach { c ->
+            val base = runCatching { LocalDate.parse(c.date) }.getOrNull() ?: return@forEach
+            c.reminders.forEach { offset ->
+                val fireDate = if (c.repeat == "NONE") base else c.nextDate(today)
+                if (fireDate.minusDays(offset.toLong()) != today) return@forEach
+                if (now.hour * 60 + now.minute < c.hour * 60 + c.minute) return@forEach
+                val key = "cd_fired_${c.id}_${offset}_$today"
+                if (prefs.getBoolean(key, false)) return@forEach
+                prefs.edit().putBoolean(key, true).apply()
+                result += c to offset
+            }
+        }
+        return result
+    }
+
     fun reminderLabel(c: Countdown): String {
         if (c.reminders.isEmpty()) return "无"
         val labels = c.reminders.sortedDescending().map {

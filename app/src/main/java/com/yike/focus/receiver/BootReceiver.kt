@@ -13,9 +13,7 @@ class BootReceiver : BroadcastReceiver() {
             com.yike.focus.data.ScheduledLock.schedule(context)
             com.yike.focus.data.ScheduledLock.scheduleExact(context)
             com.yike.focus.data.CountdownReminders.reschedule(context)
-            if (com.yike.focus.data.ScheduleMode.useService) {
-                com.yike.focus.service.ReminderService.start(context)
-            }
+            com.yike.focus.service.ReminderService.start(context)
         }
     }
 }

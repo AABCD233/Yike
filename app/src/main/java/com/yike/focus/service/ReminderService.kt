@@ -76,6 +76,9 @@ class ReminderService : Service() {
             Reminders.notifyNow(this, todo.id, todo.title)
             Reminders.markFired(todo.id)
         }
+        com.yike.focus.data.Countdowns.dueNow().forEach { (c, _) ->
+            com.yike.focus.ui.util.Notify.countdown(this, c.title, c.daysLeft())
+        }
     }
 
     private fun buildNotification(): Notification {
