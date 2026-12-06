@@ -1,6 +1,7 @@
 package com.yike.focus.ui.screen.countdown
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,8 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,6 +62,48 @@ fun CountdownScreen(navController: Navigator) {
     }
     var editing by remember { mutableStateOf<Countdown?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var menuFor by remember { mutableStateOf<Countdown?>(null) }
+    var bgFor by remember { mutableStateOf<Countdown?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    val cropLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val target = bgFor
+        val out = result.data?.getStringExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT)
+        if (result.resultCode == android.app.Activity.RESULT_OK && target != null && out != null) {
+            Countdowns.upsert(target.copy(imagePath = out))
+            version++
+        }
+        bgFor = null
+    }
+
+    val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
+    ) { uri: android.net.Uri? ->
+        val target = bgFor
+        if (uri != null && target != null) {
+            runCatching {
+                val dir = java.io.File(context.filesDir, "countdown_bg").apply { mkdirs() }
+                val raw = java.io.File(context.cacheDir, "countdown_crop_input.jpg")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    raw.outputStream().use { out -> input.copyTo(out) }
+                }
+                val outFile = java.io.File(dir, "cd_${target.id}_${System.currentTimeMillis()}.jpg")
+                cropLauncher.launch(
+                    android.content.Intent(context, com.yike.focus.ui.screen.crop.CropImageActivity::class.java)
+                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_INPUT, raw.absolutePath)
+                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
+                        .putExtra(
+                            com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO,
+                            com.yike.focus.data.CardRatio.ofCountdown(target.id) ?: 2.6f,
+                        )
+                )
+            }
+        } else {
+            bgFor = null
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -87,13 +132,63 @@ fun CountdownScreen(navController: Navigator) {
                 ) {
                     items(list, key = { it.id }) { item ->
                         Box(modifier = if (item.due()) Modifier else Modifier.alpha(0.45f)) {
-                            CountdownCard(item) { editing = item }
+                            CountdownCard(item, onClick = { editing = item }, onLongPress = { menuFor = item })
                         }
                     }
                 }
             }
         }
 
+    }
+
+    menuFor?.let { item ->
+        top.yukonga.miuix.kmp.overlay.OverlayDialog(
+            show = true,
+            title = item.title,
+            onDismissRequest = { menuFor = null },
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "更换背景",
+                    onClick = {
+                        menuFor = null
+                        bgFor = item
+                        pickImage.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (item.imagePath != null) {
+                    top.yukonga.miuix.kmp.basic.TextButton(
+                        text = "恢复默认背景",
+                        onClick = {
+                            item.imagePath?.let { old -> runCatching { java.io.File(old).delete() } }
+                            Countdowns.upsert(item.copy(imagePath = null))
+                            version++
+                            menuFor = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "编辑",
+                    onClick = { menuFor = null; editing = item },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "删除",
+                    onClick = {
+                        Countdowns.delete(item.id)
+                        version++
+                        menuFor = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 
     val target = editing
@@ -118,49 +213,95 @@ fun CountdownScreen(navController: Navigator) {
 }
 
 @Composable
-private fun CountdownCard(item: Countdown, onClick: () -> Unit) {
+private fun CountdownCard(item: Countdown, onClick: () -> Unit, onLongPress: () -> Unit) {
     val days = item.daysLeft()
+    val bg = rememberCountdownBitmap(item.imagePath)
+    val onColor = if (bg != null) androidx.compose.ui.graphics.Color.White else colorScheme.onSurface
+    val subColor = if (bg != null) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)
+    else colorScheme.onSurfaceVariantSummary
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coords ->
+                val w = coords.size.width.toFloat()
+                val h = coords.size.height.toFloat()
+                if (w > 0 && h > 0) com.yike.focus.data.CardRatio.rememberCountdown(item.id, w / h)
+            }
+            .combinedClickable(onClick = onClick, onLongClick = onLongPress),
         showIndication = true,
         pressFeedbackType = top.yukonga.miuix.kmp.utils.PressFeedbackType.Tilt,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(item.title, fontSize = 16.sp, color = colorScheme.onSurface)
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    buildString {
-                        append(item.date)
-                        if (item.repeat != "NONE") append(" · ").append(item.repeatLabel())
-                        if (!item.due()) append(" · 未到显示日期")
-                    },
-                    fontSize = 11.sp,
-                    color = colorScheme.onSurfaceVariantSummary,
+        Box {
+            bg?.let {
+                androidx.compose.foundation.Image(
+                    bitmap = it,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+                Box(
+                    modifier = Modifier.matchParentSize().background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.15f),
+                                androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
+                            )
+                        )
+                    )
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    when {
-                        days > 0 -> days.toString()
-                        days == 0L -> "今天"
-                        else -> (-days).toString()
-                    },
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (days in 0..7) colorScheme.primary else colorScheme.onSurface,
-                )
-                Text(
-                    if (days < 0) "已过去" else "剩余天数",
-                    fontSize = 10.sp,
-                    color = colorScheme.onSurfaceVariantSummary,
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(item.title, fontSize = 16.sp, color = onColor)
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        buildString {
+                            append(item.date)
+                            if (item.repeat != "NONE") append(" · ").append(item.repeatLabel())
+                            if (!item.due()) append(" · 未到显示日期")
+                        },
+                        fontSize = 11.sp,
+                        color = subColor,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        when {
+                            days > 0 -> days.toString()
+                            days == 0L -> "今天"
+                            else -> (-days).toString()
+                        },
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (bg != null) androidx.compose.ui.graphics.Color.White
+                        else if (days in 0..7) colorScheme.primary else colorScheme.onSurface,
+                    )
+                    Text(
+                        if (days < 0) "已过去" else "剩余天数",
+                        fontSize = 10.sp,
+                        color = subColor,
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun rememberCountdownBitmap(path: String?): androidx.compose.ui.graphics.ImageBitmap? {
+    return androidx.compose.runtime.remember(path) {
+        if (path == null) null else runCatching {
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(path, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > 2560) sample *= 2
+            val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+            android.graphics.BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
+        }.getOrNull()
     }
 }
 

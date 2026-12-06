@@ -12,4 +12,14 @@ object CardRatio {
 
     @Synchronized
     fun of(todoId: Long): Float? = ratios[todoId]
+
+    private val countdownRatios = mutableMapOf<Long, Float>()
+
+    @Synchronized
+    fun rememberCountdown(id: Long, ratio: Float) {
+        if (ratio > 1f && ratio < 12f) countdownRatios[id] = ratio
+    }
+
+    @Synchronized
+    fun ofCountdown(id: Long): Float? = countdownRatios[id]
 }

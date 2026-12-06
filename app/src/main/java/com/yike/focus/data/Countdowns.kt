@@ -23,6 +23,8 @@ data class Countdown(
     val repeat: String = "NONE",
     /** 显示：ALWAYS / ON_DAY / BEFORE3 / BEFORE7 / NEVER */
     val showInList: String = "ALWAYS",
+    /** 卡片背景图（filesDir 下的绝对路径） */
+    val imagePath: String? = null,
 ) {
     /** 下一次发生的日期（重复规则生效后） */
     fun nextDate(today: LocalDate = LocalDate.now()): LocalDate {
@@ -113,6 +115,7 @@ object Countdowns {
                     minute = o.optInt("minute", 0),
                     repeat = o.optString("repeat", "NONE"),
                     showInList = o.optString("showInList", "ALWAYS"),
+                    imagePath = o.optString("image").takeIf { it.isNotBlank() && it != "null" },
                 )
             }
         }.getOrDefault(emptyList()).sortedBy { it.date }
@@ -130,6 +133,7 @@ object Countdowns {
                 put("minute", c.minute)
                 put("repeat", c.repeat)
                 put("showInList", c.showInList)
+                put("image", c.imagePath ?: "")
             })
         }
         prefs.edit().putString("countdowns", arr.toString()).apply()
