@@ -79,6 +79,7 @@ fun CountdownScreen(navController: Navigator) {
         val target = bgFor
         val out = result.data?.getStringExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT)
         if (result.resultCode == android.app.Activity.RESULT_OK && target != null && out != null) {
+            target.imagePath?.takeIf { it != out }?.let { old -> runCatching { java.io.File(old).delete() } }
             Countdowns.upsert(target.copy(imagePath = out))
             version++
         }

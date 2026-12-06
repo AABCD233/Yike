@@ -94,6 +94,7 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
         val todo = bgFor
         val out = result.data?.getStringExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT)
         if (result.resultCode == android.app.Activity.RESULT_OK && todo != null && out != null) {
+            todo.bgPath?.takeIf { it != out }?.let { old -> runCatching { java.io.File(old).delete() } }
             TodoStore.updateTodo(todo.copy(bgPath = out))
             refresh++
         }
