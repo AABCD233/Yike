@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
@@ -60,6 +61,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 fun MeScreen(navController: Navigator, bottomPadding: Dp) {
     var tip by remember { mutableStateOf<String?>(null) }
     var backupTip by remember { mutableStateOf<String?>(null) }
+    var showStorage by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
 
@@ -202,6 +204,14 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
         item {
             Card {
                 ArrowPreference(
+                    title = "存储空间",
+                    summary = "共占用 " + com.yike.focus.data.StorageStats.format(
+                        com.yike.focus.data.StorageStats.total(context)
+                    ),
+                    startAction = { PrefIcon(Icons.Rounded.Storage) },
+                    onClick = { showStorage = true },
+                )
+                ArrowPreference(
                     title = "显示设置",
                     summary = "底栏页、习惯与倒数日的显示方式",
                     startAction = { PrefIcon(Icons.Rounded.Tune) },
@@ -224,6 +234,40 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                     summary = "版本信息与开源许可",
                     startAction = { PrefIcon(Icons.Rounded.Info) },
                     onClick = { navController.push(Route.About) },
+                )
+            }
+        }
+    }
+
+    if (showStorage) {
+        val items = remember(refreshKey) { com.yike.focus.data.StorageStats.items(context) }
+        top.yukonga.miuix.kmp.overlay.OverlayDialog(
+            show = true,
+            title = "存储空间",
+            summary = "共 " + com.yike.focus.data.StorageStats.format(items.sumOf { it.bytes }),
+            onDismissRequest = { showStorage = false },
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                items.forEach { item ->
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Text(item.label, fontSize = 14.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Text(
+                            com.yike.focus.data.StorageStats.format(item.bytes),
+                            fontSize = 13.sp,
+                            color = colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "清理缓存",
+                    onClick = {
+                        val freed = com.yike.focus.data.StorageStats.cleanCache(context)
+                        backupTip = "已清理 " + com.yike.focus.data.StorageStats.format(freed)
+                        showStorage = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
                 )
             }
         }
