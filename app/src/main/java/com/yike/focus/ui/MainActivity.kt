@@ -471,10 +471,19 @@ fun MainScreen(
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
     val enableFloatingBottomBarBlur = LocalEnableFloatingBottomBarBlur.current
     val useNavigationRail = useNavigationRail(enableFloatingBottomBar)
+    val tabVersion = com.yike.focus.ui.component.bottombar.TabPrefs.version.value
+    val visibleDestinations = remember(tabVersion) {
+        com.yike.focus.ui.component.bottombar.TabPrefs.visible()
+    }
     val pagerState = rememberPagerState(
-        initialPage = initialPage.coerceAtMost(com.yike.focus.ui.component.bottombar.TabPrefs.visible().lastIndex),
-        pageCount = { com.yike.focus.ui.component.bottombar.TabPrefs.visible().size },
+        initialPage = initialPage.coerceAtMost(visibleDestinations.lastIndex),
+        pageCount = { visibleDestinations.size },
     )
+    LaunchedEffect(visibleDestinations.size) {
+        if (pagerState.currentPage > visibleDestinations.lastIndex) {
+            pagerState.animateToPage(visibleDestinations.lastIndex)
+        }
+    }
     val mainPagerState = rememberMainPagerState(pagerState, animatePageChanges = !useNavigationRail)
     val pagerMode = PagerInterceptionMode.entries.getOrElse(pagerInterceptionMode) { PagerInterceptionMode.Native }
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor
@@ -541,7 +550,7 @@ fun MainScreen(
                     ),
                 ) { page ->
                     val isCurrentPage = page == settledPage
-                    val destinations = com.yike.focus.ui.component.bottombar.TabPrefs.visible()
+                    val destinations = visibleDestinations
                     when (destinations.getOrNull(page)) {
                         com.yike.focus.ui.component.bottombar.BottomBarDestination.Lock ->
                             if (isCurrentPage || contentReady) LockScreen(navController, bottomInnerPadding)

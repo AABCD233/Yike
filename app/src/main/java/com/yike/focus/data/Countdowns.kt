@@ -51,8 +51,8 @@ data class Countdown(
     fun daysLeft(today: LocalDate = LocalDate.now()): Long =
         runCatching { ChronoUnit.DAYS.between(today, nextDate(today)) }.getOrDefault(0)
 
-    /** 当前是否应该出现在列表里 */
-    fun visible(today: LocalDate = LocalDate.now()): Boolean {
+    /** 是否已经到了该显示的时候 */
+    fun due(today: LocalDate = LocalDate.now()): Boolean {
         val days = daysLeft(today)
         return when (showInList) {
             "NEVER" -> false
@@ -62,6 +62,10 @@ data class Countdown(
             else -> true
         }
     }
+
+    /** 当前是否应该出现在列表里 */
+    fun visible(today: LocalDate = LocalDate.now()): Boolean =
+        due(today) || (!hideFuture && showInList != "NEVER")
 
     fun repeatLabel(): String = when (repeat) {
         "DAILY" -> "每天"
@@ -83,6 +87,14 @@ data class Countdown(
 object Countdowns {
 
     private val prefs get() = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** 还没到「显示日期」的倒数日：默认隐藏，关掉后变灰置底 */
+    var hideFuture: Boolean
+        get() = prefs.getBoolean("countdown_hide_future", true)
+        set(value) {
+            prefs.edit().putBoolean("countdown_hide_future", value).apply()
+            version.value++
+        }
     val version = mutableIntStateOf(0)
 
     fun all(): List<Countdown> {

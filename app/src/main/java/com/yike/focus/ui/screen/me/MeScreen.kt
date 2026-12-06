@@ -202,8 +202,8 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
         item {
             Card {
                 ArrowPreference(
-                    title = "底栏显示",
-                    summary = "选择底部只显示哪几页",
+                    title = "显示设置",
+                    summary = "底栏页、习惯与倒数日的显示方式",
                     startAction = { PrefIcon(Icons.Rounded.Tune) },
                     onClick = { navController.push(com.yike.focus.ui.navigation3.Route.TabSettings) },
                 )

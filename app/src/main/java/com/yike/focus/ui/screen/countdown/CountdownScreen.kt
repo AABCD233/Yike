@@ -25,69 +25,77 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.data.Countdown
 import com.yike.focus.data.Countdowns
 import com.yike.focus.ui.navigation3.Navigator
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 @Composable
 fun CountdownScreen(navController: Navigator) {
-    var version by remember { mutableStateOf(0) }
+    var version by remember { mutableIntStateOf(0) }
     val list = remember(version, Countdowns.version.value) {
-        Countdowns.all().filter { it.visible() }
+        Countdowns.all().filter { it.visible() }.sortedBy { if (it.due()) 0 else 1 }
     }
     var editing by remember { mutableStateOf<Countdown?>(null) }
     var creating by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
-        Row(
-            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 6.dp, end = 8.dp, top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { navController.pop() }) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
-            }
-            Text("倒数日", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { creating = true }) {
-                Icon(Icons.Rounded.Add, contentDescription = "添加", tint = colorScheme.onBackground)
-            }
-        }
-
-        if (list.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("还没有倒数日，点右上角加一个", fontSize = 14.sp, color = colorScheme.onSurfaceVariantSummary)
-            }
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+    Box(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 6.dp, end = 8.dp, top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                items(list, key = { it.id }) { item ->
-                    CountdownCard(item) { editing = item }
+                IconButton(onClick = { navController.pop() }) {
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
+                }
+                Text("倒数日", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+            }
+
+            if (list.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("还没有该显示的倒数日", fontSize = 14.sp, color = colorScheme.onSurfaceVariantSummary)
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(list, key = { it.id }) { item ->
+                        Box(modifier = if (item.due()) Modifier else Modifier.alpha(0.45f)) {
+                            CountdownCard(item) { editing = item }
+                        }
+                    }
                 }
             }
         }
-    }
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
         IconButton(
             onClick = { creating = true },
-            modifier = Modifier.padding(24.dp).size(56.dp).clip(CircleShape).background(colorScheme.primary),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(24.dp)
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(colorScheme.primary),
         ) {
             Icon(Icons.Rounded.Add, contentDescription = "添加", tint = colorScheme.onPrimary)
         }
@@ -131,7 +139,11 @@ private fun CountdownCard(item: Countdown, onClick: () -> Unit) {
                 Text(item.title, fontSize = 16.sp, color = colorScheme.onSurface)
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    item.date + if (item.reminders.isNotEmpty()) " · 提醒 " + Countdowns.reminderLabel(item) else "",
+                    buildString {
+                        append(item.date)
+                        if (item.repeat != "NONE") append(" · ").append(item.repeatLabel())
+                        if (!item.due()) append(" · 未到显示日期")
+                    },
                     fontSize = 11.sp,
                     color = colorScheme.onSurfaceVariantSummary,
                 )
@@ -167,15 +179,16 @@ private fun CountdownEditDialog(
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var date by remember { mutableStateOf(initial?.date ?: "") }
     var reminders by remember { mutableStateOf(initial?.reminders ?: listOf(0)) }
+    var hour by remember { mutableIntStateOf(initial?.hour ?: 9) }
+    var minute by remember { mutableIntStateOf(initial?.minute ?: 0) }
     var repeat by remember { mutableStateOf(initial?.repeat ?: "NONE") }
     var showInList by remember { mutableStateOf(initial?.showInList ?: "ALWAYS") }
+
     var showDatePicker by remember { mutableStateOf(false) }
     var showReminderPicker by remember { mutableStateOf(false) }
     var showRepeatPicker by remember { mutableStateOf(false) }
     var showShowPicker by remember { mutableStateOf(false) }
-    var showTimePicker by remember { mutableStateOf(false) }
-    var hour by remember { mutableStateOf(initial?.hour ?: 9) }
-    var minute by remember { mutableStateOf(initial?.minute ?: 0) }
+    val context = LocalContext.current
 
     OverlayDialog(
         show = true,
@@ -183,7 +196,7 @@ private fun CountdownEditDialog(
         onDismissRequest = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            top.yukonga.miuix.kmp.basic.TextField(
+            TextField(
                 value = title,
                 onValueChange = { title = it },
                 modifier = Modifier.fillMaxWidth(),
@@ -193,27 +206,36 @@ private fun CountdownEditDialog(
 
             Spacer(Modifier.height(12.dp))
             SettingRow("日期", date.ifBlank { "选择日期" }) { showDatePicker = true }
-            SettingRow("提醒", Countdowns.reminderLabel(
-                Countdown(0, "", "", reminders = reminders)
-            )) { showReminderPicker = true }
-            SettingRow("重复", Countdown(0, "", "", repeat = repeat).repeatLabel()) { showRepeatPicker = true }
+            SettingRow("提醒", remindersLabel(reminders)) { showReminderPicker = true }
+            SettingRow("提醒时间", "%02d:%02d".format(hour, minute)) {
+                android.app.TimePickerDialog(context, { _, h, m ->
+                    hour = h
+                    minute = m
+                }, hour, minute, true).show()
+            }
+            SettingRow("重复", Countdown(0, "", "", repeat = repeat).repeatLabel()) {
+                showRepeatPicker = true
+            }
+            if (repeat != "NONE") {
+                Text(
+                    "到日子后自动滚到下一次，适合生日、纪念日这种周期日子",
+                    fontSize = 11.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
+                )
+            }
             SettingRow("显示", Countdown(0, "", "", showInList = showInList).showLabel()) {
                 showShowPicker = true
             }
-            SettingRow("提醒时间", "%02d:%02d".format(hour, minute)) { showTimePicker = true }
 
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 if (initial != null) {
-                    top.yukonga.miuix.kmp.basic.TextButton(
-                        text = "删除", onClick = onDelete, modifier = Modifier.weight(1f)
-                    )
+                    TextButton(text = "删除", onClick = onDelete, modifier = Modifier.weight(1f))
                 } else {
-                    top.yukonga.miuix.kmp.basic.TextButton(
-                        text = "取消", onClick = onDismiss, modifier = Modifier.weight(1f)
-                    )
+                    TextButton(text = "取消", onClick = onDismiss, modifier = Modifier.weight(1f))
                 }
-                top.yukonga.miuix.kmp.basic.TextButton(
+                TextButton(
                     text = "保存",
                     onClick = {
                         if (title.isBlank() || date.isBlank()) return@TextButton
@@ -223,15 +245,15 @@ private fun CountdownEditDialog(
                                 title = title.trim(),
                                 date = date,
                                 reminders = reminders,
-                                repeat = repeat,
-                                showInList = showInList,
                                 hour = hour,
                                 minute = minute,
+                                repeat = repeat,
+                                showInList = showInList,
                             )
                         )
                     },
                     modifier = Modifier.weight(1f),
-                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
                 )
             }
         }
@@ -263,7 +285,7 @@ private fun CountdownEditDialog(
         OverlayDialog(
             show = true,
             title = "提醒",
-            summary = "提醒时间为 %02d:%02d".format(hour, minute),
+            summary = "提醒时间 %02d:%02d".format(hour, minute),
             onDismissRequest = { showReminderPicker = false },
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -273,9 +295,7 @@ private fun CountdownEditDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                draft = if (selected) draft - d else draft + d
-                            }
+                            .clickable { draft = if (selected) draft - d else draft + d }
                             .padding(horizontal = 8.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -285,21 +305,19 @@ private fun CountdownEditDialog(
                             color = colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
                         )
-                        if (selected) {
-                            Text("✓", color = colorScheme.primary, fontSize = 16.sp)
-                        }
+                        if (selected) Text("✓", color = colorScheme.primary, fontSize = 16.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    top.yukonga.miuix.kmp.basic.TextButton(
+                    TextButton(
                         text = "取消", onClick = { showReminderPicker = false }, modifier = Modifier.weight(1f)
                     )
-                    top.yukonga.miuix.kmp.basic.TextButton(
+                    TextButton(
                         text = "确定",
                         onClick = { reminders = draft.sorted(); showReminderPicker = false },
                         modifier = Modifier.weight(1f),
-                        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
                     )
                 }
             }
@@ -332,40 +350,12 @@ private fun CountdownEditDialog(
             onPick = { showInList = it; showShowPicker = false },
         )
     }
+}
 
-    if (showTimePicker) {
-        OverlayDialog(
-            show = true,
-            title = "提醒时间",
-            onDismissRequest = { showTimePicker = false },
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("时", fontSize = 14.sp, color = colorScheme.onSurface, modifier = Modifier.width(28.dp))
-                    Text("－", fontSize = 18.sp, color = colorScheme.primary, modifier = Modifier
-                        .clickable { hour = (hour - 1 + 24) % 24 }.padding(horizontal = 8.dp))
-                    Text("%02d".format(hour), fontSize = 18.sp, color = colorScheme.onSurface)
-                    Text("＋", fontSize = 18.sp, color = colorScheme.primary, modifier = Modifier
-                        .clickable { hour = (hour + 1) % 24 }.padding(horizontal = 8.dp))
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("分", fontSize = 14.sp, color = colorScheme.onSurface, modifier = Modifier.width(28.dp))
-                    Text("－", fontSize = 18.sp, color = colorScheme.primary, modifier = Modifier
-                        .clickable { minute = (minute - 5 + 60) % 60 }.padding(horizontal = 8.dp))
-                    Text("%02d".format(minute), fontSize = 18.sp, color = colorScheme.onSurface)
-                    Text("＋", fontSize = 18.sp, color = colorScheme.primary, modifier = Modifier
-                        .clickable { minute = (minute + 5) % 60 }.padding(horizontal = 8.dp))
-                }
-                Spacer(Modifier.height(12.dp))
-                top.yukonga.miuix.kmp.basic.TextButton(
-                    text = "好",
-                    onClick = { showTimePicker = false },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
-        }
+private fun remindersLabel(reminders: List<Int>): String {
+    if (reminders.isEmpty()) return "无"
+    return reminders.sortedDescending().joinToString("，") {
+        if (it == 0) "当天" else if (it % 7 == 0) "提前 ${it / 7} 周" else "提前 $it 天"
     }
 }
 
@@ -393,9 +383,7 @@ private fun PickerDialog(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            top.yukonga.miuix.kmp.basic.TextButton(
-                text = "取消", onClick = onDismiss, modifier = Modifier.fillMaxWidth()
-            )
+            TextButton(text = "取消", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
         }
     }
 }

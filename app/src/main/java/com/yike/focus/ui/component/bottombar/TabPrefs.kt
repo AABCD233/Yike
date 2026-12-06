@@ -18,9 +18,11 @@ object TabPrefs {
         version.value++
     }
 
+    /** 「设置」永远在底栏，不参与隐藏 */
     fun visible(): List<BottomBarDestination> =
-        BottomBarDestination.entries.filter { it.name !in hidden() }
-            .ifEmpty { BottomBarDestination.entries.take(2) }
+        BottomBarDestination.entries.filter {
+            it == BottomBarDestination.Me || it.name !in hidden()
+        }.ifEmpty { listOf(BottomBarDestination.Me) }
 
     fun indexOf(destination: BottomBarDestination): Int =
         visible().indexOfFirst { it == destination }.coerceAtLeast(0)
