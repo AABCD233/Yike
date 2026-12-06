@@ -37,7 +37,6 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
 
     override fun onCreate() {
         super.onCreate()
-        com.yike.focus.data.CrashLog.install(this)
         templateApp = this
         TodoStore.init(this)
         FocusTimer.init(this)

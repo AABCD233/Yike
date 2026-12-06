@@ -171,98 +171,9 @@ fun PermissionScreen() {
                     },
                 )
             }
-            item {
-                PermissionRow(
-                    icon = Icons.Rounded.Notifications,
-                    title = "10 秒后测试闹钟",
-                    summary = "点完退出 App；10 秒后收到通知=正常。日志见 下载/一刻/alarm_log.txt",
-                    granted = null,
-                    actionText = "测试",
-                    onAction = {
-                        val result = runCatching {
-                            val alarm = context.getSystemService(android.app.AlarmManager::class.java)
-                                ?: error("取不到 AlarmManager")
-                            val canExact = android.os.Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()
-                            val pending = android.app.PendingIntent.getBroadcast(
-                                context, 999,
-                                android.content.Intent(context, com.yike.focus.receiver.TestAlarmReceiver::class.java),
-                                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
-                            )
-                            val at = System.currentTimeMillis() + 10_000L
-                            val show = android.app.PendingIntent.getActivity(
-                                context, 998,
-                                android.content.Intent(context, com.yike.focus.ui.MainActivity::class.java),
-                                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
-                            )
-                            if (alarm == null) error("AlarmManager 为空")
-                            if (!canExact) error("系统没给精确闹钟权限")
-                            alarm.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(at, show), pending)
-                            val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
-                                .format(java.util.Date(at))
-                            "已排上 $time（精确=$canExact）"
-                        }
-                        val message = result.getOrElse { "排闹钟失败：${it.message}" }
-                        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
-                        android.util.Log.i("YikeAlarm", "test schedule: $message")
-                        runCatching {
-                            java.io.File(context.filesDir, "alarm_log.txt")
-                                .appendText(message + "\n")
-                        }
-                    },
-                )
-            }
-            item {
-                PermissionRow(
-                    icon = Icons.Rounded.Sync,
-                    title = "10 秒后测试后台任务",
-                    summary = "点完划掉 App，10 秒后也该收到通知（JobScheduler）",
-                    granted = null,
-                    actionText = "测试",
-                    onAction = {
-                        com.yike.focus.data.ReminderJob.scheduleTest(context)
-                        android.widget.Toast.makeText(
-                            context, "已排后台任务，划掉 App 等 10-30 秒", android.widget.Toast.LENGTH_LONG
-                        ).show()
-                        runCatching {
-                            java.io.File(context.filesDir, "alarm_log.txt")
-                                .appendText("已排后台任务测试\n")
-                        }
-                    },
-                )
-            }
-            item {
-                var showLog by remember { mutableStateOf(false) }
-                PermissionRow(
-                    icon = Icons.Rounded.Description,
-                    title = "查看闹钟日志",
-                    summary = "看闹钟有没有真的送达",
-                    granted = null,
-                    actionText = "查看",
-                    onAction = { showLog = true },
-                )
-                if (showLog) {
-                    val text = remember { 
-                        runCatching {
-                            java.io.File(context.filesDir, "alarm_log.txt").readText()
-                        }.getOrDefault("还没有日志")
-                    }
-                    top.yukonga.miuix.kmp.overlay.OverlayDialog(
-                        show = true,
-                        title = "闹钟日志",
-                        onDismissRequest = { showLog = false },
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(text, fontSize = 12.sp, color = colorScheme.onSurface)
-                            Spacer(Modifier.height(10.dp))
-                            top.yukonga.miuix.kmp.basic.TextButton(
-                                text = "关闭",
-                                onClick = { showLog = false },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                }
-            }
+
+
+
             item {
                 var showGuide by remember { mutableStateOf(false) }
                 PermissionRow(
@@ -277,26 +188,7 @@ fun PermissionScreen() {
                     com.yike.focus.ui.component.BackEndGuideDialog(onDismiss = { showGuide = false })
                 }
             }
-            item {
-                val alarm = context.getSystemService(android.app.AlarmManager::class.java)
-                val canExact = alarm == null || android.os.Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()
-                PermissionRow(
-                    icon = Icons.Rounded.Schedule,
-                    title = "精确闹钟",
-                    summary = "每日提醒、定时锁机准点触发；关掉定时锁机也会被系统延后",
-                    granted = canExact,
-                    actionText = "去设置",
-                    onAction = {
-                        runCatching {
-                            context.startActivity(
-                                android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                                    .setData(android.net.Uri.parse("package:${context.packageName}"))
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }
-                    },
-                )
-            }
+
             item {
                 PermissionRow(
                     icon = Icons.Rounded.BatterySaver,

@@ -36,7 +36,6 @@ fun FocusSettingsScreen() {
     val navigator = LocalNavigator.current
     var autoBreak by remember { mutableStateOf(PomodoroSettings.autoBreak) }
     var autoNext by remember { mutableStateOf(PomodoroSettings.autoNext) }
-    var showPowerGuide by remember { mutableStateOf(false) }
     var hideRest by remember { mutableStateOf(com.yike.focus.data.Repeat.hideUnscheduled) }
     var scheduleService by remember {
         mutableStateOf(com.yike.focus.data.ScheduleMode.useService || PomodoroSettings.reminderService)
@@ -60,24 +59,6 @@ fun FocusSettingsScreen() {
         }
 
         Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            SwitchPreference(
-                title = "定时任务用常驻服务",
-                summary = "提醒和定时锁机都由常驻进程每分钟检查，比系统闹钟可靠；关闭则用精确闹钟 + 兜底轮询（常驻时通知栏有一条静音通知）",
-                checked = scheduleService,
-                onCheckedChange = { on ->
-                    scheduleService = on
-                    com.yike.focus.data.ScheduleMode.useService = on
-                    PomodoroSettings.reminderService = on
-                    if (on) {
-                        com.yike.focus.service.ReminderService.start(context)
-                        showPowerGuide = true
-                    } else {
-                        com.yike.focus.service.ReminderService.stop(context)
-                    }
-                    com.yike.focus.data.ScheduledLock.schedule(context)
-                    com.yike.focus.data.ScheduledLock.scheduleExact(context)
-                },
-            )
             SwitchPreference(
                 title = "隐藏今天不用做的习惯",
                 summary = "关闭时这些待办会置灰排在列表最后",
@@ -188,9 +169,5 @@ fun FocusSettingsScreen() {
                 }
             }
         }
-    }
-
-    if (showPowerGuide) {
-        com.yike.focus.ui.component.BackEndGuideDialog(onDismiss = { showPowerGuide = false })
     }
 }

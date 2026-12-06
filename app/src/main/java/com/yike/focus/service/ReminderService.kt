@@ -52,8 +52,8 @@ class ReminderService : Service() {
     }
 
     private fun tick() {
-        // 常驻服务模式下，同时负责定时锁机
-        if (com.yike.focus.data.ScheduleMode.useService) {
+        // 常驻服务同时负责定时锁机
+        run {
             val cal = java.util.Calendar.getInstance()
             val now = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
             val jsDay = cal.get(java.util.Calendar.DAY_OF_WEEK)

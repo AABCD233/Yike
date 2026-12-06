@@ -427,6 +427,39 @@ private fun AboutContent(
                                 }
                             )
                         }
+                        val nav = com.yike.focus.ui.navigation3.LocalNavigator.current
+                        var showSponsor by androidx.compose.runtime.remember {
+                            androidx.compose.runtime.mutableStateOf(false)
+                        }
+                        ArrowPreference(
+                            title = "开源许可证",
+                            summary = "用到的开源项目与协议",
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.Description,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = "开源许可证",
+                                    tint = colorScheme.onBackground,
+                                )
+                            },
+                            onClick = { nav.push(com.yike.focus.ui.navigation3.Route.Licenses) },
+                        )
+                        ArrowPreference(
+                            title = "赞助开发者",
+                            summary = "觉得好用的话，请我喝杯奶茶",
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.Favorite,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = "赞助",
+                                    tint = colorScheme.onBackground,
+                                )
+                            },
+                            onClick = { showSponsor = true },
+                        )
+                        if (showSponsor) {
+                            com.yike.focus.ui.component.SponsorDialog(onDismiss = { showSponsor = false })
+                        }
                     }
                     Spacer(
                         Modifier.height(

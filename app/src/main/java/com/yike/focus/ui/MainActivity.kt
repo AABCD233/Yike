@@ -278,6 +278,9 @@ class MainActivity : ComponentActivity() {
                             entry<Route.Settings>(swipeDismiss = swipeDismiss) { SettingPager(navigator, androidx.compose.ui.unit.Dp(0f)) }
                             entry<Route.Focus>(swipeDismiss = NavSwipeDirection.None) { FocusScreen(navigator) }
                             entry<Route.History>(swipeDismiss = swipeDismiss) { HistoryScreen(navigator) }
+                            entry<Route.Licenses>(swipeDismiss = swipeDismiss) {
+                                com.yike.focus.ui.screen.licenses.LicensesScreen(navigator)
+                            }
                             entry<Route.TabSettings>(swipeDismiss = swipeDismiss) {
                                 com.yike.focus.ui.screen.tabsettings.TabSettingsScreen(navigator)
                             }
