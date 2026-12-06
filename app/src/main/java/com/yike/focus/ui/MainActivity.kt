@@ -469,8 +469,14 @@ fun MainScreen(
     val visibleDestinations = remember {
         com.yike.focus.ui.component.bottombar.TabPrefs.launchVisible()
     }
+    val resolvedInitialPage = if (initialPage >= 0) {
+        initialPage.coerceAtMost(visibleDestinations.lastIndex)
+    } else {
+        com.yike.focus.ui.component.bottombar.TabPrefs.startIndex()
+            .coerceAtMost(visibleDestinations.lastIndex)
+    }
     val pagerState = rememberPagerState(
-        initialPage = initialPage.coerceAtMost(visibleDestinations.lastIndex),
+        initialPage = resolvedInitialPage,
         pageCount = { visibleDestinations.size },
     )
 

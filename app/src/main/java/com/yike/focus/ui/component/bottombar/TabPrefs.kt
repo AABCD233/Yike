@@ -32,6 +32,21 @@ object TabPrefs {
 
     fun visible(): List<BottomBarDestination> = launchVisible()
 
+    /** 开屏进入哪一页，存 destination name */
+    fun startDestination(): BottomBarDestination {
+        val name = prefs().getString("start_tab", null)
+        val list = launchVisible()
+        return list.firstOrNull { it.name == name }
+            ?: list.firstOrNull { it == BottomBarDestination.Todo }
+            ?: list.first()
+    }
+
+    fun setStart(destination: BottomBarDestination) {
+        prefs().edit().putString("start_tab", destination.name).apply()
+    }
+
+    fun startIndex(): Int = launchVisible().indexOf(startDestination()).coerceAtLeast(0)
+
     fun indexOf(destination: BottomBarDestination): Int =
         visible().indexOfFirst { it == destination }.coerceAtLeast(0)
 }

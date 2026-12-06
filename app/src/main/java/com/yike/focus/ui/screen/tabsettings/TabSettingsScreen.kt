@@ -1,6 +1,9 @@
 package com.yike.focus.ui.screen.tabsettings
 
 import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import top.yukonga.miuix.kmp.basic.ArrowPreference
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -93,6 +96,52 @@ fun TabSettingsScreen(navController: Navigator) {
                                     }
                                 },
                             )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Text("启动", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.height(6.dp))
+            Card(modifier = Modifier.fillMaxWidth()) {
+                var showPicker by remember { mutableStateOf(false) }
+                ArrowPreference(
+                    title = "开屏进入",
+                    summary = stringResource(TabPrefs.startDestination().label),
+                    onClick = { showPicker = true },
+                )
+                if (showPicker) {
+                    top.yukonga.miuix.kmp.overlay.OverlayDialog(
+                        show = true,
+                        title = "开屏进入哪一页",
+                        onDismissRequest = { showPicker = false },
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            TabPrefs.launchVisible().forEach { destination ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            TabPrefs.setStart(destination)
+                                            showPicker = false
+                                            Toast.makeText(context, "已设置，重启 App 后生效", Toast.LENGTH_SHORT).show()
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        stringResource(destination.label),
+                                        fontSize = 14.sp,
+                                        color = colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (destination == TabPrefs.startDestination()) {
+                                        Text("✓", fontSize = 16.sp, color = colorScheme.primary)
+                                    }
+                                }
+                            }
                         }
                     }
                 }

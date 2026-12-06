@@ -737,7 +737,7 @@ internal fun TodoCard(
                     Text(
                         todo.title,
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         color = titleColor,
                         maxLines = 2,
                         modifier = Modifier.drawWithContent {

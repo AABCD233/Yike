@@ -288,7 +288,12 @@ private fun CountdownCard(item: Countdown, onClick: () -> Unit, onLongPress: () 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(item.title, fontSize = 16.sp, color = onColor)
+                    Text(
+                        item.title,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = onColor,
+                    )
                     Spacer(Modifier.height(3.dp))
                     Text(
                         buildString {
@@ -364,12 +369,14 @@ private fun CountdownEditDialog(
         title = if (initial == null) "添加" else "编辑",
         onDismissRequest = onDismiss,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 460.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .heightIn(max = 400.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
             TextField(
                 value = title,
                 onValueChange = { title = it },
@@ -415,6 +422,8 @@ private fun CountdownEditDialog(
             }
             SettingRow("显示", Countdown(0, "", "", showInList = showInList).showLabel()) {
                 showShowPicker = true
+            }
+
             }
 
             Spacer(Modifier.height(14.dp))

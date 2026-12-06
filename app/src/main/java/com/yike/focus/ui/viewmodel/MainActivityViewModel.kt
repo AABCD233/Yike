@@ -78,13 +78,12 @@ private class MainPageState(
     private val savedStateHandle: SavedStateHandle,
 ) {
     init {
-        val savedPage = savedStateHandle.get<Int>(SELECTED_MAIN_PAGE_KEY)
-            ?: MainPagerConfig.DEFAULT_PAGE_INDEX
-        savedStateHandle[SELECTED_MAIN_PAGE_KEY] = MainPagerConfig.coercePage(savedPage)
+        val savedPage = savedStateHandle.get<Int>(SELECTED_MAIN_PAGE_KEY) ?: -1
+        if (savedPage >= 0) savedStateHandle[SELECTED_MAIN_PAGE_KEY] = MainPagerConfig.coercePage(savedPage)
     }
 
     val selectedPage: StateFlow<Int> =
-        savedStateHandle.getStateFlow(SELECTED_MAIN_PAGE_KEY, MainPagerConfig.DEFAULT_PAGE_INDEX)
+        savedStateHandle.getStateFlow(SELECTED_MAIN_PAGE_KEY, -1)
 
     fun updateSelectedPage(page: Int) {
         savedStateHandle[SELECTED_MAIN_PAGE_KEY] = MainPagerConfig.coercePage(page)
