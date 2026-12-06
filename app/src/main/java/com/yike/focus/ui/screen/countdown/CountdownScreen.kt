@@ -175,7 +175,6 @@ private fun CountdownEditDialog(
     var date by remember { mutableStateOf(initial?.date ?: "") }
     var reminders by remember { mutableStateOf(initial?.reminders ?: listOf(0)) }
     var reminderOn by remember { mutableStateOf((initial?.reminders ?: listOf(0)).isNotEmpty()) }
-    var reminderOn by remember { mutableStateOf((initial?.reminders ?: listOf(0)).isNotEmpty()) }
     var hour by remember { mutableIntStateOf(initial?.hour ?: 9) }
     var minute by remember { mutableIntStateOf(initial?.minute ?: 0) }
     var repeat by remember { mutableStateOf(initial?.repeat ?: "NONE") }
