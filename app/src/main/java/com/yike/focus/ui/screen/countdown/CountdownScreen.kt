@@ -70,6 +70,10 @@ fun CountdownScreen(navController: Navigator) {
                     Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
                 }
                 Text("倒数日", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { creating = true }) {
+                    Icon(Icons.Rounded.Add, contentDescription = "添加", tint = colorScheme.onBackground)
+                }
             }
 
             if (list.isEmpty()) {
@@ -90,17 +94,6 @@ fun CountdownScreen(navController: Navigator) {
             }
         }
 
-        IconButton(
-            onClick = { creating = true },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(24.dp)
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(colorScheme.primary),
-        ) {
-            Icon(Icons.Rounded.Add, contentDescription = "添加", tint = colorScheme.onPrimary)
-        }
     }
 
     val target = editing

@@ -41,10 +41,6 @@ sealed interface Route : NavKey, Parcelable {
 
     @Parcelize
     @Serializable
-    data class Backfill(val date: String, val todoId: Long?, val title: String) : Route
-
-    @Parcelize
-    @Serializable
     data object TabSettings : Route
 
     @Parcelize

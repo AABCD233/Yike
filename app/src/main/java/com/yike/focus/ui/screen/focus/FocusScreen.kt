@@ -288,6 +288,7 @@ fun FocusScreen(navController: Navigator) {
         val t = TodoStore.todo(activeTodoId)
         t != null && t.totalRounds <= 0 && t.setId != null
     }
+    val backfillDate = s.backfillDate
     val activeKind = remember(activeTodoId) { TodoStore.todo(activeTodoId)?.kind }
     // 定目标/养习惯时长可能很长，严格模式会把人困住，对它们不生效
     val targetKinds = activeKind == com.yike.focus.data.TodoKind.GOAL || activeKind == com.yike.focus.data.TodoKind.HABIT
@@ -400,10 +401,11 @@ fun FocusScreen(navController: Navigator) {
                 }
             }
         } else {
-            if (targetKinds) {
+            if (targetKinds || backfillDate != null) {
                 com.yike.focus.ui.component.miuix.ConfirmDialog(
                     show = true,
-                    title = "结束计时",
+                    title = if (backfillDate != null) "结束补录" else "结束计时",
+                    summary = if (backfillDate != null) "把这段时长记到 $backfillDate，然后退出。" else "会把已专注的时长记入统计，然后退出。",
                     summary = "会把已专注的时长记入统计，然后退出。",
                     confirmText = "结束并记录",
                     dismissText = "继续",
@@ -411,12 +413,20 @@ fun FocusScreen(navController: Navigator) {
                         skipConfirm = false
                         val used = FocusTimer.elapsedSeconds(s).coerceAtLeast(1)
                         val now = System.currentTimeMillis()
+                        val endTs = if (backfillDate != null) {
+                            runCatching {
+                                java.time.LocalDate.parse(backfillDate)
+                                    .atTime(java.time.LocalTime.now())
+                                    .atZone(java.time.ZoneId.systemDefault())
+                                    .toInstant().toEpochMilli()
+                            }.getOrDefault(now)
+                        } else now
                         TodoStore.insertSession(
                             com.yike.focus.data.FocusSession(
                                 todoId = s.todoId,
                                 title = s.title,
-                                startTs = now - used * 1000L,
-                                endTs = now,
+                                startTs = endTs - used * 1000L,
+                                endTs = endTs,
                                 seconds = used,
                                 kind = "focus",
                                 abandoned = false,
@@ -733,7 +743,7 @@ fun FocusScreen(navController: Navigator) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (targetKinds && !isRest) {
+                if ((targetKinds || backfillDate != null) && !isRest) {
                     // 定目标/养习惯：只保留暂停和「结束并记录」，时长可能很长，不能把人困住
                     TextAction(if (s.isPaused) "继续" else "暂停", onBackground, primary = true) {
                         if (s.isPaused) FocusTimer.resume() else FocusTimer.pause()

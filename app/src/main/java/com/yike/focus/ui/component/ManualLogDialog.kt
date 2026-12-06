@@ -37,8 +37,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 @Composable
 fun BackfillStartDialog(
     onDismiss: () -> Unit,
-    onStart: (todoId: Long?, title: String, date: String) -> Unit,
+    onStart: (todo: com.yike.focus.data.Todo, date: String) -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val todos = remember { TodoStore.todos() }
     var selected by remember { mutableStateOf<com.yike.focus.data.Todo?>(null) }
     var dayOffset by remember { mutableIntStateOf(0) }
@@ -46,7 +47,7 @@ fun BackfillStartDialog(
     OverlayDialog(
         show = true,
         title = "补录专注",
-        summary = "选好待办和日期，开始老实地计一次时",
+        summary = "和平时一样计时，停止时把这段时长记到选定的那天",
         onDismissRequest = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -70,8 +71,8 @@ fun BackfillStartDialog(
             Text("哪条待办（可不选）", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(todos.size + 1) { index ->
-                    val t = if (index == 0) null else todos[index - 1]
+                items(todos.size) { index ->
+                    val t = todos[index]
                     val isSelected = selected?.id == t?.id
                     Box(
                         modifier = Modifier
@@ -81,7 +82,7 @@ fun BackfillStartDialog(
                             )
                             .clickable { selected = t }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) { Text(t?.title ?: "不选", fontSize = 12.sp, color = colorScheme.onSurface) }
+                    ) { Text(t.title, fontSize = 12.sp, color = colorScheme.onSurface) }
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -90,8 +91,15 @@ fun BackfillStartDialog(
                 TextButton(
                     text = "开始补录",
                     onClick = {
-                        val date = java.time.LocalDate.now().minusDays(dayOffset.toLong()).toString()
-                        onStart(selected?.id, selected?.title ?: "", date)
+                        val todo = selected
+                        if (todo == null) {
+                            android.widget.Toast.makeText(
+                                context, "先选一条待办", android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            val date = java.time.LocalDate.now().minusDays(dayOffset.toLong()).toString()
+                            onStart(todo, date)
+                        }
                     },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.textButtonColorsPrimary(),

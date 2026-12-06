@@ -20,6 +20,8 @@ fun NavigationRailMiuix(
 ) {
     val mainState = LocalMainPagerState.current
 
+    @Suppress("UNUSED_VARIABLE")
+    val tabVersion = TabPrefs.version.value
     val items = TabPrefs.visible().map { destination ->
         Pair(stringResource(destination.label), destination.icon)
     }

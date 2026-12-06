@@ -27,6 +27,8 @@ object FocusTimer {
         val kind: String = "focus",
         /** 本次是否由清单的「连续执行」启动 */
         val fromSet: Boolean = false,
+        /** 补录模式：非空表示结束时把这段时长记到这一天 */
+        val backfillDate: String? = null,
     ) {
         val isCountdown: Boolean get() = mode == TimerMode.COUNTDOWN
         val isPaused: Boolean get() = pausedAtWall != null
@@ -82,8 +84,23 @@ object FocusTimer {
             put("pausedAccum", s.pausedAccumMs)
             put("kind", s.kind)
             put("fromSet", s.fromSet)
+            put("backfillDate", s.backfillDate ?: JSONObject.NULL)
         }
         p.edit().putString(KEY, o.toString()).apply()
+    }
+
+    /** 补录：正常正计时，停止时把时长记到指定日期 */
+    fun startBackfill(todo: Todo, date: String) {
+        PomodoroSettings.lastTodoId = todo.id
+        _state.value = State(
+            todoId = todo.id,
+            title = todo.title,
+            mode = TimerMode.COUNTUP,
+            totalSeconds = 0,
+            startWall = System.currentTimeMillis(),
+            backfillDate = date,
+        )
+        persist()
     }
 
     fun start(todo: Todo, overrideMinutes: Int? = null, fromSet: Boolean = false) {
