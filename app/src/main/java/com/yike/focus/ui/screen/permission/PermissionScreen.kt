@@ -171,7 +171,7 @@ fun PermissionScreen() {
                 PermissionRow(
                     icon = Icons.Rounded.Notifications,
                     title = "10 秒后测试闹钟",
-                    summary = "如果 10 秒后没收到通知，说明系统在拦闹钟",
+                    summary = "点完直接退出 App，10 秒后应有通知；没有就是系统在拦",
                     granted = null,
                     actionText = "测试",
                     onAction = {

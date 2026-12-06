@@ -146,6 +146,11 @@
                 android:resource="@xml/filepaths" />
         </provider>
 
+        <service
+            android:name=".receiver.ReminderJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <receiver
             android:name=".receiver.TestAlarmReceiver"
             android:exported="false" />
