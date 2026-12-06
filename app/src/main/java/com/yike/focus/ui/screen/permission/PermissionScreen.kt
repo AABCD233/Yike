@@ -22,11 +22,13 @@ import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsPaused
 import androidx.compose.material.icons.rounded.PictureInPicture
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -201,12 +203,44 @@ fun PermissionScreen() {
                         android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
                         android.util.Log.i("YikeAlarm", "test schedule: $message")
                         runCatching {
-                            java.io.File("/sdcard/Download/一刻").mkdirs()
-                            java.io.File("/sdcard/Download/一刻/alarm_log.txt")
+                            java.io.File(context.filesDir, "alarm_log.txt")
                                 .appendText(message + "\n")
                         }
                     },
                 )
+            }
+            item {
+                var showLog by remember { mutableStateOf(false) }
+                PermissionRow(
+                    icon = Icons.Rounded.Description,
+                    title = "查看闹钟日志",
+                    summary = "看闹钟有没有真的送达",
+                    granted = null,
+                    actionText = "查看",
+                    onAction = { showLog = true },
+                )
+                if (showLog) {
+                    val text = remember { 
+                        runCatching {
+                            java.io.File(context.filesDir, "alarm_log.txt").readText()
+                        }.getOrDefault("还没有日志")
+                    }
+                    top.yukonga.miuix.kmp.overlay.OverlayDialog(
+                        show = true,
+                        title = "闹钟日志",
+                        onDismissRequest = { showLog = false },
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(text, fontSize = 12.sp, color = colorScheme.onSurface)
+                            Spacer(Modifier.height(10.dp))
+                            top.yukonga.miuix.kmp.basic.TextButton(
+                                text = "关闭",
+                                onClick = { showLog = false },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
             }
             item {
                 val alarm = context.getSystemService(android.app.AlarmManager::class.java)
