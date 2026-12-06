@@ -244,7 +244,8 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
         top.yukonga.miuix.kmp.overlay.OverlayDialog(
             show = true,
             title = "存储空间",
-            summary = "共 " + com.yike.focus.data.StorageStats.format(items.sumOf { it.bytes }),
+            summary = "这里能算到的共 " + com.yike.focus.data.StorageStats.format(items.sumOf { it.bytes }) +
+                "；系统设置里的数字还包含 ART 编译产物与系统缓存",
             onDismissRequest = { showStorage = false },
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {

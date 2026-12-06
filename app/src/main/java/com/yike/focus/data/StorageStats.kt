@@ -14,6 +14,9 @@ object StorageStats {
     }
 
     fun items(context: Context): List<Item> = listOf(
+        Item("安装包（APK）", runCatching {
+            File(context.packageManager.getPackageInfo(context.packageName, 0).applicationInfo!!.sourceDir).length()
+        }.getOrDefault(0L)),
         Item("数据库", sizeOf(File(context.filesDir.parentFile, "databases"))),
         Item("待办卡片背景", sizeOf(File(context.filesDir, "todo_bg"))),
         Item("倒数日卡片背景", sizeOf(File(context.filesDir, "countdown_bg"))),
