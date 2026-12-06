@@ -406,7 +406,6 @@ fun FocusScreen(navController: Navigator) {
                     show = true,
                     title = if (backfillDate != null) "结束补录" else "结束计时",
                     summary = if (backfillDate != null) "把这段时长记到 $backfillDate，然后退出。" else "会把已专注的时长记入统计，然后退出。",
-                    summary = "会把已专注的时长记入统计，然后退出。",
                     confirmText = "结束并记录",
                     dismissText = "继续",
                     onConfirm = {
