@@ -34,6 +34,10 @@ object Reminders {
         }
         val trigger = nextTrigger(todo)
         val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        android.util.Log.i(
+            "YikeAlarm",
+            "schedule '${todo.title}' at ${java.util.Date(trigger)} canExact=$canExact"
+        )
         runCatching {
             if (canExact) {
                 // setAlarmClock 会走系统闹钟通道，最不容易被省电策略吞掉

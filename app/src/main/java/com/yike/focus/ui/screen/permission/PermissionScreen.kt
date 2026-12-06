@@ -168,6 +168,32 @@ fun PermissionScreen() {
                 )
             }
             item {
+                PermissionRow(
+                    icon = Icons.Rounded.Notifications,
+                    title = "10 秒后测试闹钟",
+                    summary = "如果 10 秒后没收到通知，说明系统在拦闹钟",
+                    granted = null,
+                    actionText = "测试",
+                    onAction = {
+                        runCatching {
+                            val alarm = context.getSystemService(android.app.AlarmManager::class.java)
+                            val pending = android.app.PendingIntent.getBroadcast(
+                                context, 999,
+                                android.content.Intent(context, com.yike.focus.receiver.TestAlarmReceiver::class.java),
+                                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+                            )
+                            val at = System.currentTimeMillis() + 10_000L
+                            val show = android.app.PendingIntent.getActivity(
+                                context, 998,
+                                android.content.Intent(context, com.yike.focus.ui.MainActivity::class.java),
+                                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+                            )
+                            alarm?.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(at, show), pending)
+                        }
+                    },
+                )
+            }
+            item {
                 val alarm = context.getSystemService(android.app.AlarmManager::class.java)
                 val canExact = alarm == null || android.os.Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()
                 PermissionRow(
@@ -213,7 +239,7 @@ private fun PermissionRow(
     icon: ImageVector,
     title: String,
     summary: String,
-    granted: Boolean,
+    granted: Boolean?,
     actionText: String,
     onAction: () -> Unit,
 ) {
@@ -232,16 +258,18 @@ private fun PermissionRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, fontSize = 15.sp, color = colorScheme.onSurface)
                     Spacer(Modifier.padding(start = 6.dp))
-                    Text(
-                        if (granted) "已开启" else "未开启",
-                        fontSize = 11.sp,
-                        color = if (granted) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
-                    )
+                    if (granted != null) {
+                        Text(
+                            if (granted) "已开启" else "未开启",
+                            fontSize = 11.sp,
+                            color = if (granted) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(summary, fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
             }
-            if (!granted) {
+            if (granted != true) {
                 Card(onClick = onAction, showIndication = true) {
                     Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(actionText, fontSize = 13.sp, color = colorScheme.primary)

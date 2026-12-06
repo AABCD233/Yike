@@ -147,6 +147,10 @@
         </provider>
 
         <receiver
+            android:name=".receiver.TestAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.CountdownReceiver"
             android:exported="false" />
 
