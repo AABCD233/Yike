@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,6 +25,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -142,15 +149,31 @@ fun CountdownScreen(navController: Navigator) {
     }
 
     menuFor?.let { item ->
+        val days = item.daysLeft()
         top.yukonga.miuix.kmp.overlay.OverlayDialog(
             show = true,
             title = item.title,
+            summary = buildString {
+                append(item.date)
+                if (item.repeat != "NONE") append(" · ").append(item.repeatLabel())
+                append(" · ")
+                append(
+                    when {
+                        days > 0 -> "还有 $days 天"
+                        days == 0L -> "就是今天"
+                        else -> "已过去 ${-days} 天"
+                    }
+                )
+            },
             onDismissRequest = { menuFor = null },
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                top.yukonga.miuix.kmp.basic.TextButton(
-                    text = "更换背景",
-                    onClick = {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MenuTile(
+                        icon = androidx.compose.material.icons.Icons.Rounded.Palette,
+                        label = "更换背景",
+                        modifier = Modifier.weight(1f),
+                    ) {
                         menuFor = null
                         bgFor = item
                         pickImage.launch(
@@ -158,35 +181,43 @@ fun CountdownScreen(navController: Navigator) {
                                 androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
                             )
                         )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (item.imagePath != null) {
-                    top.yukonga.miuix.kmp.basic.TextButton(
-                        text = "恢复默认背景",
-                        onClick = {
+                    }
+                    MenuTile(
+                        icon = androidx.compose.material.icons.Icons.Rounded.Edit,
+                        label = "编辑",
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        menuFor = null
+                        editing = item
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (item.imagePath != null) {
+                        MenuTile(
+                            icon = androidx.compose.material.icons.Icons.Rounded.Restore,
+                            label = "默认背景",
+                            modifier = Modifier.weight(1f),
+                        ) {
                             item.imagePath?.let { old -> runCatching { java.io.File(old).delete() } }
                             Countdowns.upsert(item.copy(imagePath = null))
                             version++
                             menuFor = null
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                top.yukonga.miuix.kmp.basic.TextButton(
-                    text = "编辑",
-                    onClick = { menuFor = null; editing = item },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                top.yukonga.miuix.kmp.basic.TextButton(
-                    text = "删除",
-                    onClick = {
+                        }
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    MenuTile(
+                        icon = androidx.compose.material.icons.Icons.Rounded.Delete,
+                        label = "删除",
+                        danger = true,
+                        modifier = Modifier.weight(1f),
+                    ) {
                         Countdowns.delete(item.id)
                         version++
                         menuFor = null
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                    }
+                }
             }
         }
     }
@@ -332,7 +363,12 @@ private fun CountdownEditDialog(
         title = if (initial == null) "添加" else "编辑",
         onDismissRequest = onDismiss,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 460.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
             TextField(
                 value = title,
                 onValueChange = { title = it },
@@ -565,5 +601,39 @@ private fun SettingRow(label: String, value: String, onClick: () -> Unit) {
         Text(value, fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
         Spacer(Modifier.width(4.dp))
         Text("›", fontSize = 16.sp, color = colorScheme.onSurfaceVariantSummary)
+    }
+}
+
+
+@Composable
+private fun MenuTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    danger: Boolean = false,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (danger) androidx.compose.ui.graphics.Color(0x18E8553E)
+                else colorScheme.surfaceContainerHigh
+            )
+            .clickable { onClick() }
+            .padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (danger) androidx.compose.ui.graphics.Color(0xFFE8553E) else colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            label,
+            fontSize = 12.sp,
+            color = if (danger) androidx.compose.ui.graphics.Color(0xFFE8553E) else colorScheme.onSurface,
+        )
     }
 }
