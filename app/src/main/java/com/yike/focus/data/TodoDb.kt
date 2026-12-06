@@ -271,6 +271,21 @@ object TodoStore {
         db.update("todo", values, "id = ?", arrayOf(todo.id.toString()))
     }
 
+    /** 待办页用：在整张列表里移动（跨清单的子待办也一起参与排序） */
+    fun moveTodoAll(todo: Todo, up: Boolean) {
+        val list = todos().sortedWith(compareBy({ it.sortOrder }, { it.id }))
+        val index = list.indexOfFirst { it.id == todo.id }
+        if (index < 0) return
+        val target = if (up) index - 1 else index + 1
+        if (target !in list.indices) return
+        list.forEachIndexed { i, t -> updateOrder(t.id, i) }
+        val mutable = list.toMutableList()
+        val tmp = mutable[index]
+        mutable[index] = mutable[target]
+        mutable[target] = tmp
+        mutable.forEachIndexed { i, t -> updateOrder(t.id, i) }
+    }
+
     fun moveTodo(todo: Todo, up: Boolean) {
         // 只在同一个清单（setId 相同，含未分组）内部移动，避免跨清单乱序
         val group = todos().filter { it.setId == todo.setId }.sortedWith(

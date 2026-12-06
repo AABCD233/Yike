@@ -267,11 +267,11 @@ fun TodoScreen(
             onOpenWhitelist = { detailed = null; navController.push(Route.Whitelist) },
             onOpenHistory = { detailed = null; navController.push(Route.History) },
             onMoveUp = {
-                TodoStore.moveTodo(todo, up = true)
+                TodoStore.moveTodoAll(todo, up = true)
                 todos = TodoStore.todos()
             },
             onMoveDown = {
-                TodoStore.moveTodo(todo, up = false)
+                TodoStore.moveTodoAll(todo, up = false)
                 todos = TodoStore.todos()
             },
             onDelete = { detailed = null; deleting = todo },
@@ -418,11 +418,11 @@ fun TodoScreen(
             onOpenWhitelist = { detailed = null; navController.push(Route.Whitelist) },
             onOpenHistory = { detailed = null; navController.push(Route.History) },
             onMoveUp = {
-                TodoStore.moveTodo(todo, up = true)
+                TodoStore.moveTodoAll(todo, up = true)
                 todos = TodoStore.todos()
             },
             onMoveDown = {
-                TodoStore.moveTodo(todo, up = false)
+                TodoStore.moveTodoAll(todo, up = false)
                 todos = TodoStore.todos()
             },
             onDelete = { detailed = null; deleting = todo },
