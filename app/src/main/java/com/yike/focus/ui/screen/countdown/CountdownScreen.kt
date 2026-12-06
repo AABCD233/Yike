@@ -174,6 +174,8 @@ private fun CountdownEditDialog(
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var date by remember { mutableStateOf(initial?.date ?: "") }
     var reminders by remember { mutableStateOf(initial?.reminders ?: listOf(0)) }
+    var reminderOn by remember { mutableStateOf((initial?.reminders ?: listOf(0)).isNotEmpty()) }
+    var reminderOn by remember { mutableStateOf((initial?.reminders ?: listOf(0)).isNotEmpty()) }
     var hour by remember { mutableIntStateOf(initial?.hour ?: 9) }
     var minute by remember { mutableIntStateOf(initial?.minute ?: 0) }
     var repeat by remember { mutableStateOf(initial?.repeat ?: "NONE") }
@@ -201,12 +203,27 @@ private fun CountdownEditDialog(
 
             Spacer(Modifier.height(12.dp))
             SettingRow("日期", date.ifBlank { "选择日期" }) { showDatePicker = true }
-            SettingRow("提醒", remindersLabel(reminders)) { showReminderPicker = true }
-            SettingRow("提醒时间", "%02d:%02d".format(hour, minute)) {
-                android.app.TimePickerDialog(context, { _, h, m ->
-                    hour = h
-                    minute = m
-                }, hour, minute, true).show()
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("提醒", fontSize = 14.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
+                androidx.compose.material3.Switch(
+                    checked = reminderOn,
+                    onCheckedChange = { on ->
+                        reminderOn = on
+                        if (on && reminders.isEmpty()) reminders = listOf(0)
+                    },
+                )
+            }
+            if (reminderOn) {
+                SettingRow("提醒时机", remindersLabel(reminders)) { showReminderPicker = true }
+                SettingRow("提醒时间", "%02d:%02d".format(hour, minute)) {
+                    android.app.TimePickerDialog(context, { _, h, m ->
+                        hour = h
+                        minute = m
+                    }, hour, minute, true).show()
+                }
             }
             SettingRow("重复", Countdown(0, "", "", repeat = repeat).repeatLabel()) {
                 showRepeatPicker = true
@@ -233,13 +250,24 @@ private fun CountdownEditDialog(
                 TextButton(
                     text = "保存",
                     onClick = {
-                        if (title.isBlank() || date.isBlank()) return@TextButton
+                        if (title.isBlank()) {
+                            android.widget.Toast.makeText(
+                                context, "先给倒数日起个名字", android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                            return@TextButton
+                        }
+                        if (date.isBlank()) {
+                            android.widget.Toast.makeText(
+                                context, "先选一个日期", android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                            return@TextButton
+                        }
                         onSave(
                             Countdown(
                                 id = initial?.id ?: 0L,
                                 title = title.trim(),
                                 date = date,
-                                reminders = reminders,
+                                reminders = if (reminderOn) reminders else emptyList(),
                                 hour = hour,
                                 minute = minute,
                                 repeat = repeat,
