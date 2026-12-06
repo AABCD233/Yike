@@ -37,6 +37,7 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
 
     override fun onCreate() {
         super.onCreate()
+        com.yike.focus.data.CrashLog.install(this)
         templateApp = this
         TodoStore.init(this)
         FocusTimer.init(this)
@@ -44,7 +45,6 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
         runCatching { com.yike.focus.data.ScheduledLock.schedule(this) }
         runCatching { com.yike.focus.data.ScheduledLock.scheduleExact(this) }
         runCatching { com.yike.focus.data.CountdownReminders.reschedule(this) }
-        runCatching { com.yike.focus.data.ReminderWork.ensure(this) }
         if (com.yike.focus.data.ScheduleMode.useService || com.yike.focus.data.PomodoroSettings.reminderService) {
             runCatching { com.yike.focus.service.ReminderService.start(this) }
         }
