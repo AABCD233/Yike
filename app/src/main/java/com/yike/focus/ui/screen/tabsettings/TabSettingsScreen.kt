@@ -3,7 +3,7 @@ package com.yike.focus.ui.screen.tabsettings
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
-import top.yukonga.miuix.kmp.basic.ArrowPreference
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
