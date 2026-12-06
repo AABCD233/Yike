@@ -175,8 +175,10 @@ fun PermissionScreen() {
                     granted = null,
                     actionText = "测试",
                     onAction = {
-                        runCatching {
+                        val result = runCatching {
                             val alarm = context.getSystemService(android.app.AlarmManager::class.java)
+                                ?: error("取不到 AlarmManager")
+                            val canExact = android.os.Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()
                             val pending = android.app.PendingIntent.getBroadcast(
                                 context, 999,
                                 android.content.Intent(context, com.yike.focus.receiver.TestAlarmReceiver::class.java),
@@ -188,7 +190,20 @@ fun PermissionScreen() {
                                 android.content.Intent(context, com.yike.focus.ui.MainActivity::class.java),
                                 android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
                             )
-                            alarm?.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(at, show), pending)
+                            if (alarm == null) error("AlarmManager 为空")
+                            if (!canExact) error("系统没给精确闹钟权限")
+                            alarm.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(at, show), pending)
+                            val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
+                                .format(java.util.Date(at))
+                            "已排上 $time（精确=$canExact）"
+                        }
+                        val message = result.getOrElse { "排闹钟失败：${it.message}" }
+                        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                        android.util.Log.i("YikeAlarm", "test schedule: $message")
+                        runCatching {
+                            java.io.File("/sdcard/Download/一刻").mkdirs()
+                            java.io.File("/sdcard/Download/一刻/alarm_log.txt")
+                                .appendText(message + "\n")
                         }
                     },
                 )
