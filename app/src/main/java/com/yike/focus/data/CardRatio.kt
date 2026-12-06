@@ -17,7 +17,7 @@ object CardRatio {
 
     @Synchronized
     fun rememberCountdown(id: Long, ratio: Float) {
-        if (ratio > 1f && ratio < 12f) countdownRatios[id] = ratio
+        if (ratio > 0.5f && ratio < 40f) countdownRatios[id] = ratio
     }
 
     @Synchronized

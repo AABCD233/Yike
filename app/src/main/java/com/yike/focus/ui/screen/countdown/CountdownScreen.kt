@@ -103,7 +103,8 @@ fun CountdownScreen(navController: Navigator) {
                         .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
                         .putExtra(
                             com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO,
-                            com.yike.focus.data.CardRatio.ofCountdown(target.id) ?: 2.6f,
+                            com.yike.focus.data.CardRatio.ofCountdown(target.id)
+                                ?: ((context.resources.configuration.screenWidthDp - 32f) / 76f),
                         )
                 )
             }
