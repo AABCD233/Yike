@@ -285,33 +285,6 @@ fun TodoScreen(
         )
     }
 
-    com.yike.focus.data.RoundEvent.celebrateTitle?.let { name ->
-        top.yukonga.miuix.kmp.overlay.OverlayDialog(
-            show = true,
-            title = "恭喜完成本次专注",
-            summary = "「$name」的计划轮数已经完成，真棒！",
-            onDismissRequest = { com.yike.focus.data.RoundEvent.celebrateTitle = null },
-        ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                top.yukonga.miuix.kmp.basic.TextButton(
-                    text = "取消",
-                    onClick = { com.yike.focus.data.RoundEvent.celebrateTitle = null },
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(12.dp))
-                top.yukonga.miuix.kmp.basic.TextButton(
-                    text = "去打卡分享",
-                    onClick = {
-                        com.yike.focus.data.RoundEvent.celebrateTitle = null
-                        com.yike.focus.data.ShareEvent.show.value = true
-                    },
-                    modifier = Modifier.weight(1f),
-                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
-        }
-    }
-
     checkIn?.let { todo ->
         top.yukonga.miuix.kmp.overlay.OverlayDialog(
             show = true,

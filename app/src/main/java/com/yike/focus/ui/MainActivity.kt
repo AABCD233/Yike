@@ -302,6 +302,23 @@ class MainActivity : ComponentActivity() {
                             navDisplay()
                             com.yike.focus.ui.component.UpdateDialog()
                             com.yike.focus.ui.component.ShareCardDialog()
+                            // 完成待办/清单的恭喜弹窗：全局渲染，不依赖当前落在哪一页
+                            com.yike.focus.data.RoundEvent.celebrateTitle?.let { name ->
+                                com.yike.focus.ui.component.miuix.ConfirmDialog(
+                                    show = true,
+                                    title = "恭喜完成本次专注",
+                                    summary = "「$name」的计划轮数已经完成，真棒！",
+                                    confirmText = "去打卡分享",
+                                    dismissText = "关闭",
+                                    onConfirm = {
+                                        com.yike.focus.data.RoundEvent.celebrateTitle = null
+                                        com.yike.focus.data.ShareEvent.show.value = true
+                                    },
+                                    onDismiss = {
+                                        com.yike.focus.data.RoundEvent.celebrateTitle = null
+                                    },
+                                )
+                            }
                             com.yike.focus.data.Repeat.finishedEvent.value?.let { done ->
                                 com.yike.focus.ui.component.miuix.ConfirmDialog(
                                     show = true,
@@ -324,6 +341,23 @@ class MainActivity : ComponentActivity() {
                             navDisplay()
                             com.yike.focus.ui.component.UpdateDialog()
                             com.yike.focus.ui.component.ShareCardDialog()
+                            // 完成待办/清单的恭喜弹窗：全局渲染，不依赖当前落在哪一页
+                            com.yike.focus.data.RoundEvent.celebrateTitle?.let { name ->
+                                com.yike.focus.ui.component.miuix.ConfirmDialog(
+                                    show = true,
+                                    title = "恭喜完成本次专注",
+                                    summary = "「$name」的计划轮数已经完成，真棒！",
+                                    confirmText = "去打卡分享",
+                                    dismissText = "关闭",
+                                    onConfirm = {
+                                        com.yike.focus.data.RoundEvent.celebrateTitle = null
+                                        com.yike.focus.data.ShareEvent.show.value = true
+                                    },
+                                    onDismiss = {
+                                        com.yike.focus.data.RoundEvent.celebrateTitle = null
+                                    },
+                                )
+                            }
                             com.yike.focus.data.Repeat.finishedEvent.value?.let { done ->
                                 com.yike.focus.ui.component.miuix.ConfirmDialog(
                                     show = true,
