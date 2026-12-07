@@ -68,7 +68,7 @@ fun FolderPickerDialog(
                     Text("上一层", fontSize = 14.sp, color = colorScheme.primary)
                 }
             }
-            Column(modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
                 dirs.forEach { d ->
                     Row(
                         modifier = Modifier
@@ -92,12 +92,20 @@ fun FolderPickerDialog(
                     )
                 }
             }
-            TextButton(
-                text = "用这个文件夹",
-                onClick = { onPick(dir.absolutePath) },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    text = "取消",
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = "用这个文件夹",
+                    onClick = { onPick(dir.absolutePath) },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
         }
     }
 }
