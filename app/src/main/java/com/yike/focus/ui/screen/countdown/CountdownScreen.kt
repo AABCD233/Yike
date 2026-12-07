@@ -480,6 +480,7 @@ private fun CountdownEditDialog(
                                 minute = minute,
                                 repeat = repeat,
                                 showInList = showInList,
+                                imagePath = initial?.imagePath,
                             )
                         )
                     },
