@@ -34,7 +34,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" || true
 
       - name: Build APK
-        run: ./gradlew :app:testReleaseUnitTest :app:assembleRelease --stacktrace --no-daemon
+        run: ./gradlew :app:test :app:assembleRelease --stacktrace --no-daemon
 
       - name: Collect APK
         run: |
