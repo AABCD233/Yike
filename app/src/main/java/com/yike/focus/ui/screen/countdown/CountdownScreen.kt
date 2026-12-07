@@ -204,7 +204,6 @@ fun CountdownScreen(navController: Navigator) {
                     ) {
                         Countdowns.move(item, up = true)
                         version++
-                        menuFor = null
                     }
                     MenuTile(
                         icon = androidx.compose.material.icons.Icons.Rounded.ArrowDownward,
@@ -213,7 +212,6 @@ fun CountdownScreen(navController: Navigator) {
                     ) {
                         Countdowns.move(item, up = false)
                         version++
-                        menuFor = null
                     }
                 }
                 Spacer(Modifier.height(10.dp))

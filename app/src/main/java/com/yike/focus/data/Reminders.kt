@@ -112,6 +112,8 @@ object Reminders {
         val today = LocalDate.now().toString()
         return TodoStore.todos().filter { todo ->
             if (!todo.reminderEnabled) return@filter false
+            // 重复待办只在「今天有安排」的那天提醒
+            if (todo.repeatType != RepeatType.NONE && !Repeat.scheduledToday(todo)) return@filter false
             val due = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE) >=
                 todo.reminderHour * 60 + todo.reminderMinute
             due && firedOn(todo.id) != today
