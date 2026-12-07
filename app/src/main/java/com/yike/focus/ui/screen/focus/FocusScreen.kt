@@ -353,7 +353,6 @@ fun FocusScreen(navController: Navigator) {
                 if (allDone && set != null) {
                     com.yike.focus.data.RoundEvent.celebrateTitle = set.name
                 }
-                if (set != null) com.yike.focus.data.RoundEvent.requestPage = 2
                 navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
             }
         }
@@ -400,7 +399,6 @@ fun FocusScreen(navController: Navigator) {
                             val set = todo?.setId?.let { id -> TodoStore.todoSets().firstOrNull { it.id == id } }
                             if (set != null) {
                                 com.yike.focus.data.RoundEvent.celebrateTitle = set.name
-                                com.yike.focus.data.RoundEvent.requestPage = 2
                             }
                             navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
                         },
@@ -540,7 +538,6 @@ fun FocusScreen(navController: Navigator) {
                         }
                         if (allDone && set != null) {
                             com.yike.focus.data.RoundEvent.celebrateTitle = set.name
-                            com.yike.focus.data.RoundEvent.requestPage = 2
                         } else {
                             com.yike.focus.data.RoundEvent.celebrateTitle = activeTodo?.title
                             // 单条待办完成就回待办页，别跳到清单
