@@ -352,6 +352,8 @@ fun FocusScreen(navController: Navigator) {
                 val allDone = set != null && TodoStore.todos(set.id).all { isDone(it) }
                 if (allDone && set != null) {
                     com.yike.focus.data.RoundEvent.celebrateTitle = set.name
+                } else if (t != null) {
+                    com.yike.focus.data.RoundEvent.celebrateTitle = t.title
                 }
                 navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
             }
