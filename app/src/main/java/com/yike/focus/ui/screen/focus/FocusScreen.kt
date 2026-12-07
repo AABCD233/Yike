@@ -543,7 +543,7 @@ fun FocusScreen(navController: Navigator) {
                             com.yike.focus.data.RoundEvent.requestPage = 2
                         } else {
                             com.yike.focus.data.RoundEvent.celebrateTitle = activeTodo?.title
-                            com.yike.focus.data.RoundEvent.requestPage = 2
+                            // 单条待办完成就回待办页，别跳到清单
                         }
                         navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
                     }
