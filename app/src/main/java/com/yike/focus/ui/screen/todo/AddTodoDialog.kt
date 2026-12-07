@@ -352,13 +352,9 @@ fun AddTodoDialog(
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(colorScheme.primaryContainer)
                                 .clickable {
-                                    android.app.TimePickerDialog(
-                                        ctx,
-                                        { _, h, m -> reminderHour = h; reminderMinute = m },
-                                        reminderHour,
-                                        reminderMinute,
-                                        true,
-                                    ).show()
+                                    com.yike.focus.ui.component.showSystemTimePicker(
+                                        ctx, reminderHour, reminderMinute
+                                    ) { h, m -> reminderHour = h; reminderMinute = m }
                                 }
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                         ) {
@@ -443,27 +439,10 @@ fun AddTodoDialog(
     }
 
     if (showRepeatDate) {
-        val state = androidx.compose.material3.rememberDatePickerState()
-        androidx.compose.material3.DatePickerDialog(
-            onDismissRequest = { showRepeatDate = false },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    val millis = state.selectedDateMillis
-                    if (millis != null) {
-                        repeatEndDate = java.time.Instant.ofEpochMilli(millis)
-                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
-                    }
-                    showRepeatDate = false
-                }) { androidx.compose.material3.Text("确定") }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showRepeatDate = false }) {
-                    androidx.compose.material3.Text("取消")
-                }
-            },
-        ) {
-            androidx.compose.material3.DatePicker(state = state)
-        }
+        com.yike.focus.ui.component.YikeDatePickerDialog(
+            onDismiss = { showRepeatDate = false },
+            onPick = { repeatEndDate = it },
+        )
     }
 
     if (showDatePicker) {

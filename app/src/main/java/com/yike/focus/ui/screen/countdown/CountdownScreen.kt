@@ -425,10 +425,10 @@ private fun CountdownEditDialog(
             if (reminderOn) {
                 SettingRow("提醒时机", remindersLabel(reminders)) { showReminderPicker = true }
                 SettingRow("提醒时间", "%02d:%02d".format(hour, minute)) {
-                    android.app.TimePickerDialog(context, { _, h, m ->
+                    com.yike.focus.ui.component.showSystemTimePicker(context, hour, minute) { h, m ->
                         hour = h
                         minute = m
-                    }, hour, minute, true).show()
+                    }
                 }
             }
             SettingRow("重复", Countdown(0, "", "", repeat = repeat).repeatLabel()) {
@@ -492,24 +492,10 @@ private fun CountdownEditDialog(
     }
 
     if (showDatePicker) {
-        val state = androidx.compose.material3.rememberDatePickerState()
-        androidx.compose.material3.DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    state.selectedDateMillis?.let { millis ->
-                        date = java.time.Instant.ofEpochMilli(millis)
-                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
-                    }
-                    showDatePicker = false
-                }) { androidx.compose.material3.Text("确定") }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showDatePicker = false }) {
-                    androidx.compose.material3.Text("取消")
-                }
-            },
-        ) { androidx.compose.material3.DatePicker(state = state) }
+        com.yike.focus.ui.component.YikeDatePickerDialog(
+            onDismiss = { showDatePicker = false },
+            onPick = { date = it },
+        )
     }
 
     if (showReminderPicker) {
