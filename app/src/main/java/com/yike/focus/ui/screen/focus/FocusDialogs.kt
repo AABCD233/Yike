@@ -77,7 +77,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import kotlinx.coroutines.delay
 
 @Composable
-private fun TextAction(
+internal fun TextAction(
     text: String,
     onBackground: Color,
     primary: Boolean = false,
@@ -97,7 +97,7 @@ private fun TextAction(
 }
 
 @Composable
-private fun ActionPill(
+internal fun ActionPill(
     text: String,
     onBackground: Color,
     primary: Boolean = false,
@@ -119,7 +119,7 @@ private fun ActionPill(
     }
 }
 
-private fun formatClock(seconds: Int): String {
+internal fun formatClock(seconds: Int): String {
     val s = seconds.coerceAtLeast(0)
     val h = s / 3600
     val m = (s % 3600) / 60
@@ -128,7 +128,7 @@ private fun formatClock(seconds: Int): String {
 }
 
 @Composable
-private fun FinishDialog(
+internal fun FinishDialog(
     title: String,
     seconds: Int,
     breakMinutes: Int,
@@ -179,14 +179,14 @@ private fun FinishDialog(
 }
 
 /** 四角括号（进入全屏）：用填充矩形画，不依赖 stroke 渲染 */
-private val EnterFullscreenIcon: androidx.compose.ui.graphics.vector.ImageVector
+internal val EnterFullscreenIcon: androidx.compose.ui.graphics.vector.ImageVector
     get() = fullscreenIcon(
         "EnterFullscreen",
         "M3,9 V3 H9 V5 H5 V9 Z M15,3 H21 V9 H19 V5 H15 Z M21,15 V21 H15 V19 H19 V15 Z M3,15 H5 V19 H9 V21 H3 Z",
     )
 
 /** 四角向内的箭头（退出全屏） */
-private val ExitFullscreenIcon: androidx.compose.ui.graphics.vector.ImageVector
+internal val ExitFullscreenIcon: androidx.compose.ui.graphics.vector.ImageVector
     get() = fullscreenIcon(
         "ExitFullscreen",
         "M9,3 V9 H3 V7 H7 V3 Z M15,3 H17 V7 H21 V9 H15 Z M21,15 V17 H17 V21 H15 V15 Z M3,15 H9 V21 H7 V17 H3 Z",
