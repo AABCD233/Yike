@@ -229,11 +229,9 @@ private fun rememberBitmap(path: String?): ImageBitmap? {
 }
 
 /** 习惯今天是否已经做够目标（不计时算打卡一次，倒计时算时长） */
-internal fun habitDone(todo: Todo, todaySeconds: Int, todayCount: Int): Boolean {
-    if (todo.kind != TodoKind.HABIT) return false
-    return if (todo.timerMode == TimerMode.NONE) todayCount > 0
-    else todo.dailyMin > 0 && todaySeconds >= todo.dailyMin * 60
-}
+/** 兼容旧调用点：逻辑已收口到 TodoListLogic，避免两处实现漂移 */
+internal fun habitDone(todo: Todo, todaySeconds: Int, todayCount: Int): Boolean =
+    com.yike.focus.data.TodoListLogic.isHabitDone(todo, todaySeconds, todayCount)
 
 internal fun subtitleOf(todo: Todo, todaySeconds: Int, totalSeconds: Int = 0): String = when (todo.kind) {
     TodoKind.GOAL -> {
