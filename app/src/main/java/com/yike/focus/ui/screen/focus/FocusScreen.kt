@@ -490,8 +490,8 @@ fun FocusScreen(navController: Navigator) {
                 finishedSeconds = done?.seconds ?: (s.totalSeconds - 1)
                 val activeTodo = TodoStore.todo(PomodoroSettings.lastTodoId)
                 val doneCount = if (activeTodo != null) TodoStore.todayCount(activeTodo.id) else 0
-                val justFinished = activeTodo != null && activeTodo.totalRounds > 0 &&
-                    PomodoroSettings.runRounds(activeTodo.id) >= activeTodo.totalRounds
+                val justFinished = activeTodo != null &&
+                    com.yike.focus.data.FocusFlow.isDone(activeTodo)
                 if (justFinished) {
                     // 这条待办轮数跑满：如果清单开了连续执行，直接接下一个子待办
                     val set = com.yike.focus.data.FocusFlow.setOf(activeTodo)
