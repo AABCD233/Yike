@@ -302,54 +302,26 @@ fun FocusScreen(navController: Navigator) {
 
         fun markDone(t: com.yike.focus.data.Todo?) {
             if (t == null) return
-            val used = FocusTimer.elapsedSeconds(s).coerceAtLeast(1)
-            val now = if (s.backfillDate != null) {
-                runCatching {
-                    java.time.LocalDate.parse(s.backfillDate)
-                        .atTime(java.time.LocalTime.now())
-                        .atZone(java.time.ZoneId.systemDefault())
-                        .toInstant().toEpochMilli()
-                }.getOrDefault(System.currentTimeMillis())
-            } else System.currentTimeMillis()
-            TodoStore.insertSession(
-                com.yike.focus.data.FocusSession(
-                    todoId = t.id,
-                    title = t.title,
-                    startTs = now - used * 1000L,
-                    endTs = now,
-                    seconds = used,
-                    kind = "focus",
-                    abandoned = false,
-                    manual = s.backfillDate != null,
-                )
+            com.yike.focus.data.FocusFlow.markDoneSession(
+                t, FocusTimer.elapsedSeconds(s), s.backfillDate
             )
-            com.yike.focus.data.Repeat.markDone(t)
         }
 
-        fun isDone(t: com.yike.focus.data.Todo): Boolean {
-            // 不限轮数 = 永远不会有"完成"，只能手动停止
-            if (t.totalRounds <= 0) return false
-            return PomodoroSettings.runRounds(t.id) >= t.totalRounds
-        }
+        fun isDone(t: com.yike.focus.data.Todo): Boolean = com.yike.focus.data.FocusFlow.isDone(t)
 
-        fun nextTodo(t: com.yike.focus.data.Todo?): com.yike.focus.data.Todo? {
-            if (!s.fromSet) return null
-            val setId = t?.setId ?: return null
-            val set = TodoStore.todoSets().firstOrNull { it.id == setId } ?: return null
-            if (!set.autoNext) return null
-            return TodoStore.todos(setId).firstOrNull { it.id != t.id && !isDone(it) }
-        }
+        fun nextTodo(t: com.yike.focus.data.Todo?): com.yike.focus.data.Todo? =
+            com.yike.focus.data.FocusFlow.nextTodo(t, s.fromSet)
 
         fun goNextOrFinish(t: com.yike.focus.data.Todo?, abandonCurrent: Boolean) {
             FocusTimer.stop(abandoned = abandonCurrent)
-            val set = t?.setId?.let { id -> TodoStore.todoSets().firstOrNull { it.id == id } }
+            val set = com.yike.focus.data.FocusFlow.setOf(t)
             val next = nextTodo(t)
             if (next != null) {
                 PomodoroSettings.resetRunRounds(next.id)
                 com.yike.focus.data.StartTodo.start(next, fromSet = true)
             } else {
                 // 连续执行没开、或者整个清单都做完了：回清单页
-                val allDone = set != null && TodoStore.todos(set.id).all { isDone(it) }
+                val allDone = set != null && com.yike.focus.data.FocusFlow.allSetDone(set)
                 if (allDone && set != null) {
                     com.yike.focus.data.RoundEvent.celebrateTitle = set.name
                 } else if (t != null) {
@@ -522,22 +494,13 @@ fun FocusScreen(navController: Navigator) {
                     PomodoroSettings.runRounds(activeTodo.id) >= activeTodo.totalRounds
                 if (justFinished) {
                     // 这条待办轮数跑满：如果清单开了连续执行，直接接下一个子待办
-                    val set = activeTodo?.setId?.let { id ->
-                        TodoStore.todoSets().firstOrNull { it.id == id }
-                    }
-                    val next = if (s.fromSet && set?.autoNext == true) {
-                        TodoStore.todos(set.id).firstOrNull { t ->
-                            t.id != activeTodo?.id && (t.totalRounds <= 0 ||
-                                PomodoroSettings.runRounds(t.id) < t.totalRounds)
-                        }
-                    } else null
+                    val set = com.yike.focus.data.FocusFlow.setOf(activeTodo)
+                    val next = set?.let { com.yike.focus.data.FocusFlow.nextIn(activeTodo, it) }
                     if (next != null) {
                         PomodoroSettings.resetRunRounds(next.id)
                         com.yike.focus.data.StartTodo.start(next, fromSet = true)
                     } else {
-                        val allDone = set != null && TodoStore.todos(set.id).all { t ->
-                            t.totalRounds > 0 && PomodoroSettings.runRounds(t.id) >= t.totalRounds
-                        }
+                        val allDone = set != null && com.yike.focus.data.FocusFlow.allSetDone(set)
                         if (allDone && set != null) {
                             com.yike.focus.data.RoundEvent.celebrateTitle = set.name
                         } else {
