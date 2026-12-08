@@ -331,8 +331,14 @@ fun TodoScreen(
             onDismiss = { showLog = false },
             onStart = { todo, date ->
                 showLog = false
-                com.yike.focus.data.FocusTimer.startBackfill(todo, date)
-                navController.push(Route.Focus)
+                val started = com.yike.focus.data.FocusTimer.startBackfill(todo, date)
+                if (started) {
+                    navController.push(Route.Focus)
+                } else {
+                    android.widget.Toast.makeText(
+                        context, "已补录（不计时待办）", android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
             },
         )
     }
@@ -450,16 +456,6 @@ fun TodoScreen(
         }
     }
 
-    if (showLog) {
-        com.yike.focus.ui.component.BackfillStartDialog(
-            onDismiss = { showLog = false },
-            onStart = { todo, date ->
-                showLog = false
-                com.yike.focus.data.FocusTimer.startBackfill(todo, date)
-                navController.push(Route.Focus)
-            },
-        )
-    }
 
     bgMenuFor?.let { todo ->
         top.yukonga.miuix.kmp.overlay.OverlayDialog(

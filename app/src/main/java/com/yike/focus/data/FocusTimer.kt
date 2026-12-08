@@ -90,7 +90,30 @@ object FocusTimer {
     }
 
     /** 补录：和正常待办完全一样，只是结算时把记录写到指定日期 */
-    fun startBackfill(todo: Todo, date: String) {
+    /** 补录；不计时的待办直接落一条记录，返回 false 表示不用进计时页 */
+    fun startBackfill(todo: Todo, date: String): Boolean {
+        if (todo.timerMode == TimerMode.NONE) {
+            val now = runCatching {
+                java.time.LocalDate.parse(date)
+                    .atTime(java.time.LocalTime.now())
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toInstant().toEpochMilli()
+            }.getOrDefault(System.currentTimeMillis())
+            TodoStore.insertSession(
+                FocusSession(
+                    todoId = todo.id,
+                    title = todo.title,
+                    startTs = now,
+                    endTs = now,
+                    seconds = 0,
+                    kind = "focus",
+                    abandoned = false,
+                    manual = true,
+                )
+            )
+            Repeat.markDone(todo)
+            return false
+        }
         PomodoroSettings.lastTodoId = todo.id
         val minutes = StartTodo.minutesFor(todo) ?: todo.durationMin
         _state.value = State(
@@ -102,6 +125,7 @@ object FocusTimer {
             backfillDate = date,
         )
         persist()
+        return true
     }
 
     fun start(todo: Todo, overrideMinutes: Int? = null, fromSet: Boolean = false) {
