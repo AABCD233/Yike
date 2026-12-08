@@ -48,28 +48,31 @@ class DbSchemaConsistencyTest {
     }
 
     @Test
-    fun insertTodoColumnsExistInSchema() {
+    fun freshSchemaCoversEveryInsertedColumn() {
+        // 全新安装只跑 CREATE TABLE，所以 INSERT 的列必须在建表语句里
         val text = sourceFile().readText()
-        val schema = createdColumns(text, "todo") + alteredColumns(text, "todo")
-        val used = insertedColumns(text, "insertTodo")
-        val missing = used - schema
-        assertTrue("insertTodo 写入了表里不存在的列: $missing", missing.isEmpty())
+        val created = createdColumns(text, "todo")
+        val missing = insertedColumns(text, "insertTodo") - created
+        assertTrue("全新安装缺列（insertTodo 用到但 CREATE TABLE 没有）: $missing", missing.isEmpty())
     }
 
     @Test
-    fun insertSessionColumnsExistInSchema() {
+    fun freshSchemaCoversEveryMigratedColumn() {
+        // 迁移里 ALTER 出来的列，建表语句也必须包含，否则新装用户缺列
         val text = sourceFile().readText()
-        val schema = createdColumns(text, "session") + alteredColumns(text, "session")
-        val used = insertedColumns(text, "insertSession")
-        val missing = used - schema
-        assertTrue("insertSession 写入了表里不存在的列: $missing", missing.isEmpty())
+        val missing = alteredColumns(text, "todo") - createdColumns(text, "todo")
+        assertTrue("迁移有、建表没有的列: $missing", missing.isEmpty())
     }
 
     @Test
-    fun everyAlteredColumnIsAlsoKnown() {
-        // 迁移里加过的列，建表语句可以没有（旧库路径），但命名要能解析出来
+    fun sessionSchemaCoversEveryInsertedColumn() {
         val text = sourceFile().readText()
-        assertTrue(createdColumns(text, "todo").isNotEmpty())
-        assertTrue(alteredColumns(text, "todo").isNotEmpty())
+        val created = createdColumns(text, "session")
+        val missing = insertedColumns(text, "insertSession") - created
+        assertTrue("session 建表缺列: $missing", missing.isEmpty())
+        val alteredMissing = alteredColumns(text, "session") - created
+        assertTrue("session 迁移有、建表没有的列: $alteredMissing", alteredMissing.isEmpty())
     }
+
+
 }
