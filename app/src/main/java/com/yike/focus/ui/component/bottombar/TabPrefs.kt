@@ -47,6 +47,13 @@ object TabPrefs {
 
     fun startIndex(): Int = launchVisible().indexOf(startDestination()).coerceAtLeast(0)
 
+    /** 待办页是否用四象限视图（跨页面保持） */
+    fun quadrantView(): Boolean = prefs().getBoolean("todo_quadrant", false)
+
+    fun setQuadrantView(value: Boolean) {
+        prefs().edit().putBoolean("todo_quadrant", value).apply()
+    }
+
     fun indexOf(destination: BottomBarDestination): Int =
         visible().indexOfFirst { it == destination }.coerceAtLeast(0)
 }

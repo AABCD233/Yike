@@ -53,6 +53,7 @@ val quadrantNames = listOf("重要且紧急", "重要不紧急", "不重要但�
 fun QuadrantView(
     todos: List<Todo>,
     bottomPadding: Dp,
+    onStart: (Todo) -> Unit,
     onOpen: (Todo) -> Unit,
     onMove: (Todo, Int) -> Unit,
 ) {
@@ -100,6 +101,7 @@ fun QuadrantView(
                                     while (cells.size <= index) cells.add(Rect.Zero)
                                     cells[index] = rect
                                 },
+                            onStart = onStart,
                             onOpen = onOpen,
                             onDragStart = { todo, offset ->
                                 drag = todo
@@ -144,6 +146,7 @@ private fun QuadrantCell(
     index: Int,
     todos: List<Todo>,
     modifier: Modifier = Modifier,
+    onStart: (Todo) -> Unit,
     onOpen: (Todo) -> Unit,
     onDragStart: (Todo, Offset) -> Unit,
     onDragMove: (Offset) -> Unit,
@@ -163,8 +166,8 @@ private fun QuadrantCell(
             .padding(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(quadrantNames[index], fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cellTint)
-            Text(" ${todos.size}", fontSize = 11.sp, color = cellTint.copy(alpha = 0.8f))
+            Text(quadrantNames[index], fontSize = 14.sp, fontWeight = FontWeight.Bold, color = cellTint)
+            Text(" ${todos.size}", fontSize = 12.sp, color = cellTint.copy(alpha = 0.8f))
         }
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -196,23 +199,38 @@ private fun QuadrantCell(
                                 onDragCancel = { onDragEnd(todo) },
                             )
                         }
-                        .clickable { onOpen(todo) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .clickable { onStart(todo) }
+                        .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 ) {
-                    Text(
-                        todo.title,
-                        fontSize = 13.sp,
-                        color = colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        subtitleOf(todo, 0, 0),
-                        fontSize = 10.sp,
-                        color = colorScheme.onSurfaceVariantSummary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                todo.title,
+                                fontSize = 13.sp,
+                                color = colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                subtitleOf(todo, 0, 0),
+                                fontSize = 10.sp,
+                                color = colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        androidx.compose.material3.IconButton(
+                            onClick = { onOpen(todo) },
+                            modifier = Modifier.size(28.dp),
+                        ) {
+                            androidx.compose.material3.Icon(
+                                androidx.compose.material.icons.Icons.Rounded.MoreVert,
+                                contentDescription = "详情",
+                                tint = colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

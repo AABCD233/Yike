@@ -90,7 +90,9 @@ fun TodoScreen(
     val context = LocalContext.current
     var todos by remember { mutableStateOf(TodoStore.todos()) }
     var showAdd by remember { mutableStateOf(false) }
-    var quadrantMode by rememberSaveable { mutableStateOf(false) }
+    var quadrantMode by remember {
+        mutableStateOf(com.yike.focus.ui.component.bottombar.TabPrefs.quadrantView())
+    }
     var editing by remember { mutableStateOf<Todo?>(null) }
     var detailed by remember { mutableStateOf<Todo?>(null) }
     var deleting by remember { mutableStateOf<Todo?>(null) }
@@ -153,7 +155,10 @@ fun TodoScreen(
             Text("待办", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
             Spacer(Modifier.width(6.dp))
             IconButton(
-                onClick = { quadrantMode = !quadrantMode },
+                onClick = {
+                    quadrantMode = !quadrantMode
+                    com.yike.focus.ui.component.bottombar.TabPrefs.setQuadrantView(quadrantMode)
+                },
                 modifier = Modifier.size(30.dp),
             ) {
                 Icon(
@@ -207,6 +212,10 @@ fun TodoScreen(
             QuadrantView(
                 todos = todos,
                 bottomPadding = bottomPadding,
+                onStart = { todo ->
+                    com.yike.focus.data.StartTodo.start(todo, fromSet = false)
+                    navController.push(Route.Focus)
+                },
                 onOpen = { detailed = it },
                 onMove = { todo, quadrant ->
                     TodoStore.updateTodo(todo.copy(quadrant = quadrant))
@@ -291,6 +300,7 @@ fun TodoScreen(
     detailed?.let { todo ->
         TaskDetailDialog(
             todo = todo,
+            quadrantMode = quadrantMode,
             onDismiss = { detailed = null },
             onEdit = { detailed = null; editing = todo },
             onChangeBackground = {
@@ -421,6 +431,7 @@ fun TodoScreen(
     detailed?.let { todo ->
         TaskDetailDialog(
             todo = todo,
+            quadrantMode = quadrantMode,
             onDismiss = { detailed = null },
             onEdit = { detailed = null; editing = todo },
             onChangeBackground = {

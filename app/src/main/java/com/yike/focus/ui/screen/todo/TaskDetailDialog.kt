@@ -92,6 +92,7 @@ internal fun TaskDetailDialog(
     onMoveDown: () -> Unit,
     onDelete: () -> Unit,
     onQuadrant: (Int) -> Unit = {},
+    quadrantMode: Boolean = false,
 ) {
     val count = remember(todo.id) { TodoStore.todayCount(todo.id) }
     val seconds = remember(todo.id) { TodoStore.todaySeconds(todo.id) }
@@ -105,7 +106,13 @@ internal fun TaskDetailDialog(
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PanelAction("编辑", Icons.Rounded.Edit, Modifier.weight(1f), onClick = onEdit)
-                PanelAction("更换背景", Icons.Rounded.Image, Modifier.weight(1f), onClick = onChangeBackground)
+                PanelAction(
+                    "更换背景",
+                    Icons.Rounded.Image,
+                    Modifier.weight(1f),
+                    enabled = !quadrantMode,
+                    onClick = { if (!quadrantMode) onChangeBackground() },
+                )
                 PanelAction("白名单", Icons.Rounded.Apps, Modifier.weight(1f), onClick = onOpenWhitelist)
             }
             Spacer(Modifier.height(10.dp))
@@ -193,12 +200,13 @@ private fun PanelAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
     danger: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Card(
-        modifier = modifier,
-        onClick = onClick,
-        showIndication = true,
+        modifier = modifier.alpha(if (enabled) 1f else 0.4f),
+        onClick = { if (enabled) onClick() },
+        showIndication = enabled,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
