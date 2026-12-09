@@ -123,7 +123,7 @@ fun CountdownScreen(navController: Navigator) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = { navController.pop() }) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
+                    // 倒数日是底栏页面，没有返回键
                 }
                 Text("倒数日", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
                 Spacer(Modifier.weight(1f))

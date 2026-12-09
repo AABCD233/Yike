@@ -163,12 +163,12 @@ internal fun TodoCard(
                     Text(
                         when {
                             todo.kind == TodoKind.GOAL ->
-                                subtitleOf(todo, todaySec, totalSec)
+                                subtitleOf(todo, todaySec, totalSec, count)
                             todo.kind == TodoKind.HABIT ->
-                                subtitleOf(todo, todaySec, totalSec) + repeatHint
+                                subtitleOf(todo, todaySec, totalSec, count) + repeatHint
                             todo.timerMode == TimerMode.COUNTDOWN && todo.totalRounds > 0 ->
                                 "已完成 $roundsDone/${todo.totalRounds} 轮$repeatHint"
-                            else -> subtitleOf(todo, todaySec, totalSec) + repeatHint
+                            else -> subtitleOf(todo, todaySec, totalSec, count) + repeatHint
                         },
                         fontSize = 13.sp,
                         color = if (bitmap != null) Color.White.copy(alpha = 0.85f)
@@ -182,8 +182,15 @@ internal fun TodoCard(
                         color = if (bitmap != null) Color.White else colorScheme.primary,
                         modifier = Modifier.padding(end = 12.dp),
                     )
-                    Text(
-                        if (todo.totalRounds > 0) "共 ${todo.totalRounds} 轮" else "今日 $count 次",
+                    val rightInfo = when {
+                        todo.kind == TodoKind.NORMAL &&
+                            todo.timerMode == TimerMode.COUNTDOWN && todo.totalRounds > 0 ->
+                            "共 ${todo.totalRounds} 轮"
+                        count > 0 -> "今日 $count 次"
+                        else -> null
+                    }
+                    if (rightInfo != null) Text(
+                        rightInfo,
                         fontSize = 12.sp,
                         color = if (bitmap != null) Color.White.copy(alpha = 0.8f)
                         else colorScheme.onSurfaceVariantSummary,
@@ -233,7 +240,12 @@ private fun rememberBitmap(path: String?): ImageBitmap? {
 internal fun habitDone(todo: Todo, todaySeconds: Int, todayCount: Int): Boolean =
     com.yike.focus.data.TodoListLogic.isHabitDone(todo, todaySeconds, todayCount)
 
-internal fun subtitleOf(todo: Todo, todaySeconds: Int, totalSeconds: Int = 0): String = when (todo.kind) {
+internal fun subtitleOf(
+    todo: Todo,
+    todaySeconds: Int,
+    totalSeconds: Int = 0,
+    todayCount: Int = 0,
+): String = when (todo.kind) {
     TodoKind.GOAL -> {
         val hours = totalSeconds / 3600f
         val deadline = todo.endDate?.substringAfter('-')?.replace("-", "/") ?: ""
@@ -242,9 +254,13 @@ internal fun subtitleOf(todo: Todo, todaySeconds: Int, totalSeconds: Int = 0): S
         )
     }
     TodoKind.HABIT -> {
-        val min = todaySeconds / 60
         val freq = if (todo.habitPerWeek == 0) "每天" else "每周 ${todo.habitPerWeek} 次"
-        "养习惯 · $freq · 今日 $min/${todo.dailyMin} 分钟"
+        if (todo.timerMode == TimerMode.NONE) {
+            "养习惯 · $freq · 今日${if (todayCount > 0) "已打卡" else "未打卡"}"
+        } else {
+            val min = todaySeconds / 60
+            "养习惯 · $freq · 今日 $min/${todo.dailyMin} 分钟"
+        }
     }
     TodoKind.NORMAL -> when (todo.timerMode) {
         TimerMode.COUNTDOWN -> "${todo.durationMin} 分钟"

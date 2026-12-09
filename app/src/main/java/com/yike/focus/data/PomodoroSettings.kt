@@ -30,14 +30,26 @@ object PomodoroSettings {
         set(value) = prefs().edit().putBoolean("reminder_service", value).apply()
 
     /** 本次连续执行里，这个待办已经完成的轮数（跳过一次也 +1） */
-    fun runRounds(todoId: Long): Int = prefs().getInt("run_rounds_$todoId", 0)
+    /** 今天的轮数；跨天自动归零，避免昨天做满的轮数显示到今天 */
+    fun runRounds(todoId: Long): Int {
+        val today = java.time.LocalDate.now().toString()
+        val day = prefs().getString("run_rounds_date_$todoId", null)
+        return if (day == today) prefs().getInt("run_rounds_$todoId", 0) else 0
+    }
 
     fun addRunRound(todoId: Long) {
-        prefs().edit().putInt("run_rounds_$todoId", runRounds(todoId) + 1).apply()
+        val today = java.time.LocalDate.now().toString()
+        prefs().edit()
+            .putString("run_rounds_date_$todoId", today)
+            .putInt("run_rounds_$todoId", runRounds(todoId) + 1)
+            .apply()
     }
 
     fun resetRunRounds(todoId: Long) {
-        prefs().edit().remove("run_rounds_$todoId").apply()
+        prefs().edit()
+            .remove("run_rounds_$todoId")
+            .remove("run_rounds_date_$todoId")
+            .apply()
     }
 
     /** 今天这个待办被"跳过"了几轮（跳过也计入轮数） */
