@@ -49,6 +49,11 @@ object TodoTxt {
             createdDate = it.groupValues[1]
             rest = rest.removePrefix(it.value).trim()
         }
+        // 完成行是「x 完成日期 (A) 描述」，日期后面还可能跟着优先级
+        prioRe.find(rest)?.let {
+            if (priority == null) priority = it.groupValues[1][0]
+            rest = rest.substring(it.range.last + 1)
+        }
 
         val tokens = tokenRe.findAll(rest).toList()
         val project = tokens.firstOrNull { it.value.startsWith("+") }?.value?.removePrefix("+")
