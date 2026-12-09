@@ -213,10 +213,20 @@ fun TodoScreen(
                 todos = todos,
                 bottomPadding = bottomPadding,
                 onStart = { todo ->
-                    com.yike.focus.data.StartTodo.start(todo, fromSet = false)
-                    navController.push(Route.Focus)
+                    if (todo.timerMode == TimerMode.NONE) {
+                        checkIn = todo
+                    } else {
+                        com.yike.focus.data.StartTodo.start(todo, fromSet = false)
+                        navController.push(Route.Focus)
+                    }
                 },
                 onOpen = { detailed = it },
+                isDone = { t ->
+                    com.yike.focus.data.FocusFlow.isDone(t) ||
+                        com.yike.focus.data.TodoListLogic.isHabitDone(
+                            t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id),
+                        )
+                },
                 onMove = { todo, quadrant ->
                     TodoStore.updateTodo(todo.copy(quadrant = quadrant))
                     todos = TodoStore.todos()

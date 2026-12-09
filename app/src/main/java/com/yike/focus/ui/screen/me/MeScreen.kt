@@ -89,7 +89,7 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
             onImport = { picked ->
                 val n = com.yike.focus.data.TodoTxt.import(picked)
                 txtItems = null
-                backupTip = "已导入 $n 条待办"
+                backupTip = "已导入 $n 条待办。时长、轮数、象限等具体设置请自行查看并调整。"
             },
         )
     }
@@ -114,6 +114,19 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                 images
             }.onSuccess { backupTip = "已导出压缩包，包含 $it 张卡片背景" }
                 .onFailure { backupTip = "导出失败：${it.message}" }
+        }
+    }
+
+    val txtExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(com.yike.focus.data.TodoTxt.export().toByteArray())
+                }
+            }.onSuccess { backupTip = "已导出 todo.txt" }
+                .onFailure { backupTip = "导出失败：${'$'}{it.message}" }
         }
     }
 
@@ -226,6 +239,12 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                     summary = "从备份文件导入数据",
                     startAction = { PrefIcon(Icons.Rounded.Restore) },
                     onClick = { importLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*")) },
+                )
+                ArrowPreference(
+                    title = "导出 todo.txt",
+                    summary = "把所有待办导出成 todo.txt，可带到别的应用",
+                    startAction = { PrefIcon(Icons.Rounded.UploadFile) },
+                    onClick = { txtExportLauncher.launch("yike-todo.txt") },
                 )
                 ArrowPreference(
                     title = "导入 todo.txt",

@@ -61,6 +61,31 @@ class TodoTxtTest {
     }
 
     @Test
+    fun exportRoundTrip() {
+        val todo = com.yike.focus.data.Todo(
+            id = 1, title = "写周报", quadrant = 1, durationMin = 45, totalRounds = 3,
+            timerMode = TimerMode.COUNTUP, endDate = "2026-12-31",
+        )
+        val lines = TodoTxt.exportLines(listOf(todo), mapOf(5L to "工作"))
+        assertEquals(1, lines.size)
+        assertTrue(lines[0].startsWith("(B) 写周报"))
+        assertTrue(lines[0].contains("dur:45"))
+        assertTrue(lines[0].contains("rounds:3"))
+        assertTrue(lines[0].contains("mode:COUNTUP"))
+        assertTrue(lines[0].contains("due:2026-12-31"))
+    }
+
+    @Test
+    fun exportMarksDoneWithX() {
+        val todo = com.yike.focus.data.Todo(id = 2, title = "已完成")
+        val line = TodoTxt.exportLines(listOf(todo), emptyMap(), doneIds = setOf(2L)).first()
+        assertTrue(line.startsWith("x "))
+        val parsed = TodoTxt.parseLine(line)!!
+        assertTrue(parsed.completed)
+        assertEquals("已完成", parsed.title)
+    }
+
+    @Test
     fun blankAndTokenOnlyLinesIgnored() {
         assertEquals(null, TodoTxt.parseLine("   "))
         assertEquals(null, TodoTxt.parseLine("+只有项目"))

@@ -104,6 +104,47 @@ object TodoTxt {
         )
     }
 
+    /** 生成 todo.txt 文本（纯函数，方便单测） */
+    fun exportLines(
+        todos: List<Todo>,
+        setNames: Map<Long, String>,
+        doneIds: Set<Long> = emptySet(),
+        today: LocalDate = LocalDate.now(),
+    ): List<String> {
+        val priority = listOf("A", "B", "C", "D")
+        return todos.map { todo ->
+            val done = todo.id in doneIds
+            buildString {
+                if (done) append("x ").append(today).append(' ')
+                append("(").append(priority[todo.quadrant.coerceIn(0, 3)]).append(") ")
+                append(todo.title)
+                todo.setId?.let { id -> setNames[id]?.let { append(" +").append(it) } }
+                todo.endDate?.let { append(" due:").append(it) }
+                if (todo.timerMode != TimerMode.COUNTDOWN || todo.durationMin != 25) {
+                    append(" dur:").append(todo.durationMin)
+                }
+                if (todo.totalRounds > 0 && todo.totalRounds != 2) {
+                    append(" rounds:").append(todo.totalRounds)
+                }
+                if (todo.timerMode != TimerMode.COUNTDOWN) {
+                    append(" mode:").append(todo.timerMode.name)
+                }
+            }
+        }
+    }
+
+    /** 导出全部待办为 todo.txt */
+    fun export(): String {
+        val names = TodoStore.todoSets().associate { it.id to it.name }
+        val todos = TodoStore.todos()
+        val doneIds = todos.filter { t ->
+            FocusFlow.isDone(t) || TodoListLogic.isHabitDone(
+                t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id),
+            )
+        }.map { it.id }.toSet()
+        return exportLines(todos, names, doneIds).joinToString("\n")
+    }
+
     /** 真正写入数据库；已存在的清单按名称合并。返回导入条数 */
     fun import(items: List<Item>): Int {
         val existingSets = TodoStore.todoSets().associateBy { it.name }

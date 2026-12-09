@@ -57,6 +57,7 @@ fun QuadrantView(
     onStart: (Todo) -> Unit,
     onOpen: (Todo) -> Unit,
     onMove: (Todo, Int) -> Unit,
+    isDone: (Todo) -> Boolean = { false },
 ) {
     val rootOrigin = remember { mutableStateOf(Offset.Zero) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -104,6 +105,7 @@ fun QuadrantView(
                                 },
                             onStart = onStart,
                             onOpen = onOpen,
+                            isDone = isDone,
                             onDragStart = { todo, offset ->
                                 drag = todo
                                 ghost = (cardOrigins[todo.id] ?: Offset.Zero) + offset
@@ -149,6 +151,7 @@ private fun QuadrantCell(
     modifier: Modifier = Modifier,
     onStart: (Todo) -> Unit,
     onOpen: (Todo) -> Unit,
+    isDone: (Todo) -> Boolean,
     onDragStart: (Todo, Offset) -> Unit,
     onDragMove: (Offset) -> Unit,
     onDragEnd: (Todo) -> Unit,
@@ -183,9 +186,11 @@ private fun QuadrantCell(
                 )
             }
             todos.forEach { todo ->
+                val done = isDone(todo)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .alpha(if (done) 0.45f else 1f)
                         .onGloballyPositioned { onCardPositioned(todo, it.boundsInRoot().topLeft) }
                         .clip(RoundedCornerShape(10.dp))
                         .background(colorScheme.surface)
@@ -211,6 +216,7 @@ private fun QuadrantCell(
                                 color = colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                textDecoration = if (done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                             )
                             Text(
                                 subtitleOf(todo, 0, 0),
