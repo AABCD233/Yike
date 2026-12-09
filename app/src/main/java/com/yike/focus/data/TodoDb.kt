@@ -358,7 +358,6 @@ object TodoStore {
                     name = c.getString(c.getColumnIndexOrThrow("name")),
                     color = c.getInt(c.getColumnIndexOrThrow("color")),
                     sortOrder = c.getInt(c.getColumnIndexOrThrow("sort_order")),
-                    quadrant = c.getInt(c.getColumnIndexOrThrow("quadrant")),
                     restMin = c.getInt(c.getColumnIndexOrThrow("rest_min")),
                     longRestMin = c.getInt(c.getColumnIndexOrThrow("long_rest_min")),
                     autoNext = c.getInt(c.getColumnIndexOrThrow("auto_next")) != 0,
