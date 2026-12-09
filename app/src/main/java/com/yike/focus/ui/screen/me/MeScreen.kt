@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
@@ -63,6 +64,35 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
     var showStorage by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
+    var txtItems by remember { mutableStateOf<List<com.yike.focus.data.TodoTxt.Item>?>(null) }
+    val txtLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()?.let { text ->
+                val parsed = com.yike.focus.data.TodoTxt.parse(text)
+                if (parsed.isEmpty()) {
+                    backupTip = "没解析到任务，检查一下文件格式"
+                } else {
+                    txtItems = parsed
+                }
+            }
+        }
+    }
+
+    txtItems?.let { items ->
+        com.yike.focus.ui.component.TodoTxtImportDialog(
+            items = items,
+            onDismiss = { txtItems = null },
+            onImport = { picked ->
+                val n = com.yike.focus.data.TodoTxt.import(picked)
+                txtItems = null
+                backupTip = "已导入 $n 条待办"
+            },
+        )
+    }
 
     val totalSeconds = remember(refreshKey) { TodoStore.summary(0L, Long.MAX_VALUE / 2).seconds }
     val totalDays = remember(refreshKey) {
@@ -196,6 +226,12 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                     summary = "从备份文件导入数据",
                     startAction = { PrefIcon(Icons.Rounded.Restore) },
                     onClick = { importLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*")) },
+                )
+                ArrowPreference(
+                    title = "导入 todo.txt",
+                    summary = "从 todo.txt 批量导入待办，可先预览勾选",
+                    startAction = { PrefIcon(Icons.Rounded.UploadFile) },
+                    onClick = { txtLauncher.launch(arrayOf("text/plain", "text/*", "*/*")) },
                 )
             }
         }
