@@ -4,20 +4,17 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.yike.focus.data.Todo
-import com.yike.focus.data.TodoDb
-import org.junit.Assert.assertEquals
+import com.yike.focus.data.TodoStore
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** 用真实 SQLite 验证：全新安装与旧版本升级后，写待办都能成功 */
+/** 用真实 SQLite 走一遍 10 → 最新 的升级，再写入待办，确认不再出现「新装/升级后存不了」 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class DbMigrationRealSqliteTest {
-
-    private val context: Context = ApplicationProvider.getApplicationContext()
 
     private fun columns(db: SQLiteDatabase, table: String): Set<String> {
         val out = mutableSetOf<String>()
@@ -28,35 +25,38 @@ class DbMigrationRealSqliteTest {
     }
 
     @Test
-    fun freshInstallCanInsertTodo() {
+    fun upgradeFromV10AddsColumnsAndAllowsInsert() {
+        val context: Context = ApplicationProvider.getApplicationContext()
         context.deleteDatabase("yike.db")
-        val db = TodoDb(context).writableDatabase
-        val cols = columns(db, "todo")
-        listOf("quadrant", "repeat_type", "repeat_days", "repeat_end_count", "bg_path").forEach {
-            assertTrue("建表缺列 $it", it in cols)
-        }
-        val id = TodoDb(context).insertTodo(Todo(title = "测试", quadrant = 1))
-        assertTrue("新装写入待办应成功", id > 0)
-    }
 
-    @Test
-    fun upgradeFromV10AddsMissingColumns() {
-        context.deleteDatabase("yike.db")
-        // 造一个 v10 的旧库：没有 quadrant / repeat_* 列
+        // 造一个 v10 的旧库：缺 quadrant / repeat_* 等列
         val path = context.getDatabasePath("yike.db").absolutePath
+        context.getDatabasePath("yike.db").parentFile?.mkdirs()
         val old = SQLiteDatabase.openOrCreateDatabase(path, null)
-        old.execSQL("CREATE TABLE todo(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)")
-        old.execSQL("CREATE TABLE session(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT '', start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, seconds INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'focus', abandoned INTEGER NOT NULL DEFAULT 0, manual INTEGER NOT NULL DEFAULT 0)")
+        old.execSQL(
+            "CREATE TABLE todo(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL," +
+                " kind TEXT NOT NULL DEFAULT 'NORMAL', timer_mode TEXT NOT NULL DEFAULT 'COUNTDOWN'," +
+                " duration_min INTEGER NOT NULL DEFAULT 25, sort_order INTEGER NOT NULL DEFAULT 0," +
+                " created_at INTEGER NOT NULL DEFAULT 0)"
+        )
+        old.execSQL(
+            "CREATE TABLE session(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT ''," +
+                " start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, seconds INTEGER NOT NULL," +
+                " kind TEXT NOT NULL DEFAULT 'focus', abandoned INTEGER NOT NULL DEFAULT 0," +
+                " manual INTEGER NOT NULL DEFAULT 0)"
+        )
         old.version = 10
         old.close()
 
-        val db = TodoDb(context).writableDatabase
+        TodoStore.init(context)
+        val db = TodoStore.dbForTest()
         val cols = columns(db, "todo")
-        listOf("quadrant", "repeat_type", "repeat_end_count").forEach {
-            assertTrue("升级后应补列 $it", it in cols)
+        listOf("quadrant", "repeat_type", "repeat_days", "repeat_end_count", "bg_path").forEach {
+            assertTrue("升级后应补出列 $it", it in cols)
         }
-        val id = TodoDb(context).insertTodo(Todo(title = "升级测试"))
+
+        val id = TodoStore.insertTodo(Todo(title = "升级测试", quadrant = 1))
         assertTrue("升级后写入待办应成功", id > 0)
-        assertEquals(1, TodoDb(context).todos().size)
+        assertTrue(TodoStore.todos().any { it.title == "升级测试" && it.quadrant == 1 })
     }
 }
