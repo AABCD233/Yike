@@ -67,3 +67,10 @@
 5. **数据层收口**：`TodoStore`/`Countdowns` 内部整理，UI 不再写重复的日期/时长计算
 6. **统一对话框**：全部走 `ui/component/miuix`，静态检查里禁止 Material3 AlertDialog
 7. 每批合并后跑 `yike check` + CI，保持可发布状态
+
+## 功能候选：暂停 App（Shizuku / ADB）
+
+- 申请 Shizuku 授权，通过 ADB 能力「暂停」指定的应用（如 `pm suspend <pkg>` / `am force-stop <pkg>`，需确认可恢复）
+- 用途：专注时一键冻结容易分心的 App，而不是只靠自制力
+- 需要：Shizuku 依赖、授权引导、应用选择列表、暂停/恢复状态记录、失败回退提示
+- 注意：不同 Android 版本/ROM 行为不同，恢复必须可靠，避免把用户应用卡死
