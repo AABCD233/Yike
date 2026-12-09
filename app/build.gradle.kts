@@ -164,7 +164,6 @@ dependencies {
     implementation(libs.material.kolor)
 
     testImplementation(libs.junit)
-    testImplementation("org.xerial:sqlite-jdbc:3.50.3.0")
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.kotlinx.serialization.json)
     androidTestImplementation(libs.androidx.test.junit)

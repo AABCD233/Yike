@@ -158,8 +158,6 @@ object TodoStore {
     private val db: SQLiteDatabase
         get() = requireNotNull(helper) { "TodoStore.init() 未调用" }.writableDatabase
 
-    /** 仅供单元测试断言表结构 */
-    fun dbForTest(): SQLiteDatabase = db
 
     fun dayKey(date: LocalDate = LocalDate.now()): String = date.format(DAY_FMT)
 
