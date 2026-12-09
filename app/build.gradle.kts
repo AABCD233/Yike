@@ -96,7 +96,6 @@ android {
     }
 
     testOptions {
-        unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.systemProperty("app.resourcesDir", file("src/main/res").absolutePath)
             it.systemProperty("app.localeFilters", androidResources.localeFilters.joinToString(","))
@@ -165,8 +164,7 @@ dependencies {
     implementation(libs.material.kolor)
 
     testImplementation(libs.junit)
-    testImplementation("org.robolectric:robolectric:4.16.1")
-    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("org.xerial:sqlite-jdbc:3.50.3.0")
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.kotlinx.serialization.json)
     androidTestImplementation(libs.androidx.test.junit)
