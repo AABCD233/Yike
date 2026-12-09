@@ -1,0 +1,134 @@
+package com.yike.focus.data
+
+import java.time.LocalDate
+
+/**
+ * todo.txt 导入：一行一个任务。
+ * 支持 `(A)` 优先级 → 四象限、创建日期、`+项目`、`@上下文`、`key:value`。
+ * 一刻扩展：dur（分钟）/ rounds（轮数）/ mode（COUNTDOWN/COUNTUP/NONE）。
+ */
+object TodoTxt {
+
+    data class Item(
+        val raw: String,
+        val title: String,
+        val quadrant: Int,
+        val project: String?,
+        val note: String,
+        val mode: TimerMode = TimerMode.COUNTDOWN,
+        val durationMin: Int = 25,
+        val totalRounds: Int = 2,
+        val endDate: String? = null,
+        val completed: Boolean = false,
+    )
+
+    private val dateRe = Regex("""^(\d{4}-\d{2}-\d{2})$""")
+    private val prioRe = Regex("""^\(([A-Z])\)\s*""")
+    private val tokenRe = Regex("""(\+[^\s+]+|@[^\s@]+|\b\w+:[^\s:]+)""")
+
+    fun parse(text: String): List<Item> = text.lineSequence()
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+        .mapNotNull { parseLine(it) }
+        .toList()
+
+    fun parseLine(line: String): Item? {
+        var rest = line
+        val completed = rest.startsWith("x ")
+        if (completed) rest = rest.removePrefix("x ").trim()
+
+        var priority: Char? = null
+        prioRe.find(rest)?.let {
+            priority = it.groupValues[1][0]
+            rest = rest.substring(it.range.last + 1)
+        }
+
+        // 完成行：完成日期在前，创建日期在后（这里只跳过一个日期）
+        var createdDate: String? = null
+        dateRe.find(rest.substringBefore(' '))?.let {
+            createdDate = it.groupValues[1]
+            rest = rest.removePrefix(it.value).trim()
+        }
+
+        val tokens = tokenRe.findAll(rest).toList()
+        val project = tokens.firstOrNull { it.value.startsWith("+") }?.value?.removePrefix("+")
+        val context = tokens.filter { it.value.startsWith("@") }
+            .joinToString(" ") { it.value.removePrefix("@") }
+        var due: String? = null
+        var duration: Int? = null
+        var rounds: Int? = null
+        var mode: TimerMode? = null
+        tokens.forEach { t ->
+            val v = t.value
+            when {
+                v.startsWith("due:") -> due = v.removePrefix("due:").takeIf { d ->
+                    runCatching { LocalDate.parse(d) }.isSuccess
+                }
+                v.startsWith("dur:") -> duration = v.removePrefix("dur:").toIntOrNull()
+                v.startsWith("rounds:") -> rounds = v.removePrefix("rounds:").toIntOrNull()
+                v.startsWith("mode:") -> mode = when (v.removePrefix("mode:").uppercase()) {
+                    "COUNTUP" -> TimerMode.COUNTUP
+                    "NONE" -> TimerMode.NONE
+                    "COUNTDOWN" -> TimerMode.COUNTDOWN
+                    else -> null
+                }
+            }
+        }
+
+        val title = rest.replace(tokenRe, "").replace(Regex("""\s{2,}"""), " ").trim()
+        if (title.isBlank()) return null
+
+        val quadrant = when (priority) {
+            'A' -> 0
+            'B' -> 1
+            'C' -> 2
+            else -> 3
+        }
+
+        val noteParts = buildList {
+            if (createdDate != null) add("创建于 $createdDate")
+            if (context.isNotBlank()) add(context)
+        }
+
+        return Item(
+            raw = line,
+            title = title,
+            quadrant = quadrant,
+            project = project,
+            note = noteParts.joinToString(" · "),
+            mode = mode ?: TimerMode.COUNTDOWN,
+            durationMin = duration?.takeIf { it in 1..600 } ?: 25,
+            totalRounds = rounds?.takeIf { it in 1..99 } ?: 2,
+            endDate = due,
+            completed = completed,
+        )
+    }
+
+    /** 真正写入数据库；已存在的清单按名称合并。返回导入条数 */
+    fun import(items: List<Item>): Int {
+        val existingSets = TodoStore.todoSets().associateBy { it.name }
+        var count = 0
+        items.forEach { item ->
+            val setName = item.project
+            val setId = if (setName.isNullOrBlank()) null else {
+                existingSets[setName]?.id
+                    ?: TodoStore.insertTodoSet(TodoSet(name = setName)).also { }
+            }
+            TodoStore.insertTodo(
+                Todo(
+                    title = item.title,
+                    kind = TodoKind.NORMAL,
+                    timerMode = item.mode,
+                    durationMin = item.durationMin,
+                    totalRounds = if (item.mode == TimerMode.COUNTDOWN) item.totalRounds else 0,
+                    note = item.note,
+                    endDate = item.endDate,
+                    quadrant = item.quadrant,
+                    setId = setId,
+                )
+            )
+            count++
+        }
+        return count
+    }
+}
