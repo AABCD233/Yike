@@ -26,6 +26,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.ViewList
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -87,6 +90,7 @@ fun TodoScreen(
     val context = LocalContext.current
     var todos by remember { mutableStateOf(TodoStore.todos()) }
     var showAdd by remember { mutableStateOf(false) }
+    var quadrantMode by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Todo?>(null) }
     var detailed by remember { mutableStateOf<Todo?>(null) }
     var deleting by remember { mutableStateOf<Todo?>(null) }
@@ -147,6 +151,18 @@ fun TodoScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("待办", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+            Spacer(Modifier.width(6.dp))
+            IconButton(
+                onClick = { quadrantMode = !quadrantMode },
+                modifier = Modifier.size(30.dp),
+            ) {
+                Icon(
+                    if (quadrantMode) Icons.Rounded.ViewList else Icons.Rounded.GridView,
+                    contentDescription = if (quadrantMode) "列表视图" else "四象限视图",
+                    tint = colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { showLog = true }) {
                 Icon(Icons.Rounded.Edit, contentDescription = "补录专注", tint = colorScheme.onBackground)
@@ -187,6 +203,16 @@ fun TodoScreen(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("还没有待办，点右上角 + 添加", fontSize = 14.sp, color = colorScheme.onSurfaceVariantSummary)
             }
+        } else if (quadrantMode) {
+            QuadrantView(
+                todos = todos,
+                bottomPadding = bottomPadding,
+                onOpen = { detailed = it },
+                onMove = { todo, quadrant ->
+                    TodoStore.updateTodo(todo.copy(quadrant = quadrant))
+                    todos = TodoStore.todos()
+                },
+            )
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

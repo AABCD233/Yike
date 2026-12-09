@@ -10,7 +10,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private const val DB_NAME = "yike.db"
-private const val DB_VERSION = 11
+private const val DB_VERSION = 12
 private val DAY_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
 class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
@@ -44,6 +44,7 @@ class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VER
                 daily_min INTEGER NOT NULL DEFAULT 0,
                 note TEXT NOT NULL DEFAULT '',
                 sort_order INTEGER NOT NULL DEFAULT 0,
+                quadrant INTEGER NOT NULL DEFAULT 3,
                 created_at INTEGER NOT NULL DEFAULT 0,
                 bg_path TEXT,
                 break_min INTEGER NOT NULL DEFAULT 5,
@@ -86,6 +87,9 @@ class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VER
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 9) {
             // 9 只是占位版本号，没有结构变化
+        }
+        if (oldVersion < 12) {
+            runCatching { db.execSQL("ALTER TABLE todo ADD COLUMN quadrant INTEGER NOT NULL DEFAULT 3") }
         }
         if (oldVersion < 11) {
             // 10 版新建的库里缺这几列（建表语句漏了），这里补齐；已存在的会报错，忽略即可
@@ -188,6 +192,7 @@ object TodoStore {
                     dailyMin = c.getInt(c.getColumnIndexOrThrow("daily_min")),
                     note = c.getString(c.getColumnIndexOrThrow("note")),
                     sortOrder = c.getInt(c.getColumnIndexOrThrow("sort_order")),
+                    quadrant = c.getInt(c.getColumnIndexOrThrow("quadrant")),
                     createdAt = c.getLong(c.getColumnIndexOrThrow("created_at")),
                     bgPath = if (c.isNull(c.getColumnIndexOrThrow("bg_path"))) null
                     else c.getString(c.getColumnIndexOrThrow("bg_path")),
@@ -233,6 +238,7 @@ object TodoStore {
             put("note", todo.note)
             // 新建待办排到同组末尾，避免大量 0 导致排序不稳定
             put("sort_order", if (todo.sortOrder != 0) todo.sortOrder else (nextSortOrder(todo.setId)))
+            put("quadrant", todo.quadrant)
             put("created_at", todo.createdAt)
             if (todo.bgPath != null) put("bg_path", todo.bgPath) else putNull("bg_path")
             put("break_min", todo.breakMin)
@@ -268,6 +274,7 @@ object TodoStore {
             put("note", todo.note)
             // 新建待办排到同组末尾，避免大量 0 导致排序不稳定
             put("sort_order", if (todo.sortOrder != 0) todo.sortOrder else (nextSortOrder(todo.setId)))
+            put("quadrant", todo.quadrant)
             if (todo.bgPath != null) put("bg_path", todo.bgPath) else putNull("bg_path")
             put("break_min", todo.breakMin)
             put("long_break_min", todo.longBreakMin)
@@ -351,6 +358,7 @@ object TodoStore {
                     name = c.getString(c.getColumnIndexOrThrow("name")),
                     color = c.getInt(c.getColumnIndexOrThrow("color")),
                     sortOrder = c.getInt(c.getColumnIndexOrThrow("sort_order")),
+                    quadrant = c.getInt(c.getColumnIndexOrThrow("quadrant")),
                     restMin = c.getInt(c.getColumnIndexOrThrow("rest_min")),
                     longRestMin = c.getInt(c.getColumnIndexOrThrow("long_rest_min")),
                     autoNext = c.getInt(c.getColumnIndexOrThrow("auto_next")) != 0,

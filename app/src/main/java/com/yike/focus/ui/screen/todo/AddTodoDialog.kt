@@ -53,6 +53,7 @@ fun AddTodoDialog(
 ) {
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var kind by remember { mutableStateOf(initial?.kind ?: TodoKind.NORMAL) }
+    var quadrant by remember { mutableStateOf(initial?.quadrant ?: 3) }
     var mode by remember { mutableStateOf(initial?.timerMode ?: TimerMode.COUNTDOWN) }
     var minutes by remember { mutableStateOf(initial?.durationMin ?: 25) }
     var hoursText by remember { mutableStateOf(initial?.targetHours?.takeIf { it > 0f }?.toString() ?: "") }
@@ -247,6 +248,15 @@ fun AddTodoDialog(
             }
 
             Spacer(Modifier.height(14.dp))
+            Text("四象限", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                quadrantNames.forEachIndexed { index, name ->
+                    Chip(name, quadrant == index) { quadrant = index }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
             Text("计时方式", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -417,6 +427,7 @@ fun AddTodoDialog(
                                 reminderHour = reminderHour,
                                 reminderMinute = reminderMinute,
                                 totalRounds = totalRounds,
+                                quadrant = quadrant,
                                 habitPerWeek = repeatDays.size,
                                 repeatType = if (kind == TodoKind.HABIT) repeatType else com.yike.focus.data.RepeatType.NONE,
                                 repeatDays = repeatDays.sorted().joinToString(","),

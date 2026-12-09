@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -90,6 +91,7 @@ internal fun TaskDetailDialog(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onDelete: () -> Unit,
+    onQuadrant: (Int) -> Unit = {},
 ) {
     val count = remember(todo.id) { TodoStore.todayCount(todo.id) }
     val seconds = remember(todo.id) { TodoStore.todaySeconds(todo.id) }

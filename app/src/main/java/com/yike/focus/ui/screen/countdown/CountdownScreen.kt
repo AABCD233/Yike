@@ -119,13 +119,13 @@ fun CountdownScreen(navController: Navigator) {
     Box(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 6.dp, end = 8.dp, top = 6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = { navController.pop() }) {
-                    // 倒数日是底栏页面，没有返回键
-                }
-                Text("倒数日", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+                Text("倒数日", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { creating = true }) {
                     Icon(Icons.Rounded.Add, contentDescription = "添加", tint = colorScheme.onBackground)

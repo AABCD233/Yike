@@ -40,6 +40,8 @@ data class Todo(
     val dailyMin: Int = 0,
     val note: String = "",
     val sortOrder: Int = 0,
+    /** 四象限：0 重要紧急 / 1 重要不紧急 / 2 不重要紧急 / 3 不重要不紧急 */
+    val quadrant: Int = 3,
     val createdAt: Long = System.currentTimeMillis(),
     /** 卡片背景图，存在 filesDir 下的绝对路径 */
     val bgPath: String? = null,
