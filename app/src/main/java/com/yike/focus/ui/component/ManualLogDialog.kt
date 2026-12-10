@@ -68,7 +68,7 @@ fun BackfillStartDialog(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Text("哪条待办（可不选）", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+            Text("哪条待办", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(todos.size) { index ->

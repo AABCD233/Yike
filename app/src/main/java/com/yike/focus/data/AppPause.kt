@@ -60,6 +60,12 @@ object AppPause {
         newProcess(command)?.waitFor() == 0
     }.getOrDefault(false)
 
+    /** 记录当前被暂停的包名，供「恢复全部」和状态判断 */
+    private fun setPaused(packages: Set<String>) =
+        prefs().edit().putStringSet("paused_packages", packages).apply()
+
+    fun pausedCount(): Int = prefs().getStringSet("paused_packages", emptySet())?.size ?: 0
+
     /** 暂停已选应用；Shizuku 不可用时给出提示 */
     fun suspendSelected(): Int {
         if (!enabled()) return 0
@@ -75,24 +81,35 @@ object AppPause {
             }
             State.READY -> Unit
         }
-        return selected().count { pkg ->
+        val ok = selected().filter { pkg ->
             shell("pm suspend --user ${android.os.Process.myUid() / 100000} $pkg")
-        }
+        }.toSet()
+        if (ok.isNotEmpty()) setPaused(pausedPackages() + ok)
+        return ok.size
     }
+
+    private fun pausedPackages(): Set<String> =
+        prefs().getStringSet("paused_packages", emptySet())?.toSet() ?: emptySet()
 
     /** 恢复已选应用，返回成功条数 */
     fun resumeSelected(): Int {
         if (state() != State.READY) return 0
-        return selected().count { pkg ->
+        val count = selected().count { pkg ->
             shell("pm unsuspend --user ${android.os.Process.myUid() / 100000} $pkg")
         }
+        setPaused(emptySet())
+        return count
     }
 
     /** 取消所有可能的暂停（退出专注时尽量恢复，避免应用卡在暂停态） */
-    fun resumeAllQuietly() {
-        if (state() != State.READY) return
-        selected().forEach { pkg ->
-            shell("pm unsuspend --user ${android.os.Process.myUid() / 100000} $pkg")
+    fun resumeAllQuietly(): Int {
+        if (state() != State.READY) return 0
+        val targets = pausedPackages() + selected()
+        var count = 0
+        targets.forEach { pkg ->
+            if (shell("pm unsuspend --user ${android.os.Process.myUid() / 100000} $pkg")) count++
         }
+        setPaused(emptySet())
+        return count
     }
 }

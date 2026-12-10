@@ -60,16 +60,6 @@ fun FocusSettingsScreen() {
 
         Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             SwitchPreference(
-                title = "隐藏今天不用做的习惯",
-                summary = "关闭时这些待办会置灰排在列表最后",
-                checked = hideRest,
-                onCheckedChange = { on ->
-                    hideRest = on
-                    com.yike.focus.data.Repeat.hideUnscheduled = on
-                    com.yike.focus.data.Repeat.version.value++
-                },
-            )
-            SwitchPreference(
                 title = "自动开始休息",
                 summary = "番茄结束直接进休息倒计时，不用再点一下",
                 checked = autoBreak,

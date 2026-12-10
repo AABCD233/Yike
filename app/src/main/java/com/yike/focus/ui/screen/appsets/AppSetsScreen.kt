@@ -51,6 +51,8 @@ fun AppSetsScreen(
     var deleting by remember { mutableStateOf<AppSet?>(null) }
     var shizuku by remember { mutableStateOf(AppPause.state()) }
     var pauseEnabled by remember { mutableStateOf(AppPause.enabled()) }
+    var pausedCount by remember { mutableStateOf(AppPause.pausedCount()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { pausedCount = AppPause.pausedCount() }
     val hasBlockSet = sets.any { it.purpose == 2 }
 
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
@@ -97,20 +99,36 @@ fun AppSetsScreen(
                                 else colorScheme.onSurfaceVariantSummary,
                             )
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                val granted = shizuku == AppPause.State.READY
                                 TextButton(
-                                    text = "申请授权",
+                                    text = if (granted) "已授权" else "申请授权",
+                                    enabled = !granted,
                                     onClick = {
                                         AppPause.requestPermission()
                                         shizuku = AppPause.state()
                                     },
                                     modifier = Modifier.weight(1f),
+                                    colors = if (!granted) top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary()
+                                    else top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(),
                                 )
                                 TextButton(
                                     text = if (pauseEnabled) "已开启暂停" else "开启暂停",
+                                    enabled = pauseEnabled || granted,
                                     onClick = {
                                         pauseEnabled = !pauseEnabled
                                         AppPause.setEnabled(pauseEnabled)
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    colors = if (!pauseEnabled && granted) top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary()
+                                    else top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(),
+                                )
+                                TextButton(
+                                    text = "恢复全部${if (pausedCount > 0) "($pausedCount)" else ""}",
+                                    enabled = pausedCount > 0,
+                                    onClick = {
+                                        AppPause.resumeAllQuietly()
+                                        pausedCount = AppPause.pausedCount()
                                     },
                                     modifier = Modifier.weight(1f),
                                 )

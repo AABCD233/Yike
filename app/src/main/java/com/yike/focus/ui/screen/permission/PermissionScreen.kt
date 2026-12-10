@@ -112,6 +112,28 @@ fun PermissionScreen() {
                 )
             }
             item {
+                val shizukuState = remember(tick) { com.yike.focus.data.AppPause.state() }
+                PermissionRow(
+                    icon = Icons.Rounded.Bolt,
+                    title = "Shizuku（可选）",
+                    summary = "专注时暂停分心应用需要它；不装也能正常计时",
+                    granted = shizukuState == com.yike.focus.data.AppPause.State.READY,
+                    actionText = "申请授权",
+                    onAction = {
+                        when (com.yike.focus.data.AppPause.state()) {
+                            com.yike.focus.data.AppPause.State.READY -> Unit
+                            com.yike.focus.data.AppPause.State.NO_PERMISSION ->
+                                com.yike.focus.data.AppPause.requestPermission()
+                            else -> android.widget.Toast.makeText(
+                                context,
+                                "未安装 Shizuku：可先安装 Shizuku 再回来授权（可选）",
+                                android.widget.Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                    },
+                )
+            }
+            item {
                 PermissionRow(
                     icon = Icons.Rounded.Notifications,
                     title = "通知",
