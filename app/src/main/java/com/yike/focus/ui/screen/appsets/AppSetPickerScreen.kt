@@ -61,7 +61,7 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
         apps = withContext(Dispatchers.IO) { InstalledApps.load(com.yike.focus.templateApp) }
     }
 
-    val filtered = remember(apps, query, filter) {
+    val filtered = remember(apps, query, filter, selected) {
         apps.filter { app ->
             val matchFilter = when (filter) {
                 "user" -> !app.isSystem
@@ -72,7 +72,7 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
             matchFilter && (query.isBlank() ||
                 app.label.contains(query, ignoreCase = true) ||
                 app.packageName.contains(query, ignoreCase = true))
-        }
+        }.sortedBy { it.packageName !in selected }
     }
 
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {

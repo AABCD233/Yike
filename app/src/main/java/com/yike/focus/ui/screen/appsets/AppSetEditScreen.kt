@@ -197,7 +197,14 @@ fun AppSetEditScreen(
         TextButton(
             text = "确定",
             onClick = {
-                if (name.isBlank()) return@TextButton
+                if (name.isBlank()) {
+                    android.widget.Toast.makeText(
+                        com.yike.focus.templateApp,
+                        "先给应用集起个名字",
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                    return@TextButton
+                }
                 val saved = AppSets.upsert(
                     com.yike.focus.data.AppSet(
                         id = AppSetDraft.id,

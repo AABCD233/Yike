@@ -52,7 +52,15 @@ fun AppSetsScreen(
     var shizuku by remember { mutableStateOf(AppPause.state()) }
     var pauseEnabled by remember { mutableStateOf(AppPause.enabled()) }
     var pausedCount by remember { mutableStateOf(AppPause.pausedCount()) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { pausedCount = AppPause.pausedCount() }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        pausedCount = AppPause.pausedCount()
+        // 申请授权后 Shizuku 是异步回结果的，这里轮询刷新状态
+        while (true) {
+            kotlinx.coroutines.delay(1200)
+            shizuku = AppPause.state()
+            pausedCount = AppPause.pausedCount()
+        }
+    }
     val hasBlockSet = sets.any { it.purpose == 2 }
 
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
