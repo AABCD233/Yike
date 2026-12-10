@@ -186,7 +186,7 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
                 onBack()
             },
             enabled = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp, vertical = 4.dp),
             colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
         )
     }
