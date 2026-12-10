@@ -1,0 +1,190 @@
+package com.yike.focus.ui.screen.appsets
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yike.focus.data.InstalledApp
+import com.yike.focus.data.InstalledApps
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+
+/** 选择应用（对应霜息的「选择应用」页） */
+@Composable
+fun AppSetPickerScreen(onBack: () -> Unit) {
+    var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("user") }
+    var selected by remember { mutableStateOf(AppSetDraft.packages) }
+
+    LaunchedEffect(Unit) {
+        apps = withContext(Dispatchers.IO) { InstalledApps.load(com.yike.focus.templateApp) }
+    }
+
+    val filtered = remember(apps, query, filter) {
+        apps.filter { app ->
+            val matchFilter = when (filter) {
+                "user" -> !app.isSystem
+                "system" -> app.isSystem
+                "dual" -> app.isDual
+                else -> true
+            }
+            matchFilter && (query.isBlank() ||
+                app.label.contains(query, ignoreCase = true) ||
+                app.packageName.contains(query, ignoreCase = true))
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
+            }
+            Text("选择应用", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+        }
+
+        MiuixTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = "搜索名称或包名",
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf("user" to "用户应用", "dual" to "双开应用", "system" to "系统应用").forEach { (key, label) ->
+                val active = filter == key
+                Card(
+                    modifier = Modifier,
+                    onClick = { filter = key },
+                    showIndication = true,
+                    colors = if (active) top.yukonga.miuix.kmp.basic.CardDefaults.defaultCardColors()
+                    else top.yukonga.miuix.kmp.basic.CardDefaults.defaultCardColors(),
+                ) {
+                    Text(
+                        label,
+                        fontSize = 12.sp,
+                        color = if (active) colorScheme.primary else colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("已选应用（${selected.size}）", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                text = "全选",
+                onClick = { selected = selected + filtered.map { it.packageName } },
+            )
+            TextButton(text = "清空", onClick = { selected = emptySet() })
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = 16.dp, end = 16.dp, bottom = 8.dp,
+            ),
+        ) {
+            items(filtered, key = { it.packageName }) { app ->
+                val checked = app.packageName in selected
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            selected = if (checked) selected - app.packageName else selected + app.packageName
+                        }
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (app.icon != null) {
+                        Image(
+                            bitmap = app.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)),
+                        )
+                    } else {
+                        Spacer(Modifier.size(36.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            app.label,
+                            fontSize = 14.sp,
+                            color = colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            app.packageName,
+                            fontSize = 10.sp,
+                            color = colorScheme.onSurfaceVariantSummary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        if (checked) "✓" else "○",
+                        fontSize = 18.sp,
+                        color = if (checked) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+        }
+
+        TextButton(
+            text = "确定（${selected.size}）",
+            onClick = {
+                AppSetDraft.packages = selected
+                onBack()
+            },
+            enabled = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+        )
+    }
+}

@@ -190,7 +190,17 @@ object AppGuard {
         return found
     }
 
+    /** 旧的锁定白名单（用于迁移） */
+    fun whitelistLegacy(): Set<String> = whitelistAllLegacy()
+
+    private fun whitelistAllLegacy(): Set<String> {
+        val user = prefs().getStringSet("guard_whitelist", emptySet()) ?: emptySet()
+        val defaults = defaultWhitelist().filter { it !in (prefs().getStringSet("guard_disabled_defaults", emptySet()) ?: emptySet()) }
+        return user + defaults
+    }
+
     fun whitelist(): Set<String> {
+        AppSets.lockSet()?.let { return it.packages }
         val user = prefs().getStringSet("guard_whitelist", emptySet()) ?: emptySet()
         val disabled = prefs().getStringSet("guard_disabled_defaults", emptySet()) ?: emptySet()
         return (user + defaultPackages()) - disabled

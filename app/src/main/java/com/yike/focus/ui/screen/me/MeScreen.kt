@@ -259,10 +259,10 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
         item {
             Card {
                 ArrowPreference(
-                    title = "专注屏蔽",
-                    summary = "用 Shizuku 在专注时暂停分心应用",
+                    title = "应用集管理",
+                    summary = "管理专注屏蔽与锁机白名单的应用集合",
                     startAction = { PrefIcon(Icons.Rounded.Block) },
-                    onClick = { navController.push(com.yike.focus.ui.navigation3.Route.PauseApps) },
+                    onClick = { navController.push(com.yike.focus.ui.navigation3.Route.AppSets) },
                 )
                 ArrowPreference(
                     title = "存储空间",

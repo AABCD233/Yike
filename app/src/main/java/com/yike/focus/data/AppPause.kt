@@ -17,8 +17,13 @@ object AppPause {
     fun enabled(): Boolean = prefs().getBoolean("pause_apps_enabled", false)
     fun setEnabled(value: Boolean) = prefs().edit().putBoolean("pause_apps_enabled", value).apply()
 
-    fun selected(): Set<String> =
+    fun selectedLegacy(): Set<String> =
         prefs().getStringSet("pause_apps", emptySet())?.toSet() ?: emptySet()
+
+    /** 当前「专注屏蔽」应用集里的包名 */
+    fun selected(): Set<String> =
+        AppSets.pauseSet()?.packages
+            ?: selectedLegacy()
 
     fun setSelected(packages: Set<String>) =
         prefs().edit().putStringSet("pause_apps", packages).apply()

@@ -289,8 +289,31 @@ class MainActivity : ComponentActivity() {
                             entry<Route.Whitelist>(swipeDismiss = swipeDismiss) { WhitelistScreen(navigator) }
                             entry<Route.WhitelistOpen>(swipeDismiss = swipeDismiss) { WhitelistOpenScreen(navigator) }
                             entry<Route.Boost>(swipeDismiss = swipeDismiss) { BoostScreen() }
-                            entry<Route.PauseApps>(swipeDismiss = swipeDismiss) {
-                                com.yike.focus.ui.screen.pause.PauseAppsScreen(onBack = { navigator.pop() })
+                            entry<Route.AppSets>(swipeDismiss = swipeDismiss) {
+                                com.yike.focus.ui.screen.appsets.AppSetsScreen(
+                                    onBack = { navigator.pop() },
+                                    onNew = {
+                                        com.yike.focus.ui.screen.appsets.AppSetDraft.reset()
+                                        navigator.push(Route.AppSetEdit)
+                                    },
+                                    onEdit = { set ->
+                                        com.yike.focus.ui.screen.appsets.AppSetDraft.load(
+                                            set,
+                                            com.yike.focus.data.AppSets.pauseSetId() == set.id,
+                                        )
+                                        navigator.push(Route.AppSetEdit)
+                                    },
+                                )
+                            }
+                            entry<Route.AppSetEdit>(swipeDismiss = swipeDismiss) {
+                                com.yike.focus.ui.screen.appsets.AppSetEditScreen(
+                                    onBack = { navigator.pop() },
+                                    onPickApps = { navigator.push(Route.AppSetPicker) },
+                                    onDone = { navigator.pop() },
+                                )
+                            }
+                            entry<Route.AppSetPicker>(swipeDismiss = swipeDismiss) {
+                                com.yike.focus.ui.screen.appsets.AppSetPickerScreen(onBack = { navigator.pop() })
                             }
                             entry<Route.Music>(swipeDismiss = swipeDismiss) { MusicScreen(navigator) }
                             entry<Route.Finish>(swipeDismiss = NavSwipeDirection.None) { FinishScreen(navigator) }
