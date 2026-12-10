@@ -61,7 +61,7 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
         apps = withContext(Dispatchers.IO) { InstalledApps.load(com.yike.focus.templateApp) }
     }
 
-    val filtered = remember(apps, query, filter, selected) {
+    val filtered = remember(apps, query, filter) {
         apps.filter { app ->
             val matchFilter = when (filter) {
                 "user" -> !app.isSystem
@@ -72,7 +72,13 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
             matchFilter && (query.isBlank() ||
                 app.label.contains(query, ignoreCase = true) ||
                 app.packageName.contains(query, ignoreCase = true))
-        }.sortedBy { it.packageName !in selected }
+        }
+    }
+    val selectedApps = remember(apps, selected) {
+        apps.filter { it.packageName in selected }.sortedBy { it.label.lowercase() }
+    }
+    val otherApps = remember(filtered, selected) {
+        filtered.filter { it.packageName !in selected }
     }
 
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
@@ -140,53 +146,35 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
                 start = 16.dp, end = 16.dp, bottom = 8.dp,
             ),
         ) {
-            items(filtered, key = { it.packageName }) { app ->
-                val checked = app.packageName in selected
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable {
-                            selected = if (checked) selected - app.packageName else selected + app.packageName
-                        }
-                        .padding(horizontal = 6.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (app.icon != null) {
-                        Image(
-                            bitmap = app.icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)),
-                        )
-                    } else {
-                        Spacer(Modifier.size(36.dp))
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            app.label,
-                            fontSize = 14.sp,
-                            color = colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            app.packageName,
-                            fontSize = 10.sp,
-                            color = colorScheme.onSurfaceVariantSummary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+            if (selectedApps.isNotEmpty()) {
+                item {
                     Text(
-                        if (checked) "✓" else "○",
-                        fontSize = 18.sp,
-                        color = if (checked) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
+                        "已选应用（${selectedApps.size}）",
+                        fontSize = 12.sp,
+                        color = colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    )
+                }
+                items(selectedApps, key = { it.packageName }) { app ->
+                    AppPickRow(app, checked = true) {
+                        selected = selected - app.packageName
+                    }
+                }
+                item {
+                    Text(
+                        "全部应用",
+                        fontSize = 12.sp,
+                        color = colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
                     )
                 }
             }
+            items(otherApps, key = { it.packageName }) { app ->
+                AppPickRow(app, checked = false) {
+                    selected = selected + app.packageName
+                }
+            }
         }
-
         TextButton(
             text = "确定（${selected.size}）",
             onClick = {
@@ -239,5 +227,50 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+
+@Composable
+private fun AppPickRow(app: InstalledApp, checked: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (app.icon != null) {
+            Image(
+                bitmap = app.icon,
+                contentDescription = null,
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)),
+            )
+        } else {
+            Spacer(Modifier.size(36.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                app.label,
+                fontSize = 14.sp,
+                color = colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                app.packageName,
+                fontSize = 10.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            if (checked) "✓" else "○",
+            fontSize = 18.sp,
+            color = if (checked) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
+        )
     }
 }

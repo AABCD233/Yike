@@ -136,6 +136,10 @@ class MainActivity : ComponentActivity() {
                         .getBoolean("disclaimer_accepted", false)
                 )
             }
+            var showSponsor by remember { mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                if (com.yike.focus.data.SponsorPrompt.shouldShow()) showSponsor = true
+            }
             if (!onboarded && !disclaimerOk) {
                 com.yike.focus.ui.screen.setup.DisclaimerScreen(
                     onAccept = {
@@ -324,6 +328,16 @@ class MainActivity : ComponentActivity() {
                         UiMode.Material -> androidx.compose.material3.Scaffold {
                             navDisplay()
                             com.yike.focus.ui.component.UpdateDialog()
+                            if (showSponsor) {
+                                com.yike.focus.ui.component.SponsorDialog(
+                                    title = "如果您觉得「一刻」不错，不妨赞助开发者吧(T_T)",
+                                    summary = "自愿赞助，本app不强制收费",
+                                    onDismiss = {
+                                        showSponsor = false
+                                        com.yike.focus.data.SponsorPrompt.markShown()
+                                    },
+                                )
+                            }
                             com.yike.focus.ui.component.ShareCardDialog()
                             // 完成待办/清单的恭喜弹窗：全局渲染，不依赖当前落在哪一页
                             com.yike.focus.data.RoundEvent.celebrateTitle?.let { name ->
@@ -363,6 +377,16 @@ class MainActivity : ComponentActivity() {
                         UiMode.Miuix -> Scaffold {
                             navDisplay()
                             com.yike.focus.ui.component.UpdateDialog()
+                            if (showSponsor) {
+                                com.yike.focus.ui.component.SponsorDialog(
+                                    title = "如果您觉得「一刻」不错，不妨赞助开发者吧(T_T)",
+                                    summary = "自愿赞助，本app不强制收费",
+                                    onDismiss = {
+                                        showSponsor = false
+                                        com.yike.focus.data.SponsorPrompt.markShown()
+                                    },
+                                )
+                            }
                             com.yike.focus.ui.component.ShareCardDialog()
                             // 完成待办/清单的恭喜弹窗：全局渲染，不依赖当前落在哪一页
                             com.yike.focus.data.RoundEvent.celebrateTitle?.let { name ->

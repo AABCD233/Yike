@@ -20,11 +20,15 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 @Composable
-fun SponsorDialog(onDismiss: () -> Unit) {
+fun SponsorDialog(
+    onDismiss: () -> Unit,
+    title: String = "给开发者回回血(｡･ω･｡)",
+    summary: String = "自愿赞助，本app不强制收费",
+) {
     OverlayDialog(
         show = true,
-        title = "给开发者回回血(｡･ω･｡)",
-        summary = "自愿赞助，本app不强制收费",
+        title = title,
+        summary = summary,
         onDismissRequest = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
