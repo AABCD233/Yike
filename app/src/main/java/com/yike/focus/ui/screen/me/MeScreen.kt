@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Repeat
@@ -257,6 +258,12 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
 
         item {
             Card {
+                ArrowPreference(
+                    title = "专注屏蔽",
+                    summary = "用 Shizuku 在专注时暂停分心应用",
+                    startAction = { PrefIcon(Icons.Rounded.Block) },
+                    onClick = { navController.push(com.yike.focus.ui.navigation3.Route.PauseApps) },
+                )
                 ArrowPreference(
                     title = "存储空间",
                     summary = "共占用 " + com.yike.focus.data.StorageStats.format(

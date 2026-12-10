@@ -140,6 +140,7 @@ object FocusTimer {
             fromSet = fromSet,
         )
         persist()
+        runCatching { AppPause.suspendSelected() }
     }
 
     fun startLock(minutes: Int) {
@@ -154,6 +155,11 @@ object FocusTimer {
         persist()
     }
 
+    /** 休息时解除暂停，让用户能自由用机 */
+    fun resumePausedApps() {
+        runCatching { AppPause.resumeAllQuietly() }
+    }
+
     fun startRest(
         minutes: Int,
         long: Boolean = false,
@@ -161,6 +167,7 @@ object FocusTimer {
         todoTitle: String = "休息",
         fromSet: Boolean = false,
     ) {
+        runCatching { AppPause.resumeAllQuietly() }
         _state.value = State(
             todoId = todoId,
             title = todoTitle,
@@ -171,6 +178,7 @@ object FocusTimer {
             fromSet = fromSet,
         )
         persist()
+        runCatching { AppPause.suspendSelected() }
     }
 
     fun startFree(title: String, minutes: Int) {

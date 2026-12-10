@@ -73,6 +73,10 @@ sealed interface Route : NavKey, Parcelable {
 
     @Parcelize
     @Serializable
+    data object PauseApps : Route
+
+    @Parcelize
+    @Serializable
     data object Music : Route
 
     @Parcelize

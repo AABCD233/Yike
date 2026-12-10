@@ -289,6 +289,9 @@ class MainActivity : ComponentActivity() {
                             entry<Route.Whitelist>(swipeDismiss = swipeDismiss) { WhitelistScreen(navigator) }
                             entry<Route.WhitelistOpen>(swipeDismiss = swipeDismiss) { WhitelistOpenScreen(navigator) }
                             entry<Route.Boost>(swipeDismiss = swipeDismiss) { BoostScreen() }
+                            entry<Route.PauseApps>(swipeDismiss = swipeDismiss) {
+                                com.yike.focus.ui.screen.pause.PauseAppsScreen(onBack = { navController.pop() })
+                            }
                             entry<Route.Music>(swipeDismiss = swipeDismiss) { MusicScreen(navigator) }
                             entry<Route.Finish>(swipeDismiss = NavSwipeDirection.None) { FinishScreen(navigator) }
                             entry<Route.FocusSettings>(swipeDismiss = swipeDismiss) { FocusSettingsScreen() }
