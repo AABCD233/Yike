@@ -29,9 +29,13 @@ object Backup {
         TodoStore.todoSets().forEach { set ->
             setsArray.put(
                 JSONObject().apply {
+                    put("id", set.id)
                     put("name", set.name)
                     put("color", set.color)
                     put("sortOrder", set.sortOrder)
+                    put("restMin", set.restMin)
+                    put("longRestMin", set.longRestMin)
+                    put("autoNext", set.autoNext)
                 }
             )
         }
@@ -53,6 +57,23 @@ object Backup {
                     put("note", todo.note)
                     put("createdAt", todo.createdAt)
                     put("bgPath", todo.bgPath ?: JSONObject.NULL)
+                    put("sortOrder", todo.sortOrder)
+                    put("quadrant", todo.quadrant)
+                    put("breakMin", todo.breakMin)
+                    put("longBreakMin", todo.longBreakMin)
+                    put("rounds", todo.rounds)
+                    put("totalRounds", todo.totalRounds)
+                    put("habitPerWeek", todo.habitPerWeek)
+                    put("reminderEnabled", todo.reminderEnabled)
+                    put("reminderHour", todo.reminderHour)
+                    put("reminderMinute", todo.reminderMinute)
+                    put("repeatType", todo.repeatType.name)
+                    put("repeatDays", todo.repeatDays)
+                    put("repeatInterval", todo.repeatInterval)
+                    put("repeatEnd", todo.repeatEnd.name)
+                    put("repeatEndDate", todo.repeatEndDate ?: JSONObject.NULL)
+                    put("repeatEndCount", todo.repeatEndCount)
+                    put("repeatDoneCount", todo.repeatDoneCount)
                 }
             )
         }
@@ -233,14 +254,27 @@ object Backup {
         var sessions = 0
 
         val nameToId = TodoStore.todoSets().associate { it.name to it.id }.toMutableMap()
+        val oldSetToNew = mutableMapOf<Long, Long>()
         val setsJson = root.optJSONArray("sets") ?: JSONArray()
         for (i in 0 until setsJson.length()) {
             val o = setsJson.getJSONObject(i)
             val name = o.optString("name").ifBlank { "未命名集合" }
-            if (nameToId.containsKey(name)) continue
+            val existing = nameToId[name]
+            if (existing != null) {
+                oldSetToNew[o.optLong("id", -1)] = existing
+                continue
+            }
             val id = TodoStore.insertTodoSet(
-                TodoSet(name = name, color = o.optInt("color", 0), sortOrder = o.optInt("sortOrder", 0))
+                TodoSet(
+                    name = name,
+                    color = o.optInt("color", 0),
+                    sortOrder = o.optInt("sortOrder", 0),
+                    restMin = o.optInt("restMin", 5),
+                    longRestMin = o.optInt("longRestMin", 15),
+                    autoNext = o.optBoolean("autoNext", false),
+                )
             )
+            oldSetToNew[o.optLong("id", -1)] = id
             nameToId[name] = id
             sets++
         }
@@ -250,7 +284,7 @@ object Backup {
             val o = todosJson.getJSONObject(i)
             val title = o.optString("title")
             if (title.isBlank()) continue
-            todoStoreInsert(title, o)
+            todoStoreInsert(title, o, oldSetToNew)
             todos++
         }
 
@@ -276,7 +310,11 @@ object Backup {
         return ImportResult(sets, todos, sessions)
     }
 
-    private fun todoStoreInsert(title: String, o: JSONObject) {
+    private fun todoStoreInsert(
+        title: String,
+        o: JSONObject,
+        oldSetToNew: Map<Long, Long> = emptyMap(),
+    ) {
         TodoStore.insertTodo(
             Todo(
                 title = title,
@@ -285,7 +323,9 @@ object Backup {
                 timerMode = runCatching { TimerMode.valueOf(o.optString("timerMode", "COUNTDOWN")) }
                     .getOrDefault(TimerMode.COUNTDOWN),
                 durationMin = o.optInt("durationMin", 25),
-                setId = null,
+                setId = o.optLong("setId", -1L).takeIf { it > 0 }?.let { old ->
+                    oldSetToNew[old]
+                },
                 targetHours = o.optDouble("targetHours", 0.0).toFloat(),
                 startDate = o.optString("startDate").takeIf { it.isNotBlank() && it != "null" },
                 endDate = o.optString("endDate").takeIf { it.isNotBlank() && it != "null" },
@@ -293,6 +333,25 @@ object Backup {
                 note = o.optString("note"),
                 createdAt = o.optLong("createdAt", System.currentTimeMillis()),
                 bgPath = o.optString("bgPath").takeIf { it.isNotBlank() && it != "null" },
+                sortOrder = o.optInt("sortOrder", 0),
+                quadrant = o.optInt("quadrant", 3),
+                breakMin = o.optInt("breakMin", 5),
+                longBreakMin = o.optInt("longBreakMin", 15),
+                rounds = o.optInt("rounds", 4),
+                totalRounds = o.optInt("totalRounds", 2),
+                habitPerWeek = o.optInt("habitPerWeek", 0),
+                reminderEnabled = o.optBoolean("reminderEnabled", false),
+                reminderHour = o.optInt("reminderHour", 9),
+                reminderMinute = o.optInt("reminderMinute", 0),
+                repeatType = runCatching { RepeatType.valueOf(o.optString("repeatType", "NONE")) }
+                    .getOrDefault(RepeatType.NONE),
+                repeatDays = o.optString("repeatDays", ""),
+                repeatInterval = o.optInt("repeatInterval", 1),
+                repeatEnd = runCatching { RepeatEnd.valueOf(o.optString("repeatEnd", "NEVER")) }
+                    .getOrDefault(RepeatEnd.NEVER),
+                repeatEndDate = o.optString("repeatEndDate").takeIf { it.isNotBlank() && it != "null" },
+                repeatEndCount = o.optInt("repeatEndCount", 0),
+                repeatDoneCount = o.optInt("repeatDoneCount", 0),
             )
         )
     }
