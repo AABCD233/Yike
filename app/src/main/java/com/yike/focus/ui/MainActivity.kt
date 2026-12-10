@@ -290,7 +290,7 @@ class MainActivity : ComponentActivity() {
                             entry<Route.WhitelistOpen>(swipeDismiss = swipeDismiss) { WhitelistOpenScreen(navigator) }
                             entry<Route.Boost>(swipeDismiss = swipeDismiss) { BoostScreen() }
                             entry<Route.PauseApps>(swipeDismiss = swipeDismiss) {
-                                com.yike.focus.ui.screen.pause.PauseAppsScreen(onBack = { navController.pop() })
+                                com.yike.focus.ui.screen.pause.PauseAppsScreen(onBack = { navigator.pop() })
                             }
                             entry<Route.Music>(swipeDismiss = swipeDismiss) { MusicScreen(navigator) }
                             entry<Route.Finish>(swipeDismiss = NavSwipeDirection.None) { FinishScreen(navigator) }

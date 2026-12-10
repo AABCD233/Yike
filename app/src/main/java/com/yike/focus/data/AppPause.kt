@@ -1,6 +1,7 @@
 package com.yike.focus.data
 
 import android.content.Context
+import com.yike.focus.templateApp
 import android.content.pm.PackageManager
 
 /**
@@ -37,9 +38,20 @@ object AppPause {
         runCatching { rikka.shizuku.Shizuku.requestPermission(1001) }
     }
 
+    private fun newProcess(command: String): Process? = runCatching {
+        // newProcess 被标注为库内部 API，编译期不可见，运行时反射调用
+        val method = rikka.shizuku.Shizuku::class.java.getMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java,
+        )
+        method.isAccessible = true
+        method.invoke(null, arrayOf("sh", "-c", command), null, null) as? Process
+    }.getOrNull()
+
     private fun shell(command: String): Boolean = runCatching {
-        val process = rikka.shizuku.Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
-        process.waitFor() == 0
+        newProcess(command)?.waitFor() == 0
     }.getOrDefault(false)
 
     /** 暂停已选应用，返回成功条数 */

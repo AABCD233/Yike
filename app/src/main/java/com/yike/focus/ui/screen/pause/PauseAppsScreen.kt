@@ -106,15 +106,26 @@ fun PauseAppsScreen(onBack: () -> Unit) {
                         },
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(
-                        text = if (enabled) "已开启暂停" else "开关：关闭",
-                        onClick = {
-                            enabled = !enabled
-                            AppPause.setEnabled(enabled)
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = if (enabled) top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary() else null,
-                    )
+                    if (enabled) {
+                        TextButton(
+                            text = "已开启暂停",
+                            onClick = {
+                                enabled = false
+                                AppPause.setEnabled(false)
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                        )
+                    } else {
+                        TextButton(
+                            text = "开关：关闭",
+                            onClick = {
+                                enabled = true
+                                AppPause.setEnabled(true)
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
