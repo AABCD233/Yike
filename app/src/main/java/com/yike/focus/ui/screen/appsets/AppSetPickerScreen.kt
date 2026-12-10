@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,6 +25,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,6 +54,8 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("user") }
     var selected by remember { mutableStateOf(AppSetDraft.packages) }
+    var warnSystem by remember { mutableStateOf(false) }
+    var countdown by remember { mutableIntStateOf(5) }
 
     LaunchedEffect(Unit) {
         apps = withContext(Dispatchers.IO) { InstalledApps.load(com.yike.focus.templateApp) }
@@ -72,13 +77,16 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
 
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 6.dp, end = 16.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
                 Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
             }
-            Text("选择应用", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+            Text("选择应用", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
         }
 
         MiuixTextField(
@@ -182,12 +190,54 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
         TextButton(
             text = "确定（${selected.size}）",
             onClick = {
-                AppSetDraft.packages = selected
-                onBack()
+                val systemSelected = apps.filter { it.isSystem && it.packageName in selected }
+                if (systemSelected.isNotEmpty()) {
+                    countdown = 5
+                    warnSystem = true
+                } else {
+                    AppSetDraft.packages = selected
+                    onBack()
+                }
             },
             enabled = true,
-            modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
         )
+    }
+
+    if (warnSystem) {
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            while (countdown > 0) {
+                kotlinx.coroutines.delay(1000)
+                countdown--
+            }
+        }
+        OverlayDialog(
+            show = true,
+            title = "包含系统应用",
+            summary = "系统应用被暂停/限制后可能影响手机正常使用（如设置、电话、桌面）。请确认你了解风险。",
+            onDismissRequest = { warnSystem = false },
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    text = "取消",
+                    onClick = { warnSystem = false },
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = if (countdown > 0) "确定（${countdown}）" else "确定",
+                    onClick = {
+                        if (countdown == 0) {
+                            AppSetDraft.packages = selected
+                            warnSystem = false
+                            onBack()
+                        }
+                    },
+                    enabled = countdown == 0,
+                    modifier = Modifier.weight(1f),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
     }
 }

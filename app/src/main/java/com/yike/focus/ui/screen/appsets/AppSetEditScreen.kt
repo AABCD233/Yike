@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,7 +62,7 @@ fun AppSetEditScreen(
     var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
 
     LaunchedEffect(Unit) {
-        apps = withContext(Dispatchers.IO) { InstalledApps.load(com.yike.focus.templateApp, withIcons = false) }
+        apps = withContext(Dispatchers.IO) { InstalledApps.load(com.yike.focus.templateApp) }
     }
     val selectedApps = remember(packages, apps) {
         apps.filter { it.packageName in packages }
@@ -69,7 +70,10 @@ fun AppSetEditScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 6.dp, end = 16.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
@@ -77,7 +81,7 @@ fun AppSetEditScreen(
             }
             Text(
                 if (AppSetDraft.id == 0L) "新建应用集" else "编辑应用集",
-                fontSize = 24.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onBackground,
             )
@@ -167,6 +171,14 @@ fun AppSetEditScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        if (app.icon != null) {
+                            androidx.compose.foundation.Image(
+                                bitmap = app.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(app.label, fontSize = 14.sp, color = colorScheme.onSurface, maxLines = 1)
                             Text(
@@ -211,7 +223,7 @@ fun AppSetEditScreen(
                 }
                 onDone()
             },
-            modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
         )
     }

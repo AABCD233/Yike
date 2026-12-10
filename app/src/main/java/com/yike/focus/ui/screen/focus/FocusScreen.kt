@@ -78,6 +78,9 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun FocusScreen(navController: Navigator) {
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { runCatching { com.yike.focus.data.FocusTimer.resumePausedApps() } }
+    }
     val state by FocusTimer.state.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
     var finishedTitle by remember { mutableStateOf<String?>(null) }

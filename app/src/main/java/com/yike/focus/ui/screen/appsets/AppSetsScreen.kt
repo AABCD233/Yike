@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,13 +55,16 @@ fun AppSetsScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 6.dp, end = 16.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
                 Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
             }
-            Text("应用集", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+            Text("应用集", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onNew) {
                 Icon(Icons.Rounded.Add, contentDescription = "新建应用集", tint = colorScheme.onBackground)
@@ -100,7 +104,7 @@ fun AppSetsScreen(
                                         AppPause.requestPermission()
                                         shizuku = AppPause.state()
                                     },
-                                    modifier = Modifier.weight(1f).height(38.dp),
+                                    modifier = Modifier.weight(1f),
                                 )
                                 TextButton(
                                     text = if (pauseEnabled) "已开启暂停" else "开启暂停",
@@ -108,7 +112,7 @@ fun AppSetsScreen(
                                         pauseEnabled = !pauseEnabled
                                         AppPause.setEnabled(pauseEnabled)
                                     },
-                                    modifier = Modifier.weight(1f).height(38.dp),
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
                         }
@@ -157,7 +161,7 @@ fun AppSetsScreen(
                         Text(
                             "删除",
                             fontSize = 12.sp,
-                            color = colorScheme.onSurfaceVariantSummary,
+                            color = androidx.compose.ui.graphics.Color(0xFFC8432B),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { deleting = set }
@@ -191,7 +195,7 @@ fun AppSetsScreen(
                 TextButton(
                     text = "取消",
                     onClick = { deleting = null },
-                    modifier = Modifier.weight(1f).height(40.dp),
+                    modifier = Modifier.weight(1f),
                 )
                 TextButton(
                     text = "删除",
@@ -199,7 +203,7 @@ fun AppSetsScreen(
                         AppSets.delete(set.id)
                         deleting = null
                     },
-                    modifier = Modifier.weight(1f).height(40.dp),
+                    modifier = Modifier.weight(1f),
                     colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
                 )
             }
