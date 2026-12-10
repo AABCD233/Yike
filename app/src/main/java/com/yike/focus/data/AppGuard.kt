@@ -195,7 +195,9 @@ object AppGuard {
 
     private fun whitelistAllLegacy(): Set<String> {
         val user = prefs().getStringSet("guard_whitelist", emptySet()) ?: emptySet()
-        val defaults = defaultWhitelist().filter { it !in (prefs().getStringSet("guard_disabled_defaults", emptySet()) ?: emptySet()) }
+        val defaults = defaultPackages().filter {
+            it !in (prefs().getStringSet("guard_disabled_defaults", emptySet()) ?: emptySet())
+        }
         return user + defaults
     }
 

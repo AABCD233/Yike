@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -93,18 +94,20 @@ fun AppSetPickerScreen(onBack: () -> Unit) {
         ) {
             listOf("user" to "用户应用", "dual" to "双开应用", "system" to "系统应用").forEach { (key, label) ->
                 val active = filter == key
-                Card(
-                    modifier = Modifier,
-                    onClick = { filter = key },
-                    showIndication = true,
-                    colors = if (active) top.yukonga.miuix.kmp.basic.CardDefaults.defaultCardColors()
-                    else top.yukonga.miuix.kmp.basic.CardDefaults.defaultCardColors(),
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(
+                            if (active) colorScheme.primary.copy(alpha = 0.15f)
+                            else colorScheme.surfaceContainerHigh
+                        )
+                        .clickable { filter = key }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     Text(
                         label,
                         fontSize = 12.sp,
                         color = if (active) colorScheme.primary else colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
             }
