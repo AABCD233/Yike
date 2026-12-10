@@ -297,10 +297,7 @@ class MainActivity : ComponentActivity() {
                                         navigator.push(Route.AppSetEdit)
                                     },
                                     onEdit = { set ->
-                                        com.yike.focus.ui.screen.appsets.AppSetDraft.load(
-                                            set,
-                                            com.yike.focus.data.AppSets.pauseSetId() == set.id,
-                                        )
+                                        com.yike.focus.ui.screen.appsets.AppSetDraft.load(set)
                                         navigator.push(Route.AppSetEdit)
                                     },
                                 )

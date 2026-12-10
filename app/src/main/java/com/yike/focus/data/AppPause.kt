@@ -20,10 +20,11 @@ object AppPause {
     fun selectedLegacy(): Set<String> =
         prefs().getStringSet("pause_apps", emptySet())?.toSet() ?: emptySet()
 
-    /** 当前「专注屏蔽」应用集里的包名 */
-    fun selected(): Set<String> =
-        AppSets.pauseSet()?.packages
-            ?: selectedLegacy()
+    /** 当前所有「专注屏蔽」应用集里的包名 */
+    fun selected(): Set<String> {
+        val sets = AppSets.blockPackages()
+        return sets.ifEmpty { selectedLegacy() }
+    }
 
     fun setSelected(packages: Set<String>) =
         prefs().edit().putStringSet("pause_apps", packages).apply()
@@ -59,9 +60,21 @@ object AppPause {
         newProcess(command)?.waitFor() == 0
     }.getOrDefault(false)
 
-    /** 暂停已选应用，返回成功条数 */
+    /** 暂停已选应用；Shizuku 不可用时给出提示 */
     fun suspendSelected(): Int {
-        if (!enabled() || state() != State.READY) return 0
+        if (!enabled()) return 0
+        when (state()) {
+            State.NOT_INSTALLED -> {
+                android.widget.Toast.makeText(templateApp, "未安装或未启动 Shizuku，无法暂停应用", android.widget.Toast.LENGTH_LONG).show()
+                return 0
+            }
+            State.NO_PERMISSION -> {
+                requestPermission()
+                android.widget.Toast.makeText(templateApp, "请在 Shizuku 中允许一刻的授权", android.widget.Toast.LENGTH_LONG).show()
+                return 0
+            }
+            State.READY -> Unit
+        }
         return selected().count { pkg ->
             shell("pm suspend --user ${android.os.Process.myUid() / 100000} $pkg")
         }

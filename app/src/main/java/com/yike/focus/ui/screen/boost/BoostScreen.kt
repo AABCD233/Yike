@@ -74,7 +74,7 @@ fun BoostScreen() {
                             hardcore = it
                             BoostSettings.hardcore = it
                             if (it && (!AppGuard.hasUsageAccess() || !AppGuard.hasOverlayAccess())) {
-                                navigator.push(Route.Whitelist)
+                                navigator.push(Route.Permissions)
                             }
                         },
                     )
@@ -125,10 +125,10 @@ fun BoostScreen() {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     ArrowPreference(
-                        title = "白名单应用",
-                        summary = "选择计时期间允许使用的应用",
+                        title = "应用集",
+                        summary = "管理专注白名单与专注屏蔽的应用集合",
                         startAction = { BoostIcon(Icons.Rounded.Apps) },
-                        onClick = { navigator.push(Route.Whitelist) },
+                        onClick = { navigator.push(Route.AppSets) },
                     )
                 }
             }

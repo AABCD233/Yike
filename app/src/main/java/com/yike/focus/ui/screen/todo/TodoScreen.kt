@@ -317,7 +317,7 @@ fun TodoScreen(
                 bgMenuFor = todo
                 detailed = null
             },
-            onOpenWhitelist = { detailed = null; navController.push(Route.Whitelist) },
+            onOpenWhitelist = { detailed = null; navController.push(Route.AppSets) },
             onOpenHistory = { detailed = null; navController.push(Route.History) },
             onMoveUp = {
                 TodoStore.moveTodoAll(todo, up = true)

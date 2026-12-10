@@ -3,7 +3,6 @@ package com.yike.focus.ui.screen.appsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,19 +45,12 @@ fun AppSetsScreen(
     onNew: () -> Unit,
     onEdit: (AppSet) -> Unit,
 ) {
-    var sets by remember { mutableStateOf(AppSets.all()) }
-    var pauseId by remember { mutableStateOf(AppSets.pauseSetId()) }
-    var lockId by remember { mutableStateOf(AppSets.lockSetId()) }
-    var pauseEnabled by remember { mutableStateOf(AppPause.enabled()) }
-    var shizuku by remember { mutableStateOf(AppPause.state()) }
-    var pickFor by remember { mutableStateOf<String?>(null) }
+    val version = AppSets.version
+    val sets = remember(version) { AppSets.all() }
     var deleting by remember { mutableStateOf<AppSet?>(null) }
-
-    fun refresh() {
-        sets = AppSets.all()
-        pauseId = AppSets.pauseSetId()
-        lockId = AppSets.lockSetId()
-    }
+    var shizuku by remember { mutableStateOf(AppPause.state()) }
+    var pauseEnabled by remember { mutableStateOf(AppPause.enabled()) }
+    val hasBlockSet = sets.any { it.purpose == 2 }
 
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
@@ -81,71 +72,47 @@ fun AppSetsScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-                        Text(
-                            when (shizuku) {
-                                AppPause.State.READY -> "Shizuku：已授权"
-                                AppPause.State.NO_PERMISSION -> "Shizuku：未授权"
-                                else -> "Shizuku：未安装或未运行"
-                            },
-                            fontSize = 14.sp,
-                            color = if (shizuku == AppPause.State.READY) colorScheme.primary else colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "开始专注时暂停「专注屏蔽」集合里的应用，结束或休息时自动恢复",
-                            fontSize = 12.sp,
-                            color = colorScheme.onSurfaceVariantSummary,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(
-                                text = "申请授权",
-                                onClick = {
-                                    AppPause.requestPermission()
-                                    shizuku = AppPause.state()
-                                },
-                                modifier = Modifier.weight(1f),
+            if (hasBlockSet) {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                            Text(
+                                "专注屏蔽需要 Shizuku（可选高级功能）",
+                                fontSize = 13.sp,
+                                color = colorScheme.onSurface,
                             )
-                            if (pauseEnabled) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                when (shizuku) {
+                                    AppPause.State.READY -> "Shizuku：已授权"
+                                    AppPause.State.NO_PERMISSION -> "Shizuku：未授权"
+                                    else -> "Shizuku：未安装或未启动"
+                                },
+                                fontSize = 12.sp,
+                                color = if (shizuku == AppPause.State.READY) colorScheme.primary
+                                else colorScheme.onSurfaceVariantSummary,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(
-                                    text = "已开启暂停",
+                                    text = "申请授权",
                                     onClick = {
-                                        pauseEnabled = false
-                                        AppPause.setEnabled(false)
+                                        AppPause.requestPermission()
+                                        shizuku = AppPause.state()
                                     },
-                                    modifier = Modifier.weight(1f),
-                                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                                    modifier = Modifier.weight(1f).height(38.dp),
                                 )
-                            } else {
                                 TextButton(
-                                    text = "开启暂停",
+                                    text = if (pauseEnabled) "已开启暂停" else "开启暂停",
                                     onClick = {
-                                        pauseEnabled = true
-                                        AppPause.setEnabled(true)
+                                        pauseEnabled = !pauseEnabled
+                                        AppPause.setEnabled(pauseEnabled)
                                     },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).height(38.dp),
                                 )
                             }
                         }
                     }
-                }
-            }
-
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    UsageRow(
-                        label = "专注屏蔽",
-                        value = sets.firstOrNull { it.id == pauseId }?.name ?: "未选择",
-                        onClick = { pickFor = "pause" },
-                    )
-                    UsageRow(
-                        label = "锁机白名单",
-                        value = sets.firstOrNull { it.id == lockId }?.name ?: "未选择",
-                        onClick = { pickFor = "lock" },
-                    )
                 }
             }
 
@@ -160,46 +127,53 @@ fun AppSetsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(set.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onSurface)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    set.name,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.onSurface,
+                                )
+                                if (set.purpose != 0) {
+                                    Spacer(Modifier.padding(horizontal = 3.dp))
+                                    Text(
+                                        if (set.purpose == 2) "专注屏蔽" else "专注白名单",
+                                        fontSize = 10.sp,
+                                        color = colorScheme.primary,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(colorScheme.primary.copy(alpha = 0.12f))
+                                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                                    )
+                                }
+                            }
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                buildString {
-                                    append("${set.packages.size} 个应用")
-                                    if (set.id == pauseId) append(" · 专注屏蔽")
-                                    if (set.id == lockId) append(" · 锁机白名单")
-                                },
+                                "${set.packages.size} 个应用",
                                 fontSize = 12.sp,
                                 color = colorScheme.onSurfaceVariantSummary,
                             )
                         }
-                        TextButton(text = "删除", onClick = { deleting = set })
+                        Text(
+                            "删除",
+                            fontSize = 12.sp,
+                            color = colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { deleting = set }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
                     }
                 }
             }
-        }
-    }
 
-    pickFor?.let { kind ->
-        OverlayDialog(
-            show = true,
-            title = if (kind == "pause") "选择专注屏蔽应用集" else "选择锁机白名单应用集",
-            onDismissRequest = { pickFor = null },
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                sets.forEach { set ->
-                    TextButton(
-                        text = set.name + "（${set.packages.size}）",
-                        onClick = {
-                            if (kind == "pause") AppSets.setPauseSet(set.id) else AppSets.setLockSet(set.id)
-                            refresh()
-                            pickFor = null
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = if ((kind == "pause" && set.id == pauseId) || (kind == "lock" && set.id == lockId)) {
-                            top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary()
-                        } else {
-                            top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors()
-                        },
+            if (sets.isEmpty()) {
+                item {
+                    Text(
+                        "还没有应用集，点右上角 + 新建",
+                        fontSize = 13.sp,
+                        color = colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(top = 24.dp),
                     )
                 }
             }
@@ -214,30 +188,21 @@ fun AppSetsScreen(
             onDismissRequest = { deleting = null },
         ) {
             Row(modifier = Modifier.fillMaxWidth()) {
-                TextButton(text = "取消", onClick = { deleting = null }, modifier = Modifier.weight(1f))
+                TextButton(
+                    text = "取消",
+                    onClick = { deleting = null },
+                    modifier = Modifier.weight(1f).height(40.dp),
+                )
                 TextButton(
                     text = "删除",
                     onClick = {
                         AppSets.delete(set.id)
-                        refresh()
                         deleting = null
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(40.dp),
                     colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun UsageRow(label: String, value: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, fontSize = 14.sp, color = colorScheme.onSurface)
-        Spacer(Modifier.weight(1f))
-        Text(value, fontSize = 13.sp, color = colorScheme.primary)
     }
 }

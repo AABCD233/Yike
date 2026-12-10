@@ -202,7 +202,7 @@ object AppGuard {
     }
 
     fun whitelist(): Set<String> {
-        AppSets.lockSet()?.let { return it.packages }
+        AppSets.whitelistPackages().let { if (it.isNotEmpty()) return it }
         val user = prefs().getStringSet("guard_whitelist", emptySet()) ?: emptySet()
         val disabled = prefs().getStringSet("guard_disabled_defaults", emptySet()) ?: emptySet()
         return (user + defaultPackages()) - disabled

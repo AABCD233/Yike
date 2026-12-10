@@ -1,6 +1,9 @@
 package com.yike.focus.ui.screen.appsets
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import com.yike.focus.data.AppPause
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,7 +56,7 @@ fun AppSetEditScreen(
     onDone: () -> Unit,
 ) {
     var name by remember { mutableStateOf(AppSetDraft.name) }
-    var isDefault by remember { mutableStateOf(AppSetDraft.isPauseDefault) }
+    var purpose by remember { mutableStateOf(AppSetDraft.purpose) }
     val packages = AppSetDraft.packages
     var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
 
@@ -100,19 +103,36 @@ fun AppSetEditScreen(
             }
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("设为专注屏蔽默认", fontSize = 14.sp, color = colorScheme.onSurface)
-                            Text(
-                                "开始专注时暂停这个集合",
-                                fontSize = 11.sp,
-                                color = colorScheme.onSurfaceVariantSummary,
-                            )
+                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                        Text("用途", fontSize = 14.sp, color = colorScheme.onSurface)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0 to "普通", 1 to "专注白名单", 2 to "专注屏蔽").forEach { (value, label) ->
+                                val active = purpose == value
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(
+                                            if (active) colorScheme.primary.copy(alpha = 0.15f)
+                                            else colorScheme.surfaceContainerHigh
+                                        )
+                                        .clickable { purpose = value }
+                                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                                ) {
+                                    Text(
+                                        label,
+                                        fontSize = 12.sp,
+                                        color = if (active) colorScheme.primary else colorScheme.onSurface,
+                                    )
+                                }
+                            }
                         }
-                        Switch(checked = isDefault, onCheckedChange = { isDefault = it })
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "专注屏蔽会在开始专注时暂停这些应用；专注白名单则作为允许使用的应用。",
+                            fontSize = 11.sp,
+                            color = colorScheme.onSurfaceVariantSummary,
+                        )
                     }
                 }
             }
@@ -171,11 +191,24 @@ fun AppSetEditScreen(
                         id = AppSetDraft.id,
                         name = name.trim(),
                         packages = AppSetDraft.packages,
+                        purpose = purpose,
                     )
                 )
-                if (isDefault) AppSets.setPauseSet(saved.id)
                 AppSetDraft.id = saved.id
-                AppSetDraft.isPauseDefault = isDefault
+                AppSetDraft.purpose = purpose
+                if (purpose == 2) {
+                    if (AppPause.state() == AppPause.State.NOT_INSTALLED) {
+                        android.widget.Toast.makeText(
+                            com.yike.focus.templateApp,
+                            "未安装 Shizuku：应用集会保存，但暂时无法暂停应用",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    } else if (AppPause.state() == AppPause.State.NO_PERMISSION) {
+                        AppPause.requestPermission()
+                    } else {
+                        AppPause.setEnabled(true)
+                    }
+                }
                 onDone()
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
