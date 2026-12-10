@@ -124,6 +124,8 @@ base {
 
 dependencies {
     implementation(libs.androidx.activity.compose)
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material.icons.extended)
