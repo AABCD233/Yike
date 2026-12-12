@@ -37,6 +37,7 @@ import com.yike.focus.R
 import com.yike.focus.ui.UiMode
 import com.yike.focus.ui.component.dialog.rememberLoadingDialog
 import com.yike.focus.ui.component.miuix.SendLogDialog
+import com.yike.focus.ui.navigation3.LocalNavigator
 import com.yike.focus.ui.theme.LocalEnableBlur
 import com.yike.focus.ui.util.BlurredBar
 import com.yike.focus.ui.util.rememberBlurBackdrop
