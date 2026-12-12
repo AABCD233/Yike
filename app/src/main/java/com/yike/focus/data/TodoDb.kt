@@ -558,6 +558,81 @@ object TodoStore {
         return streak
     }
 
+
+    /** 某个区间的专注统计（用于本周/上周、本月/上月对比） */
+    data class PeriodStat(val seconds: Int, val count: Int)
+
+    fun periodStat(from: LocalDate, toExclusive: LocalDate): PeriodStat {
+        val s = summary(dayStartMillis(from), dayStartMillis(toExclusive))
+        return PeriodStat(s.seconds, s.count)
+    }
+
+    /** 本周（周一起）与上周 */
+    fun thisWeekStat(): PeriodStat {
+        val today = LocalDate.now()
+        val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+        return periodStat(monday, monday.plusDays(7))
+    }
+
+    fun lastWeekStat(): PeriodStat {
+        val today = LocalDate.now()
+        val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+        return periodStat(monday.minusDays(7), monday)
+    }
+
+    /** 本月与上月 */
+    fun thisMonthStat(): PeriodStat {
+        val month = LocalDate.now().withDayOfMonth(1)
+        return periodStat(month, month.plusMonths(1))
+    }
+
+    fun lastMonthStat(): PeriodStat {
+        val month = LocalDate.now().withDayOfMonth(1)
+        return periodStat(month.minusMonths(1), month)
+    }
+
+    /** 最专注的小时（0-23），没有记录时返回 null */
+    fun bestHour(days: Int = 30): Int? {
+        val from = LocalDate.now().minusDays((days - 1).toLong())
+        val buckets = IntArray(24)
+        db.rawQuery(
+            "SELECT start_ts, seconds FROM session WHERE kind='focus' AND abandoned=0 AND start_ts >= ?",
+            arrayOf(dayStartMillis(from).toString()),
+        ).use { c ->
+            while (c.moveToNext()) {
+                val cal = java.util.Calendar.getInstance()
+                cal.timeInMillis = c.getLong(0)
+                buckets[cal.get(java.util.Calendar.HOUR_OF_DAY)] += c.getInt(1)
+            }
+        }
+        val best = buckets.indices.maxByOrNull { buckets[it] } ?: return null
+        return if (buckets[best] > 0) best else null
+    }
+
+    /** 按清单统计最近 n 天的专注秒数 */
+    fun secondsBySet(days: Int = 30): List<Triple<String, Int, Int>> {
+        val from = dayStartMillis(LocalDate.now().minusDays((days - 1).toLong()))
+        val out = mutableListOf<Triple<String, Int, Int>>()
+        db.rawQuery(
+            """
+            SELECT COALESCE(s.name, '未分组') AS setName, SUM(se.seconds) AS total, COUNT(*) AS cnt
+            FROM session se
+            LEFT JOIN todo t ON se.todo_id = t.id
+            LEFT JOIN todo_set s ON t.set_id = s.id
+            WHERE se.kind='focus' AND se.start_ts >= ?
+            GROUP BY setName
+            ORDER BY total DESC
+            """.trimIndent(),
+            arrayOf(from.toString()),
+        ).use { c ->
+            while (c.moveToNext()) out += Triple(c.getString(0), c.getInt(1), c.getInt(2))
+        }
+        return out
+    }
+
+    /** 连续专注天数（已有 streakDays，这里给统计页展示用） */
+    fun streak(): Int = streakDays()
+
     /** 最近 n 个月每月专注秒数，index 0 = 最早 */
     fun monthlySeconds(months: Int): List<Pair<String, Int>> {
         val out = mutableListOf<Pair<String, Int>>()

@@ -104,6 +104,87 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
             }
         }
 
+        // 本周 / 本月回顾：和上一周期对比 + 最专注时段 + 连续天数
+        item {
+            val week = remember(range, dayOffset) { TodoStore.thisWeekStat() }
+            val lastWeek = remember(range, dayOffset) { TodoStore.lastWeekStat() }
+            val month = remember(range, dayOffset) { TodoStore.thisMonthStat() }
+            val lastMonth = remember(range, dayOffset) { TodoStore.lastMonthStat() }
+            val bestHour = remember(range, dayOffset) { TodoStore.bestHour(30) }
+            val streak = remember(range, dayOffset) { TodoStore.streak() }
+            Card {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("回顾", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+                    Spacer(Modifier.height(10.dp))
+                    PeriodRow("本周", week.seconds, week.count, lastWeek.seconds, "上周")
+                    Spacer(Modifier.height(8.dp))
+                    PeriodRow("本月", month.seconds, month.count, lastMonth.seconds, "上月")
+                    Spacer(Modifier.height(12.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Metric("连续专注", streak.toString(), "天")
+                        Metric(
+                            "最专注时段",
+                            bestHour?.let { "%02d-%02d".format(it, (it + 1) % 24) } ?: "--",
+                            if (bestHour != null) "点" else "",
+                        )
+                        Metric("本周次数", week.count.toString(), "次")
+                    }
+                }
+            }
+        }
+
+        // 按清单统计（最近 30 天）
+        item {
+            val bySet = remember(range, dayOffset) { TodoStore.secondsBySet(30) }
+            Card {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("按清单（最近 30 天）", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+                    Spacer(Modifier.height(10.dp))
+                    if (bySet.isEmpty()) {
+                        Text("这段时间还没有专注记录", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+                    } else {
+                        val maxSec = bySet.maxOf { it.second }.coerceAtLeast(1)
+                        bySet.take(6).forEach { (name, sec, cnt) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    name,
+                                    fontSize = 12.sp,
+                                    color = colorScheme.onSurface,
+                                    maxLines = 1,
+                                    modifier = Modifier.width(88.dp),
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(10.dp)
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
+                                        .background(colorScheme.surfaceContainerHighest),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .fillMaxWidth((sec.toFloat() / maxSec).coerceIn(0.03f, 1f))
+                                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
+                                            .background(colorScheme.primary),
+                                    )
+                                }
+                                Text(
+                                    "${sec / 60} 分 · ${cnt} 次",
+                                    fontSize = 10.sp,
+                                    color = colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             Card {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -461,5 +542,33 @@ private fun PieChart(slices: List<Float>, modifier: Modifier = Modifier) {
             )
             start += sweep
         }
+    }
+}
+
+
+@Composable
+private fun PeriodRow(label: String, seconds: Int, count: Int, prevSeconds: Int, prevLabel: String) {
+    val diff = seconds - prevSeconds
+    val pct = if (prevSeconds > 0) (diff * 100f / prevSeconds).toInt() else if (seconds > 0) 100 else 0
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, fontSize = 13.sp, color = colorScheme.onSurface, modifier = Modifier.width(44.dp))
+        Text(
+            "${seconds / 60} 分钟 · ${count} 次",
+            fontSize = 13.sp,
+            color = colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            buildString {
+                append(if (diff >= 0) "+" else "")
+                append(pct).append("%")
+                append(" vs ").append(prevLabel)
+            },
+            fontSize = 11.sp,
+            color = if (diff >= 0) colorScheme.primary else Color(0xFFC8432B),
+        )
     }
 }
