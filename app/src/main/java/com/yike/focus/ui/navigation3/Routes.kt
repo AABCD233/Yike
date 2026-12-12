@@ -85,6 +85,9 @@ sealed interface Route : NavKey, Parcelable {
 
     @Parcelize
     @Serializable
+    data object BackupPage : Route
+
+    @Deprecated("已合并到 BackupPage")
     data object WebDavBackup : Route
 
     @Parcelize

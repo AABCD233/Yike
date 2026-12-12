@@ -297,14 +297,8 @@ class MainActivity : ComponentActivity() {
                             entry<Route.Whitelist>(swipeDismiss = swipeDismiss) { WhitelistScreen(navigator) }
                             entry<Route.WhitelistOpen>(swipeDismiss = swipeDismiss) { WhitelistOpenScreen(navigator) }
                             entry<Route.Boost>(swipeDismiss = swipeDismiss) { BoostScreen() }
-                            entry<Route.AutoBackupPage>(swipeDismiss = swipeDismiss) {
-                                com.yike.focus.ui.screen.backup.AutoBackupScreen(
-                                    onBack = { navigator.pop() },
-                                    onOpenWebDav = { navigator.push(Route.WebDavBackup) },
-                                )
-                            }
-                            entry<Route.WebDavBackup>(swipeDismiss = swipeDismiss) {
-                                com.yike.focus.ui.screen.webdav.WebDavScreen(onBack = { navigator.pop() })
+                            entry<Route.BackupPage>(swipeDismiss = swipeDismiss) {
+                                com.yike.focus.ui.screen.backup.BackupScreen(onBack = { navigator.pop() })
                             }
                             entry<Route.SetupWizard>(swipeDismiss = swipeDismiss) {
                                 com.yike.focus.ui.screen.setup.SetupWizardScreen(

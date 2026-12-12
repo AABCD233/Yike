@@ -226,52 +226,11 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
         item {
             Card {
                 ArrowPreference(
-                    title = "备份到文件",
-                    summary = "导出待办和专注记录",
+                    title = "备份与恢复",
+                    summary = "本地自动备份、WebDAV、手动导入导出",
                     startAction = { PrefIcon(Icons.Rounded.Backup) },
-                    onClick = { exportLauncher.launch("yike-backup.zip") },
+                    onClick = { navController.push(com.yike.focus.ui.navigation3.Route.BackupPage) },
                 )
-                ArrowPreference(
-                    title = "导出 CSV",
-                    summary = "专注记录导出成表格，方便自己算",
-                    startAction = { PrefIcon(Icons.Rounded.Backup) },
-                    onClick = { csvLauncher.launch("yike-sessions.csv") },
-                )
-                ArrowPreference(
-                    title = "从文件恢复",
-                    summary = "从备份文件导入数据",
-                    startAction = { PrefIcon(Icons.Rounded.Restore) },
-                    onClick = { importLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*")) },
-                )
-                ArrowPreference(
-                    title = "自动备份",
-                    summary = "本地轮转 + WebDAV，每天一次",
-                    startAction = { PrefIcon(Icons.Rounded.Autorenew) },
-                    onClick = { navController.push(com.yike.focus.ui.navigation3.Route.AutoBackupPage) },
-                )
-                ArrowPreference(
-                    title = "WebDAV 备份",
-                    summary = "备份到你自己的网盘，换机可恢复",
-                    startAction = { PrefIcon(Icons.Rounded.CloudUpload) },
-                    onClick = { navController.push(com.yike.focus.ui.navigation3.Route.WebDavBackup) },
-                )
-                ArrowPreference(
-                    title = "导出 todo.txt",
-                    summary = "把所有待办导出成 todo.txt，可带到别的应用",
-                    startAction = { PrefIcon(Icons.Rounded.UploadFile) },
-                    onClick = { txtExportLauncher.launch("yike-todo.txt") },
-                )
-                ArrowPreference(
-                    title = "导入 todo.txt",
-                    summary = "从 todo.txt 批量导入待办，可先预览勾选",
-                    startAction = { PrefIcon(Icons.Rounded.UploadFile) },
-                    onClick = { txtLauncher.launch(arrayOf("text/plain", "text/*", "*/*")) },
-                )
-            }
-        }
-
-        item {
-            Card {
                 ArrowPreference(
                     title = "存储空间",
                     summary = "共占用 " + com.yike.focus.data.StorageStats.format(
