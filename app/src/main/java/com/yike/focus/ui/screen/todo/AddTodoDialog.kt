@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -250,7 +251,10 @@ fun AddTodoDialog(
             Spacer(Modifier.height(14.dp))
             Text("四象限", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 quadrantNames.forEachIndexed { index, name ->
                     Chip(name, quadrant == index) { quadrant = index }
                 }
@@ -259,7 +263,10 @@ fun AddTodoDialog(
             Spacer(Modifier.height(14.dp))
             Text("计时方式", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 when (kind) {
                     TodoKind.GOAL -> {
                         // 定目标只有倒计时，时长由「目标总时长 - 已完成」决定
@@ -289,7 +296,10 @@ fun AddTodoDialog(
                 Spacer(Modifier.height(14.dp))
                 Text("单次专注时长", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
                 Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     listOf(15, 25, 35, 45, 60).forEach { value ->
                         Chip("$value", minutes == value) { minutes = value }
                     }

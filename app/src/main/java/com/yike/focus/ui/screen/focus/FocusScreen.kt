@@ -565,52 +565,32 @@ fun FocusScreen(navController: Navigator) {
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp),
         ) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(modifier = Modifier.weight(1f).padding(top = 6.dp)) {
-                    Text(
-                        "“",
-                        color = onBackground.copy(alpha = 0.5f),
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        quote,
-                        color = onBackground.copy(alpha = 0.9f),
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        modifier = Modifier.combinedClickable(
-                            onClick = {},
-                            onLongClick = {
-                                val cm = context.getSystemService(android.content.ClipboardManager::class.java)
-                                cm?.setPrimaryClip(
-                                    android.content.ClipData.newPlainText("quote", quote)
-                                )
-                                android.widget.Toast.makeText(
-                                    context, "已复制格言", android.widget.Toast.LENGTH_SHORT
-                                ).show()
-                            },
-                        ),
-                    )
-                    quoteFrom?.takeIf { it.isNotBlank() }?.let {
-                        Text(
-                            "—— $it",
-                            color = onBackground.copy(alpha = 0.55f),
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
+            // 顶部工具行：时间 + 图标，独立一行靠右，避免挤压格言
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+            ) {
                 Text(
-                    java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
+                    java.time.LocalTime.now()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
                     color = onBackground.copy(alpha = 0.45f),
                     fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 14.dp, end = 4.dp),
+                    modifier = Modifier.padding(end = 4.dp),
                 )
                 IconButton(onClick = { showBackground = true }) {
-                    Icon(Icons.Rounded.Palette, contentDescription = "背景", tint = onBackground.copy(alpha = 0.9f))
+                    Icon(
+                        Icons.Rounded.Palette,
+                        contentDescription = "背景",
+                        tint = onBackground.copy(alpha = 0.9f),
+                    )
                 }
                 IconButton(onClick = { navController.push(com.yike.focus.ui.navigation3.Route.Music) }) {
-                    Icon(Icons.Rounded.MusicNote, contentDescription = "背景音乐", tint = onBackground.copy(alpha = 0.9f))
+                    Icon(
+                        Icons.Rounded.MusicNote,
+                        contentDescription = "背景音乐",
+                        tint = onBackground.copy(alpha = 0.9f),
+                    )
                 }
                 IconButton(onClick = { immersive = !immersive }) {
                     Icon(
@@ -620,7 +600,47 @@ fun FocusScreen(navController: Navigator) {
                     )
                 }
                 IconButton(onClick = { navController.push(com.yike.focus.ui.navigation3.Route.WhitelistOpen) }) {
-                    Icon(Icons.Rounded.Apps, contentDescription = "白名单", tint = onBackground.copy(alpha = 0.9f))
+                    Icon(
+                        Icons.Rounded.Apps,
+                        contentDescription = "白名单",
+                        tint = onBackground.copy(alpha = 0.9f),
+                    )
+                }
+            }
+
+            // 格言：独占整行宽度，竖屏不再被图标挤压
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Text(
+                    "“",
+                    color = onBackground.copy(alpha = 0.5f),
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    quote,
+                    color = onBackground.copy(alpha = 0.9f),
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    modifier = Modifier.combinedClickable(
+                        onClick = {},
+                        onLongClick = {
+                            val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                            cm?.setPrimaryClip(
+                                android.content.ClipData.newPlainText("quote", quote)
+                            )
+                            android.widget.Toast.makeText(
+                                context, "已复制格言", android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                    ),
+                )
+                quoteFrom?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        "—— $it",
+                        color = onBackground.copy(alpha = 0.55f),
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
             }
 

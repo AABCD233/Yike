@@ -95,6 +95,19 @@ object Backup {
         }
         root.put("sessions", sessionsArray)
         root.put("countdowns", Countdowns.exportJson())
+        // 应用集（专注白名单 / 专注屏蔽）
+        val appSetsArray = JSONArray()
+        AppSets.all().forEach { set ->
+            appSetsArray.put(
+                JSONObject().apply {
+                    put("id", set.id)
+                    put("name", set.name)
+                    put("purpose", set.purpose)
+                    put("packages", JSONArray(set.packages.toList()))
+                }
+            )
+        }
+        root.put("appSets", appSetsArray)
         return root.toString(2)
     }
 
@@ -121,10 +134,13 @@ object Backup {
 
     data class ImportResult(val sets: Int, val todos: Int, val sessions: Int, val images: Int = 0)
 
-    /** 导出 zip：JSON + 卡片背景图 */
+    /** 导出 zip：JSON + 卡片背景图 + 应用集 */
     fun exportZip(context: Context, out: OutputStream): Int {
         val root = JSONObject(exportJson())
         var images = 0
+
+        // 注意：必须先把所有图片路径改写成 images/xxx，再写 backup.json，
+        // 否则备份里留下的是本机绝对路径，换设备恢复后图片加载不出来。
         val todos = root.optJSONArray("todos")
         if (todos != null) {
             for (i in 0 until todos.length()) {
@@ -134,25 +150,26 @@ object Backup {
                 val file = File(raw)
                 if (!file.exists()) continue
                 o.put("bgPath", "images/" + file.name)
-                images++
             }
         }
+        val cds = root.optJSONArray("countdowns")
+        if (cds != null) {
+            for (i in 0 until cds.length()) {
+                val o = cds.getJSONObject(i)
+                val raw = o.optString("image")
+                if (raw.isBlank() || raw == "null") continue
+                val file = File(raw)
+                if (!file.exists()) continue
+                // 加前缀避免和待办背景图重名
+                o.put("image", "images/cd_" + file.name)
+            }
+        }
+
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry("backup.json"))
             zip.write(root.toString(2).toByteArray())
             zip.closeEntry()
-            val cds = root.optJSONArray("countdowns")
-            if (cds != null) {
-                for (i in 0 until cds.length()) {
-                    val o = cds.getJSONObject(i)
-                    val raw = o.optString("image")
-                    if (raw.isBlank()) continue
-                    val file = File(raw)
-                    if (!file.exists()) continue
-                    o.put("image", "images/" + file.name)
-                    images++
-                }
-            }
+
             if (todos != null) {
                 for (i in 0 until todos.length()) {
                     val name = todos.getJSONObject(i).optString("bgPath")
@@ -162,17 +179,19 @@ object Backup {
                     zip.putNextEntry(ZipEntry(name))
                     src.inputStream().use { it.copyTo(zip) }
                     zip.closeEntry()
+                    images++
                 }
             }
             if (cds != null) {
                 for (i in 0 until cds.length()) {
                     val name = cds.getJSONObject(i).optString("image")
                     if (!name.startsWith("images/")) continue
-                    val src = File(context.filesDir, "countdown_bg/" + name.removePrefix("images/"))
+                    val src = File(context.filesDir, "countdown_bg/" + name.removePrefix("images/cd_"))
                     if (!src.exists()) continue
                     zip.putNextEntry(ZipEntry(name))
                     src.inputStream().use { it.copyTo(zip) }
                     zip.closeEntry()
+                    images++
                 }
             }
         }
@@ -286,6 +305,27 @@ object Backup {
             if (title.isBlank()) continue
             todoStoreInsert(title, o, oldSetToNew)
             todos++
+        }
+
+        // 应用集：按名字合并，已存在的追加包名
+        root.optJSONArray("appSets")?.let { arr ->
+            val existing = AppSets.all().toMutableList()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val name = o.optString("name").ifBlank { "未命名应用集" }
+                val purpose = o.optInt("purpose", 0)
+                val pkgs = runCatching {
+                    val a = o.optJSONArray("packages") ?: return@runCatching emptySet<String>()
+                    (0 until a.length()).map { a.getString(it) }.toSet()
+                }.getOrDefault(emptySet())
+                val idx = existing.indexOfFirst { it.name == name }
+                if (idx >= 0) {
+                    existing[idx] = existing[idx].copy(packages = existing[idx].packages + pkgs)
+                } else {
+                    existing += AppSet(id = AppSets.nextId(), name = name, packages = pkgs, purpose = purpose)
+                }
+            }
+            AppSets.saveAll(existing)
         }
 
         Countdowns.importJson(root.optJSONArray("countdowns"))

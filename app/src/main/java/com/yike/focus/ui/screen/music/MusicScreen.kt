@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -145,14 +146,15 @@ fun MusicScreen(navController: Navigator) {
                     ControlIcon(Icons.Rounded.SkipNext, "下一首") { MusicPlaylist.next() }
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     MusicPlaylist.Mode.entries.forEach { m ->
                         val selected = MusicPlaylist.mode == m
                         Card(
-                            modifier = Modifier.padding(horizontal = 4.dp),
+                            modifier = Modifier,
                             onClick = { MusicPlaylist.changeMode(m) },
                             showIndication = true,
                         ) {
