@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ContactPage
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +73,7 @@ fun SettingPagerMiuix(
     val context = LocalContext.current
     var autoCheck by remember { mutableStateOf(com.yike.focus.data.UpdateChecker.autoCheck) }
     var useAccel by remember { mutableStateOf(com.yike.focus.data.UpdateChecker.useAccel) }
+    var showWizard by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -167,6 +169,19 @@ fun SettingPagerMiuix(
                             },
                             onClick = actions.onOpenTheme
                         )
+                        ArrowPreference(
+                            title = "重新查看引导",
+                            summary = "再走一遍首次设置向导",
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.RestartAlt,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = "重新查看引导",
+                                    tint = colorScheme.onBackground
+                                )
+                            },
+                            onClick = { showWizard = true }
+                        )
                     }
 
                     Card(
@@ -207,6 +222,11 @@ fun SettingPagerMiuix(
                     }
                     Spacer(Modifier.height(bottomInnerPadding))
                 }
+            }
+
+            // 引导向导：整屏覆盖在内容之上
+            if (showWizard) {
+                com.yike.focus.ui.screen.setup.SetupWizardScreen(onDone = { showWizard = false })
             }
         }
     }

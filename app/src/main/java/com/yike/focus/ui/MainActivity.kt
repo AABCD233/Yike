@@ -141,24 +141,28 @@ class MainActivity : ComponentActivity() {
                 if (com.yike.focus.data.SponsorPrompt.shouldShow()) showSponsor = true
             }
             if (!onboarded && !disclaimerOk) {
-                com.yike.focus.ui.screen.setup.DisclaimerScreen(
-                    onAccept = {
-                        appContext.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-                            .edit().putBoolean("disclaimer_accepted", true).apply()
-                        disclaimerOk = true
-                    },
-                    onReject = { (appContext as? android.app.Activity)?.finish() },
-                )
+                com.yike.focus.ui.theme.TemplateTheme {
+                    com.yike.focus.ui.screen.setup.DisclaimerScreen(
+                        onAccept = {
+                            appContext.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+                                .edit().putBoolean("disclaimer_accepted", true).apply()
+                            disclaimerOk = true
+                        },
+                        onReject = { (appContext as? android.app.Activity)?.finish() },
+                    )
+                }
                 return@setContent
             }
             if (!onboarded) {
-                com.yike.focus.ui.screen.setup.SetupWizardScreen(
-                    onDone = {
-                        appContext.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-                            .edit().putBoolean("onboarded", true).apply()
-                        onboarded = true
-                    },
-                )
+                com.yike.focus.ui.theme.TemplateTheme {
+                    com.yike.focus.ui.screen.setup.SetupWizardScreen(
+                        onDone = {
+                            appContext.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+                                .edit().putBoolean("onboarded", true).apply()
+                            onboarded = true
+                        },
+                    )
+                }
                 return@setContent
             }
             RequestNotificationPermission()
