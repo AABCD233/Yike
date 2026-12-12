@@ -72,6 +72,7 @@ fun SettingPagerMiuix(
     val loadingDialog = rememberLoadingDialog()
     val showSendLogDialog = rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val navigator = LocalNavigator.current
     var autoCheck by remember { mutableStateOf(com.yike.focus.data.UpdateChecker.autoCheck) }
     var useAccel by remember { mutableStateOf(com.yike.focus.data.UpdateChecker.useAccel) }
 
@@ -180,7 +181,7 @@ fun SettingPagerMiuix(
                                     tint = colorScheme.onBackground
                                 )
                             },
-                            onClick = { LocalNavigator.current.push(com.yike.focus.ui.navigation3.Route.SetupWizard) }
+                            onClick = { navigator.push(com.yike.focus.ui.navigation3.Route.SetupWizard) }
                         )
                     }
 
