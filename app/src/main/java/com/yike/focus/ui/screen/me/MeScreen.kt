@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
@@ -240,6 +241,12 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                     summary = "从备份文件导入数据",
                     startAction = { PrefIcon(Icons.Rounded.Restore) },
                     onClick = { importLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*")) },
+                )
+                ArrowPreference(
+                    title = "WebDAV 备份",
+                    summary = "备份到你自己的网盘，换机可恢复",
+                    startAction = { PrefIcon(Icons.Rounded.CloudUpload) },
+                    onClick = { navController.push(com.yike.focus.ui.navigation3.Route.WebDavBackup) },
                 )
                 ArrowPreference(
                     title = "导出 todo.txt",
