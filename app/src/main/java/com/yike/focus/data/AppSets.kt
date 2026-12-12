@@ -28,7 +28,7 @@ object AppSets {
 
     fun all(): List<AppSet> {
         val raw = prefs().getString("app_sets", null) ?: return emptyList()
-        return runCatching {
+        val parsed = runCatching {
             val arr = JSONArray(raw)
             (0 until arr.length()).mapNotNull { i ->
                 val o = arr.getJSONObject(i)
@@ -43,9 +43,15 @@ object AppSets {
                 )
             }
         }.getOrDefault(emptyList())
+        val fixed = dedupeAppSetIds(parsed)
+        // 旧版迁移可能写出重复 id，读到就顺手修好并落盘，避免列表 key 冲突再次崩溃
+        if (fixed.size == parsed.size && fixed.indices.any { fixed[it].id != parsed[it].id }) {
+            writeRaw(fixed)
+        }
+        return fixed
     }
 
-    fun saveAll(sets: List<AppSet>) {
+    private fun writeRaw(sets: List<AppSet>) {
         val arr = JSONArray()
         sets.forEach { set ->
             arr.put(
@@ -58,6 +64,10 @@ object AppSets {
             )
         }
         prefs().edit().putString("app_sets", arr.toString()).apply()
+    }
+
+    fun saveAll(sets: List<AppSet>) {
+        writeRaw(sets)
         version++
     }
 
@@ -87,8 +97,25 @@ object AppSets {
         val lock = AppGuard.whitelistLegacy()
         if (pause.isEmpty() && lock.isEmpty()) return
         val sets = mutableListOf<AppSet>()
-        sets += AppSet(nextId(), "专注屏蔽", pause, purpose = 2)
-        if (lock.isNotEmpty()) sets += AppSet(nextId(), "专注白名单", lock, purpose = 1)
-        saveAll(sets)
+        var next = nextId()
+        if (pause.isNotEmpty()) sets += AppSet(next++, "专注屏蔽", pause, purpose = 2)
+        if (lock.isNotEmpty()) sets += AppSet(next++, "专注白名单", lock, purpose = 1)
+        if (sets.isNotEmpty()) saveAll(sets)
+    }
+}
+
+/** 保证 id 唯一且非零：重复或为 0 的条目顺延到最大 id 之后。 */
+internal fun dedupeAppSetIds(list: List<AppSet>): List<AppSet> {
+    if (list.isEmpty()) return list
+    val seen = HashSet<Long>()
+    var max = list.maxOfOrNull { it.id } ?: 0L
+    return list.map { set ->
+        if (set.id > 0L && seen.add(set.id)) {
+            set
+        } else {
+            max += 1
+            seen.add(max)
+            set.copy(id = max)
+        }
     }
 }
