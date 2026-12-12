@@ -53,7 +53,7 @@ import com.yike.focus.R
 import com.yike.focus.data.AppGuard
 import com.yike.focus.data.AppPause
 import com.yike.focus.data.Dnd
-import com.yike.focus.data.LockAccessibility
+import com.yike.focus.service.LockAccessibility
 import com.yike.focus.data.OemPowerGuide
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Card
