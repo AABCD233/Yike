@@ -38,11 +38,18 @@ private val libs = listOf(
     Lib("OkHttp", "https://github.com/square/okhttp", "Apache License 2.0", "Square"),
     Lib("KernelSU Style UI Kit", "https://github.com/KernelSU-Next/KernelSU-Style-UI-Kit", "GNU GPL v3", "KernelSU contributors"),
     Lib("Shizuku", "https://github.com/RikkaApps/Shizuku", "Apache License 2.0", "RikkaApps"),
-    Lib("Material Icons", "https://fonts.google.com/icons", "Apache License 2.0", "Google"),
-    Lib("Hitokoto 一言", "https://github.com/hitokoto-osc/sentences-bundle", "MIT License", "Hitokoto OSC"),
-    Lib("Tomato", "https://github.com/nsh07/Tomato", "GNU GPL v3", "nsh07"),
-    Lib("霜息 (FrostHush)", "https://github.com/Yizhou147/FrostHush", "GNU GPL v3", "Yizhou147"),
     Lib("一刻 (Yike)", "https://github.com/AABCD233/Yike", "GNU GPL v3", "AABCD_"),
+)
+
+/** 参考过设计与交互、但没有直接使用其代码的项目（GPL 项目同样遵循开源） */
+private val credits = listOf(
+    Lib("霜息 (FrostHush)", "https://github.com/Yizhou147/FrostHush", "引导流程与界面思路参考", "Yizhou147"),
+    Lib("Tomato", "https://github.com/nsh07/Tomato", "界面与计时交互参考", "nsh07"),
+)
+
+/** 数据来源（公开接口，不是开源库） */
+private val dataSources = listOf(
+    Lib("一言 Hitokoto", "https://hitokoto.cn", "每日格言数据来自公开接口 v1.hitokoto.cn", "Hitokoto OSC"),
 )
 
 @Composable
@@ -78,6 +85,43 @@ fun LicensesScreen(navController: Navigator) {
                     }
                 }
             }
+
+            item {
+                Text(
+                    "参考与致谢",
+                    fontSize = 13.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+                )
+            }
+            items(credits) { lib -> LibCard(lib) { uri.openUri(lib.url) } }
+
+            item {
+                Text(
+                    "数据来源",
+                    fontSize = 13.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+                )
+            }
+            items(dataSources) { lib -> LibCard(lib) { uri.openUri(lib.url) } }
+        }
+    }
+}
+
+@Composable
+private fun LibCard(lib: Lib, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        onClick = onClick,
+        showIndication = true,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(lib.name, fontSize = 15.sp, color = colorScheme.onSurface)
+            Spacer(Modifier.height(3.dp))
+            Text(lib.author, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
+            Text(lib.url, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
+            Text(lib.license, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
         }
     }
 }
