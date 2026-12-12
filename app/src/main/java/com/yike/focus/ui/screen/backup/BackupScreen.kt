@@ -58,6 +58,8 @@ fun BackupScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tip by remember { mutableStateOf<String?>(null) }
+    var davTip by remember { mutableStateOf<String?>(null) }
+    var davError by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     // 本地
@@ -86,15 +88,6 @@ fun BackupScreen(onBack: () -> Unit) {
         files = AutoBackup.localFiles(context)
     }
 
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/zip")
-    ) { uri: Uri? ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { Backup.exportZip(context, it) }
-            }.onSuccess { tip = "已导出备份" }.onFailure { tip = "导出失败：${it.message}" }
-        }
-    }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -349,11 +342,12 @@ fun BackupScreen(onBack: () -> Unit) {
                                 onClick = {
                                     persistDav()
                                     busy = true
-                                    tip = null
+                                    davTip = null
                                     scope.launch {
                                         val r = withContext(Dispatchers.IO) { WebDav.test() }
                                         busy = false
-                                        tip = r.fold({ it }, { it.message ?: "连接失败" })
+                                        davError = r.isFailure
+                                        davTip = r.fold({ it }, { it.message ?: "连接失败" })
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
@@ -364,11 +358,12 @@ fun BackupScreen(onBack: () -> Unit) {
                                 onClick = {
                                     persistDav()
                                     busy = true
-                                    tip = null
+                                    davTip = null
                                     scope.launch {
                                         val r = withContext(Dispatchers.IO) { WebDav.upload() }
                                         busy = false
-                                        tip = r.fold({ it }, { it.message ?: "上传失败" })
+                                        davError = r.isFailure
+                                        davTip = r.fold({ it }, { it.message ?: "上传失败" })
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
@@ -382,11 +377,12 @@ fun BackupScreen(onBack: () -> Unit) {
                             onClick = {
                                 persistDav()
                                 busy = true
-                                tip = null
+                                davTip = null
                                 scope.launch {
                                     val r = withContext(Dispatchers.IO) { WebDav.downloadAndRestore(context) }
                                     busy = false
-                                    tip = r.fold(
+                                    davError = r.isFailure
+                                    davTip = r.fold(
                                         { res -> "已恢复：待办 ${res.todos} 条、记录 ${res.sessions} 条、清单 ${res.sets} 个" },
                                         { it.message ?: "恢复失败" },
                                     )
@@ -403,6 +399,14 @@ fun BackupScreen(onBack: () -> Unit) {
                             lineHeight = 17.sp,
                             color = colorScheme.onSurfaceVariantSummary,
                         )
+                        davTip?.let {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                it,
+                                fontSize = 12.sp,
+                                color = if (davError) Color(0xFFC8432B) else colorScheme.primary,
+                            )
+                        }
                     }
                 }
             }
@@ -412,9 +416,6 @@ fun BackupScreen(onBack: () -> Unit) {
                 Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
                         SectionTitle("手动导入导出", "想自己存到别处时用")
-                        ManualRow("备份到文件", "导出 zip（含待办、清单、应用集、记录、背景图）") {
-                            exportLauncher.launch("yike-backup.zip")
-                        }
                         ManualRow("从文件恢复", "选择 zip 或旧版 JSON 备份") {
                             importLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*"))
                         }

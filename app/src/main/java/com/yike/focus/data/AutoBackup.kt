@@ -59,6 +59,33 @@ object AutoBackup {
 
     data class LocalFile(val uri: Uri, val name: String, val size: Long, val modified: Long)
 
+    /** 自建索引：名称 -> 大小;时间，防止部分机型 MediaStore 列全为 0 */
+    private fun indexRaw(): String = prefs().getString("auto_backup_index", "") ?: ""
+
+    private fun index(): MutableMap<String, LongArray> {
+        val map = mutableMapOf<String, LongArray>()
+        indexRaw().split(';').filter { it.isNotBlank() }.forEach { entry ->
+            val parts = entry.split(',')
+            if (parts.size == 3) {
+                val size = parts[1].toLongOrNull() ?: -1
+                val time = parts[2].toLongOrNull() ?: -1
+                map[parts[0]] = longArrayOf(size, time)
+            }
+        }
+        return map
+    }
+
+    private fun saveIndex(map: Map<String, LongArray>) {
+        prefs().edit().putString(
+            "auto_backup_index",
+            map.entries.joinToString(";") { (k, v) -> "$k,${v[0]},${v[1]}" },
+        ).apply()
+    }
+
+    private fun trueSize(context: Context, uri: Uri): Long =
+        runCatching { context.contentResolver.openFileDescriptor(uri, "r")?.statSize ?: 0L }
+            .getOrDefault(0L)
+
     private fun collection(): Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
     } else {
@@ -84,11 +111,18 @@ object AutoBackup {
                 val modCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
                 while (c.moveToNext()) {
                     val id = c.getLong(idCol)
+                    val name = c.getString(nameCol) ?: "备份"
+                    val idx = index()[name]
+                    val sizeFromStore = c.getLong(sizeCol)
+                    val timeFromStore = c.getLong(modCol) * 1000
+                    val uri = android.content.ContentUris.withAppendedId(collection(), id)
                     out += LocalFile(
-                        uri = android.content.ContentUris.withAppendedId(collection(), id),
-                        name = c.getString(nameCol) ?: "备份",
-                        size = c.getLong(sizeCol),
-                        modified = c.getLong(modCol) * 1000,
+                        uri = uri,
+                        name = name,
+                        size = idx?.get(0)?.takeIf { it > 0 } ?: sizeFromStore.takeIf { it > 0 }
+                        ?: trueSize(context, uri),
+                        modified = idx?.get(1)?.takeIf { it > 0 } ?: timeFromStore.takeIf { it > 0 }
+                        ?: System.currentTimeMillis(),
                     )
                 }
             }
@@ -111,6 +145,10 @@ object AutoBackup {
             ?: error("无法在下载目录创建文件")
         context.contentResolver.openOutputStream(uri)?.use { Backup.exportZip(context, it) }
             ?: error("无法写入备份文件")
+        val size = trueSize(context, uri)
+        val map = index()
+        map[name] = longArrayOf(size, System.currentTimeMillis())
+        saveIndex(map)
         val keep = keepCount
         localFiles(context).drop(keep).forEach { f ->
             runCatching { context.contentResolver.delete(f.uri, null, null) }
@@ -121,6 +159,9 @@ object AutoBackup {
 
     fun deleteLocal(context: Context, file: LocalFile) {
         runCatching { context.contentResolver.delete(file.uri, null, null) }
+        val map = index()
+        map.remove(file.name)
+        saveIndex(map)
     }
 
     /** 到了该备份的时间就做一次，返回做了什么 */
