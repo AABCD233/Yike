@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Block
@@ -241,6 +242,12 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                     summary = "从备份文件导入数据",
                     startAction = { PrefIcon(Icons.Rounded.Restore) },
                     onClick = { importLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*")) },
+                )
+                ArrowPreference(
+                    title = "自动备份",
+                    summary = "本地轮转 + WebDAV，每天一次",
+                    startAction = { PrefIcon(Icons.Rounded.Autorenew) },
+                    onClick = { navController.push(com.yike.focus.ui.navigation3.Route.AutoBackupPage) },
                 )
                 ArrowPreference(
                     title = "WebDAV 备份",

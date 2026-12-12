@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import com.yike.focus.data.FocusTimer
 import com.yike.focus.data.TodoStore
+import kotlinx.coroutines.launch
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -47,6 +48,10 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
         runCatching { com.yike.focus.data.ReminderJob.schedule(this) }
         runCatching { com.yike.focus.data.StorageStats.cleanOrphanImages(this) }
         runCatching { com.yike.focus.data.AppSets.migrateIfNeeded() }
+        // 自动备份：每天一次，后台线程跑，失败不影响启动
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching { com.yike.focus.data.AutoBackup.runIfDue(this@TemplateApplication) }
+        }
         if (true) {
             runCatching { com.yike.focus.service.ReminderService.start(this) }
         }

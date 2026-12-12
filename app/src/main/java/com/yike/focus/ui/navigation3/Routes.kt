@@ -89,6 +89,10 @@ sealed interface Route : NavKey, Parcelable {
 
     @Parcelize
     @Serializable
+    data object AutoBackupPage : Route
+
+    @Parcelize
+    @Serializable
     data object AppSetEdit : Route
 
     @Parcelize
