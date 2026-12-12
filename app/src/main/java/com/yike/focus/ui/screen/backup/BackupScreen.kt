@@ -101,8 +101,10 @@ fun BackupScreen(onBack: () -> Unit) {
         if (uri != null) {
             runCatching {
                 context.contentResolver.openInputStream(uri)?.use { Backup.importAny(context, it) }
-            }.onSuccess { tip = "已恢复：待办 ${it.todos} 条、记录 ${it.sessions} 条" }
-                .onFailure { tip = "恢复失败：${it.message}" }
+                    ?: error("无法读取文件")
+            }.onSuccess { res ->
+                tip = "已恢复：待办 ${res.todos} 条、记录 ${res.sessions} 条"
+            }.onFailure { tip = "恢复失败：${it.message}" }
             refresh()
         }
     }
