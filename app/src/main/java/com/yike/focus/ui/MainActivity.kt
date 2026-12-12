@@ -297,6 +297,11 @@ class MainActivity : ComponentActivity() {
                             entry<Route.Whitelist>(swipeDismiss = swipeDismiss) { WhitelistScreen(navigator) }
                             entry<Route.WhitelistOpen>(swipeDismiss = swipeDismiss) { WhitelistOpenScreen(navigator) }
                             entry<Route.Boost>(swipeDismiss = swipeDismiss) { BoostScreen() }
+                            entry<Route.SetupWizard>(swipeDismiss = swipeDismiss) {
+                                com.yike.focus.ui.screen.setup.SetupWizardScreen(
+                                    onDone = { navigator.pop() },
+                                )
+                            }
                             entry<Route.AppSets>(swipeDismiss = swipeDismiss) {
                                 com.yike.focus.ui.screen.appsets.AppSetsScreen(
                                     onBack = { navigator.pop() },

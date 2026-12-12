@@ -73,7 +73,6 @@ fun SettingPagerMiuix(
     val context = LocalContext.current
     var autoCheck by remember { mutableStateOf(com.yike.focus.data.UpdateChecker.autoCheck) }
     var useAccel by remember { mutableStateOf(com.yike.focus.data.UpdateChecker.useAccel) }
-    var showWizard by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -180,7 +179,7 @@ fun SettingPagerMiuix(
                                     tint = colorScheme.onBackground
                                 )
                             },
-                            onClick = { showWizard = true }
+                            onClick = { LocalNavigator.current.push(com.yike.focus.ui.navigation3.Route.SetupWizard) }
                         )
                     }
 
@@ -224,10 +223,6 @@ fun SettingPagerMiuix(
                 }
             }
 
-            // 引导向导：整屏覆盖在内容之上
-            if (showWizard) {
-                com.yike.focus.ui.screen.setup.SetupWizardScreen(onDone = { showWizard = false })
-            }
         }
     }
 }
