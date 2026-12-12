@@ -63,6 +63,7 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
     var tip by remember { mutableStateOf<String?>(null) }
     var backupTip by remember { mutableStateOf<String?>(null) }
     var showStorage by remember { mutableStateOf(false) }
+    var showWizard by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     var txtItems by remember { mutableStateOf<List<com.yike.focus.data.TodoTxt.Item>?>(null) }
@@ -285,6 +286,12 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                     onClick = { navController.push(Route.Permissions) },
                 )
                 ArrowPreference(
+                    title = "重新查看引导",
+                    summary = "再走一遍首次设置向导",
+                    startAction = { PrefIcon(Icons.Rounded.Restore) },
+                    onClick = { showWizard = true },
+                )
+                ArrowPreference(
                     title = "关于",
                     summary = "版本信息与开源许可",
                     startAction = { PrefIcon(Icons.Rounded.Info) },
@@ -292,6 +299,10 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                 )
             }
         }
+    }
+
+    if (showWizard) {
+        com.yike.focus.ui.screen.setup.SetupWizardScreen(onDone = { showWizard = false })
     }
 
     if (showStorage) {

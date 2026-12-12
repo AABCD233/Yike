@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
                 return@setContent
             }
             if (!onboarded) {
-                com.yike.focus.ui.screen.setup.PermissionSetupScreen(
+                com.yike.focus.ui.screen.setup.SetupWizardScreen(
                     onDone = {
                         appContext.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
                             .edit().putBoolean("onboarded", true).apply()
