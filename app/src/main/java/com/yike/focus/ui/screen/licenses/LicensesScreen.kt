@@ -37,6 +37,11 @@ private val libs = listOf(
     Lib("Miuix", "https://github.com/miuix-kotlin-multiplatform/miuix", "Apache License 2.0", "Miuix contributors"),
     Lib("OkHttp", "https://github.com/square/okhttp", "Apache License 2.0", "Square"),
     Lib("KernelSU Style UI Kit", "https://github.com/KernelSU-Next/KernelSU-Style-UI-Kit", "GNU GPL v3", "KernelSU contributors"),
+    Lib("Shizuku", "https://github.com/RikkaApps/Shizuku", "Apache License 2.0", "RikkaApps"),
+    Lib("Material Icons", "https://fonts.google.com/icons", "Apache License 2.0", "Google"),
+    Lib("Hitokoto 一言", "https://github.com/hitokoto-osc/sentences-bundle", "MIT License", "Hitokoto OSC"),
+    Lib("Tomato", "https://github.com/nsh07/Tomato", "GNU GPL v3", "nsh07"),
+    Lib("霜息 (FrostHush)", "https://github.com/Yizhou147/FrostHush", "GNU GPL v3", "Yizhou147"),
     Lib("一刻 (Yike)", "https://github.com/AABCD233/Yike", "GNU GPL v3", "AABCD_"),
 )
 

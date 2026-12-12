@@ -58,6 +58,8 @@ fun BackupScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tip by remember { mutableStateOf<String?>(null) }
+    var localTip by remember { mutableStateOf<String?>(null) }
+    var localTipError by remember { mutableStateOf(false) }
     var davTip by remember { mutableStateOf<String?>(null) }
     var davError by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -210,19 +212,28 @@ fun BackupScreen(onBack: () -> Unit) {
                             enabled = !busy,
                             onClick = {
                                 busy = true
-                                tip = null
+                                localTip = null
                                 scope.launch {
                                     val r = withContext(Dispatchers.IO) {
                                         runCatching { AutoBackup.backupLocal(context) }
                                     }
                                     busy = false
+                                    localTipError = r.isFailure
+                                    localTip = r.fold({ "已备份 $it" }, { "备份失败：${it.message}" })
                                     refresh()
-                                    tip = r.fold({ "已备份 $it" }, { "备份失败：${it.message}" })
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
                         )
+                        localTip?.let {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                it,
+                                fontSize = 12.sp,
+                                color = if (localTipError) Color(0xFFC8432B) else colorScheme.primary,
+                            )
+                        }
                         val last = AutoBackup.lastLocalTime()
                         if (last > 0) {
                             Spacer(Modifier.height(6.dp))
