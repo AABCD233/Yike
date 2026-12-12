@@ -1,0 +1,669 @@
+App: 1.7.0 (10700)
+BRAND: OnePlus
+MODEL: PJF110
+PRODUCT: PJF110
+MANUFACTURER: OnePlus
+SDK: 36
+PREVIEW_SDK: 0
+FINGERPRINT: OnePlus/PJF110/OP5CFBL1:16/UKQ1.231108.001/U.23f7937-2f2dd9-2fb722:user/release-keys
+DEVICE: OP5CFBL1
+KernelRelease: 6.1.118-android14-11-o-gac2e718ebee6
+KernelVersion: #1 SMP PREEMPT Tue Sep 23 07:41:33 UTC 2025
+Machine: aarch64
+Nodename: localhost
+Sysname: Linux
+
+Logcat:
+--------- beginning of system
+12-12 09:38:58.581 V/Configuration(27472): Updating configuration, locales updated from [] to [zh_CN_#u-fw-mon-mu-celsius]
+12-12 09:38:58.601 D/ResourcesManagerExtImpl(27472): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:-1
+12-12 09:38:58.648 I/DisplayManager(27472): Choreographer implicitly registered for the refresh rate.
+12-12 09:38:58.649 D/ResourcesManagerExtImpl(27472): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:38:58.662 D/ActivityThread(27472): ComponentInfo{com.yike.focus/com.yike.focus.ui.MainActivity} checkFinished=false 2
+12-12 09:38:58.662 D/ResourcesManagerExtImpl(27472): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:38:58.665 D/OplusInputMethodUtil(27472): init sDebug to false, init sDebugIme to false, init sAlwaysOn to false
+12-12 09:38:58.665 D/OplusInputMethodUtil(27472): updateDebugToClass InputMethodManager.DEBUG = false
+12-12 09:38:58.665 D/OplusInputMethodUtil(27472): updateDebugToClass ImeFocusController.DEBUG = false
+12-12 09:38:58.665 D/OplusInputMethodUtil(27472): updateDebugToClass OnBackInvokedDispatcher.DEBUG = false
+12-12 09:38:58.665 D/OplusInputMethodUtil(27472): updateDebugToClass InsetsController.DEBUG = false
+12-12 09:38:58.665 D/OplusInputMethodUtil(27472): updateDebugToClass BaseInputConnection.DEBUG = false
+12-12 09:38:58.678 D/ResourcesManagerExtImpl(27472): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:38:58.745 D/VRI[MainActivity](27472): relayoutWindow result, sizeChanged:true, surfaceControlChanged:true, transformHintChanged:false, mSurfaceSize:Point(1080, 2414), mLastSurfaceSize:Point(0, 0), mWidth:-1, mHeight:-1, requestedWidth:1080, requestedHeight:2414, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:true, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1080,2414] display=[0,0][1080,2414] parentFrame=[0,0][0,0]}, relayoutAsync:false, mSyncSeqId:0
+12-12 09:38:58.745 W/VRI[MainActivity](27472): updateBlastSurfaceIfNeeded, surfaceSize:Point(1080, 2414), lastSurfaceSize:Point(0, 0), format:-1, blastBufferQueue:null
+12-12 09:38:58.796 W/VRI[MainActivity](27472): handleResized, msg:, frameChanged:false, configChanged:false, displayChanged:false, attachedFrameChanged:false, compatScaleChanged:false, pendingDragResizing=false
+12-12 09:38:58.796 W/VRI[MainActivity](27472): handleResized, msg:, frameChanged:false, configChanged:false, displayChanged:false, attachedFrameChanged:false, compatScaleChanged:false, pendingDragResizing=false
+12-12 09:38:58.831 W/VRI[MainActivity](27472): handleResized abandoned!
+12-12 09:38:59.740 D/OplusInputMethodManagerInternal(27472): get inputMethodManager extension: com.android.internal.view.IInputMethodManager$Stub$Proxy@58902ec
+12-12 09:39:01.765 D/TransparentWindowDetector(27472): Detect Empty window:com.yike.focus/com.yike.focus.ui.MainActivity
+--------- beginning of crash
+12-12 09:39:03.382 E/AndroidRuntime(27472): FATAL EXCEPTION: main
+12-12 09:39:03.382 E/AndroidRuntime(27472): Process: com.yike.focus, PID: 27472
+12-12 09:39:03.382 E/AndroidRuntime(27472): java.lang.IllegalArgumentException: Key "1" was already used. If you are using LazyColumn/Row please make sure you provide a unique key for each item.
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at h11.a(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:3)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at k91.N(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:156)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at tb1.a(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:30)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at rz.f(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:14)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at sc1.m(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:21)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at tc1.a(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:816)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at q7.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:258)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at m91.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:71)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at top.yukonga.miuix.kmp.utils.MiuixOverscrollEffectNode.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:10)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at im2.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at ib1.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at wl0.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:106)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:248)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at nl1.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:84)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at q32.y(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:95)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at hx.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:43)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at wl0.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:106)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:248)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at nl1.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:84)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at em.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:82)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at ak.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at ak.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:248)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at nl1.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:84)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at em.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:226)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:317)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at fl0.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:56)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at fl0.o(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:47)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:106)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:120)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:120)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:120)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at fl0.f(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:28)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at e7.j(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:3)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:63)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at fl0.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:19)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at fl0.q(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:27)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at fl0.m(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:104)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at e7.onMeasure(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:96)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at r0.i(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:64)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at r0.onMeasure(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:4)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.ViewGroup.measureChildWithMargins(ViewGroup.java:7198)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.widget.FrameLayout.onMeasure(FrameLayout.java:194)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.ViewGroup.measureChildWithMargins(ViewGroup.java:7198)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.widget.LinearLayout.measureChildBeforeLayout(LinearLayout.java:1608)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.widget.LinearLayout.measureVertical(LinearLayout.java:878)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.widget.LinearLayout.onMeasure(LinearLayout.java:721)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.ViewGroup.measureChildWithMargins(ViewGroup.java:7198)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.widget.FrameLayout.onMeasure(FrameLayout.java:194)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at com.android.internal.policy.DecorView.onMeasure(DecorView.java:835)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.ViewRootImpl.performMeasure(ViewRootImpl.java:5669)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.ViewRootImpl.measureHierarchy(ViewRootImpl.java:3869)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.ViewRootImpl.performTraversals(ViewRootImpl.java:4241)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.ViewRootImpl.doTraversal(ViewRootImpl.java:3515)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.ViewRootImpl$TraversalRunnable.run(ViewRootImpl.java:11947)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1852)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1861)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.Choreographer.doCallbacks(Choreographer.java:1373)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.Choreographer.doFrame(Choreographer.java:1230)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1835)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.os.Handler.handleCallback(Handler.java:1027)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.os.Handler.dispatchMessage(Handler.java:108)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.os.Looper.loopOnce(Looper.java:298)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.os.Looper.loop(Looper.java:408)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at android.app.ActivityThread.main(ActivityThread.java:9952)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at java.lang.reflect.Method.invoke(Native Method)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:613)
+12-12 09:39:03.382 E/AndroidRuntime(27472): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1074)
+12-12 09:39:04.301 V/Configuration(27621): Updating configuration, locales updated from [] to [zh_CN_#u-fw-mon-mu-celsius]
+12-12 09:39:04.328 D/ResourcesManagerExtImpl(27621): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:-1
+12-12 09:39:04.366 D/ResourcesManagerExtImpl(27621): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:04.366 I/DisplayManager(27621): Choreographer implicitly registered for the refresh rate.
+12-12 09:39:04.378 D/ActivityThread(27621): ComponentInfo{com.yike.focus/com.yike.focus.ui.MainActivity} checkFinished=false 2
+12-12 09:39:04.378 D/ResourcesManagerExtImpl(27621): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:04.381 D/OplusInputMethodUtil(27621): init sDebug to false, init sDebugIme to false, init sAlwaysOn to false
+12-12 09:39:04.381 D/OplusInputMethodUtil(27621): updateDebugToClass InputMethodManager.DEBUG = false
+12-12 09:39:04.381 D/OplusInputMethodUtil(27621): updateDebugToClass ImeFocusController.DEBUG = false
+12-12 09:39:04.381 D/OplusInputMethodUtil(27621): updateDebugToClass OnBackInvokedDispatcher.DEBUG = false
+12-12 09:39:04.381 D/OplusInputMethodUtil(27621): updateDebugToClass InsetsController.DEBUG = false
+12-12 09:39:04.381 D/OplusInputMethodUtil(27621): updateDebugToClass BaseInputConnection.DEBUG = false
+12-12 09:39:04.392 D/ResourcesManagerExtImpl(27621): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:04.455 D/VRI[MainActivity](27621): relayoutWindow result, sizeChanged:true, surfaceControlChanged:true, transformHintChanged:false, mSurfaceSize:Point(1080, 2414), mLastSurfaceSize:Point(0, 0), mWidth:-1, mHeight:-1, requestedWidth:1080, requestedHeight:2414, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:true, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1080,2414] display=[0,0][1080,2414] parentFrame=[0,0][0,0]}, relayoutAsync:false, mSyncSeqId:0
+12-12 09:39:04.455 W/VRI[MainActivity](27621): updateBlastSurfaceIfNeeded, surfaceSize:Point(1080, 2414), lastSurfaceSize:Point(0, 0), format:-1, blastBufferQueue:null
+12-12 09:39:04.503 W/VRI[MainActivity](27621): handleResized, msg:, frameChanged:false, configChanged:false, displayChanged:false, attachedFrameChanged:false, compatScaleChanged:false, pendingDragResizing=false
+12-12 09:39:05.479 D/OplusInputMethodManagerInternal(27621): get inputMethodManager extension: com.android.internal.view.IInputMethodManager$Stub$Proxy@b312816
+12-12 09:39:06.338 E/AndroidRuntime(27621): FATAL EXCEPTION: main
+12-12 09:39:06.338 E/AndroidRuntime(27621): Process: com.yike.focus, PID: 27621
+12-12 09:39:06.338 E/AndroidRuntime(27621): java.lang.IllegalArgumentException: Key "1" was already used. If you are using LazyColumn/Row please make sure you provide a unique key for each item.
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at h11.a(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:3)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at k91.N(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:156)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at tb1.a(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:30)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at rz.f(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:14)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at sc1.m(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:21)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at tc1.a(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:816)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at q7.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:258)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at m91.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:71)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at top.yukonga.miuix.kmp.utils.MiuixOverscrollEffectNode.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:10)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at im2.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at ib1.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at wl0.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:106)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:248)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at nl1.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:84)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at q32.y(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:95)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at hx.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:43)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at wl0.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:106)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:248)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at nl1.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:84)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at em.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:82)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at ak.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at ak.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:248)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at nl1.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:84)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at em.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:226)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:317)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at fl0.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:56)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at fl0.o(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:47)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:106)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:120)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:120)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:120)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at fl0.f(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:28)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at e7.j(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:3)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:63)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at fl0.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:19)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at fl0.q(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:27)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at fl0.m(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:104)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at e7.onMeasure(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:96)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at r0.i(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:64)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at r0.onMeasure(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:4)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.ViewGroup.measureChildWithMargins(ViewGroup.java:7198)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.widget.FrameLayout.onMeasure(FrameLayout.java:194)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.ViewGroup.measureChildWithMargins(ViewGroup.java:7198)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.widget.LinearLayout.measureChildBeforeLayout(LinearLayout.java:1608)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.widget.LinearLayout.measureVertical(LinearLayout.java:878)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.widget.LinearLayout.onMeasure(LinearLayout.java:721)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.ViewGroup.measureChildWithMargins(ViewGroup.java:7198)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.widget.FrameLayout.onMeasure(FrameLayout.java:194)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at com.android.internal.policy.DecorView.onMeasure(DecorView.java:835)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.ViewRootImpl.performMeasure(ViewRootImpl.java:5669)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.ViewRootImpl.measureHierarchy(ViewRootImpl.java:3869)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.ViewRootImpl.performTraversals(ViewRootImpl.java:4241)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.ViewRootImpl.doTraversal(ViewRootImpl.java:3515)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.ViewRootImpl$TraversalRunnable.run(ViewRootImpl.java:11947)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1852)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1861)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.Choreographer.doCallbacks(Choreographer.java:1373)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.Choreographer.doFrame(Choreographer.java:1230)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1835)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.os.Handler.handleCallback(Handler.java:1027)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.os.Handler.dispatchMessage(Handler.java:108)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.os.Looper.loopOnce(Looper.java:298)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.os.Looper.loop(Looper.java:408)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at android.app.ActivityThread.main(ActivityThread.java:9952)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at java.lang.reflect.Method.invoke(Native Method)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:613)
+12-12 09:39:06.338 E/AndroidRuntime(27621): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1074)
+12-12 09:39:07.162 V/Configuration(27702): Updating configuration, locales updated from [] to [zh_CN_#u-fw-mon-mu-celsius]
+12-12 09:39:07.185 D/ResourcesManagerExtImpl(27702): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:-1
+12-12 09:39:07.226 I/DisplayManager(27702): Choreographer implicitly registered for the refresh rate.
+12-12 09:39:07.227 D/ResourcesManagerExtImpl(27702): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:07.239 D/ActivityThread(27702): ComponentInfo{com.yike.focus/com.yike.focus.ui.MainActivity} checkFinished=false 2
+12-12 09:39:07.239 D/ResourcesManagerExtImpl(27702): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:07.243 D/OplusInputMethodUtil(27702): init sDebug to false, init sDebugIme to false, init sAlwaysOn to false
+12-12 09:39:07.243 D/OplusInputMethodUtil(27702): updateDebugToClass InputMethodManager.DEBUG = false
+12-12 09:39:07.243 D/OplusInputMethodUtil(27702): updateDebugToClass ImeFocusController.DEBUG = false
+12-12 09:39:07.243 D/OplusInputMethodUtil(27702): updateDebugToClass OnBackInvokedDispatcher.DEBUG = false
+12-12 09:39:07.243 D/OplusInputMethodUtil(27702): updateDebugToClass InsetsController.DEBUG = false
+12-12 09:39:07.243 D/OplusInputMethodUtil(27702): updateDebugToClass BaseInputConnection.DEBUG = false
+12-12 09:39:07.254 D/ResourcesManagerExtImpl(27702): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:07.318 D/VRI[MainActivity](27702): relayoutWindow result, sizeChanged:true, surfaceControlChanged:true, transformHintChanged:false, mSurfaceSize:Point(1080, 2414), mLastSurfaceSize:Point(0, 0), mWidth:-1, mHeight:-1, requestedWidth:1080, requestedHeight:2414, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:true, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1080,2414] display=[0,0][1080,2414] parentFrame=[0,0][0,0]}, relayoutAsync:false, mSyncSeqId:0
+12-12 09:39:07.318 W/VRI[MainActivity](27702): updateBlastSurfaceIfNeeded, surfaceSize:Point(1080, 2414), lastSurfaceSize:Point(0, 0), format:-1, blastBufferQueue:null
+12-12 09:39:07.373 W/VRI[MainActivity](27702): handleResized, msg:, frameChanged:false, configChanged:false, displayChanged:false, attachedFrameChanged:false, compatScaleChanged:false, pendingDragResizing=false
+--------- beginning of main
+12-12 09:39:08.568 D/VRI[MainActivity](27702): onFocusEvent false
+12-12 09:39:09.414 V/SystemSensorManagerExtImpl(27702): unRegisterListener by top.yukonga.miuix.kmp.blur.sensor.DeviceTilt_androidKt$rememberDeviceTilt$1$1$listener$1@ac5b09
+12-12 09:39:09.416 V/SystemSensorManagerExtImpl(27702): unRegisterListener by top.yukonga.miuix.kmp.blur.sensor.DeviceTilt_androidKt$rememberDeviceTilt$1$1$listener$1@733aac2
+12-12 09:39:09.419 D/VRI[MainActivity](27702): setWindowStopped stopped:true
+12-12 09:39:09.423 D/HWUI    (27702): RenderProxy::destroy: this=0xb400007cc9a3ad00, mContext=0xb400007c66e0d140
+12-12 09:39:09.423 D/HWUI    (27702): SkiaOpenGLPipeline::setSurface: this=0xb400007d25092080, surface=NULL
+12-12 09:39:09.424 D/BufferQueueProducer(27702): [VRI[MainActivity]#0(BLAST Consumer)0](id:6c3600000000,api:1,p:27702,c:27702) disconnect: api 1
+12-12 09:39:09.424 D/BLASTBufferQueue(27702): [VRI[MainActivity]#0](f:0,a:1) destructor()
+12-12 09:39:09.424 D/BufferQueueConsumer(27702): [VRI[MainActivity]#0(BLAST Consumer)0](id:6c3600000000,api:0,p:-1,c:27702) disconnect
+12-12 09:39:09.425 D/ViewRootImplExtImpl(27702): wrapConfigInfoIntoFlags rotation=0, smallestScreenWidthDp=360, residentWS=false, scenario=0, bounds=Rect(0, 0 - 1080, 2414), relayoutAsync=false, flags=0, newFlags=1265642752, title=com.yike.focus/com.yike.focus.ui.MainActivity
+12-12 09:39:09.428 D/VRI[MainActivity](27702): relayoutWindow result, sizeChanged:false, surfaceControlChanged:true, transformHintChanged:false, mSurfaceSize:Point(1080, 2414), mLastSurfaceSize:Point(1080, 2414), mWidth:1080, mHeight:2414, requestedWidth:1080, requestedHeight:2414, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:false, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1080,2414] display=[0,0][1080,2414] parentFrame=[0,0][0,0]}, relayoutAsync:false, mSyncSeqId:0
+12-12 09:39:09.430 D/VRI[MainActivity](27702): dispatchAppVisibility visible:false mUpcomingWindowFocus:false
+12-12 09:39:28.990 I/com.yike.focus(27955): isSwordfishLaunchAppEnabled_ 1 isSwordfishInstallAppEnabled_ 1
+12-12 09:39:28.990 E/com.yike.focus(27955): Unknown bits set in runtime_flags: 0x40000000
+12-12 09:39:28.990 I/com.yike.focus(27955): Using CollectorTypeCMC GC.
+12-12 09:39:28.992 E/com.yike.focus(27955): Not starting debugger since process cannot load the jdwp agent.
+12-12 09:39:28.994 D/nativeloader(27955): Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-12 09:39:28.996 W/libc    (27955): Access denied finding property "persist.vendor.sys.activitylog"
+12-12 09:39:28.996 I/OneTrace(27955): Mark active for pid=27955? true
+12-12 09:39:28.996 D/cutils-dev(27955): otrace_set_tracing_enabled? true tag:0
+12-12 09:39:28.997 D/cutils-dev(27955): properties changed in otrace_seq_number_changed!
+12-12 09:39:29.008 D/OplusActivityManager(27955): get AMS extension: android.os.BinderProxy@82a7bf1
+12-12 09:39:29.009 D/SurfaceSyncGroup(27955): preCreateSurfaceSyncGroupTimerThread
+12-12 09:39:29.009 D/ColorModeChangeItem(27955): preExecute mColorMode=0
+12-12 09:39:29.009 D/CompactWindowAppManager(27955): initCompactApplicationInfo CompactMode: , NormalMode: 
+12-12 09:39:29.011 V/Configuration(27955): Updating configuration, locales updated from [] to [zh_CN_#u-fw-mon-mu-celsius]
+12-12 09:39:29.012 D/OplusScrollToTopManager(27955): setIsInWhiteList false
+12-12 09:39:29.014 D/OplusViewDebugManager(27955): OplusViewDebugManager Constructor android.view.debug.OplusViewDebugManager@c59e657 [mHasViewDebugProperty true] [mHasMsgDebugProperty false] [DEBUG false] [EXTRAINFOENABLE false] [LIGHT_OS false]
+12-12 09:39:29.017 W/libc    (27955): Access denied finding property "ro.odm.prev.product.name"
+12-12 09:39:29.018 D/ApplicationLoaders(27955): Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-12 09:39:29.018 D/ApplicationLoaders(27955): Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-12 09:39:29.021 D/nativeloader(27955): Configuring clns-9 for other apk /data/app/~~BQYoZOcUB5HQn02rO4l8RA==/com.yike.focus-lG9bIHXdjdah0UvyH_YbYQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~BQYoZOcUB5HQn02rO4l8RA==/com.yike.focus-lG9bIHXdjdah0UvyH_YbYQ==/lib/arm64, permitted_path=/data:/mnt/expand:/data/user/0/com.yike.focus
+12-12 09:39:29.023 I/com.yike.focus(27955): AssetManager2(0xb400007cc9a3a128) locale list changing from [] to [zh-CN]
+12-12 09:39:29.029 V/GraphicsEnvironment(27955): Currently set values for:
+12-12 09:39:29.029 V/GraphicsEnvironment(27955):   angle_gl_driver_selection_pkgs=[]
+12-12 09:39:29.029 V/GraphicsEnvironment(27955):   angle_gl_driver_selection_values=[]
+12-12 09:39:29.029 V/GraphicsEnvironment(27955): com.yike.focus is not listed in per-application setting
+12-12 09:39:29.029 V/GraphicsEnvironment(27955): ANGLE allowlist from config: 
+12-12 09:39:29.029 V/GraphicsEnvironment(27955): com.yike.focus is not listed in ANGLE allowlist or settings, returning default
+12-12 09:39:29.029 V/GraphicsEnvironment(27955): Updatable production driver is not supported on the device.
+12-12 09:39:29.030 D/ResourcesManagerExtImpl(27955): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:-1
+12-12 09:39:29.035 D/OplusGraphicsEvent(27955): OplusGraphicsEventListener create now!
+12-12 09:39:29.036 D/OplusGraphicsEvent(27955): addEventListener success!
+12-12 09:39:29.037 E/[UAH_CLIENT](27955): uahInit enter
+12-12 09:39:29.038 W/com.yike.focus(27955): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+12-12 09:39:29.038 I/[UAH_CLIENT](27955): UahGetFeatureStatus enter
+12-12 09:39:29.039 D/ShizukuProvider(27955): Initialize Sui: false
+12-12 09:39:29.044 E/ashmem  (27955): Pinning is deprecated since Android Q. Please use trim or other methods.
+12-12 09:39:29.052 W/com.yike.focus(27955): Unsupported class loader: java.lang.Class<y20>
+12-12 09:39:29.066 W/com.yike.focus(27955): Unsupported class loader: java.lang.Class<y20>
+12-12 09:39:29.066 W/com.yike.focus(27955): Unsupported class loader: java.lang.Class<y20>
+12-12 09:39:29.066 W/com.yike.focus(27955): Unsupported class loader: java.lang.Class<y20>
+12-12 09:39:29.071 I/HWUI    (27955): SupportApps size 0
+12-12 09:39:29.073 D/ExtensionsLoader(27955): createInstance(64bit) : createExtendedFactory
+12-12 09:39:29.073 I/com.yike.focus(27955): AssetManager2(0xb400007cc9a3a428) locale list changing from [] to [zh-CN]
+12-12 09:39:29.073 D/ExtensionsLoader(27955): Opened libSchedAssistExtImpl.so
+12-12 09:39:29.074 D/ResourcesManagerExtImpl(27955): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:29.074 E/SchedAssist(27955): open sharedFd failed with error=Permission denied
+12-12 09:39:29.074 E/SchedAssist(27955): open sharedFd failed with error=Permission denied
+12-12 09:39:29.074 E/SchedAssist(27955): open sharedFd failed with error=Permission denied
+12-12 09:39:29.074 E/SchedAssist(27955): open sharedFd failed with error=Permission denied
+12-12 09:39:29.074 I/DisplayManager(27955): Choreographer implicitly registered for the refresh rate.
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): QUALCOMM build                   : c81b28e1a5, I5a61fcf667
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): Build Date                       : 06/20/25
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): OpenGL ES Shader Compiler Version: E031.45.02.26
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): Local Branch                     : 
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): Remote Branch                    : refs/tags/AU_LINUX_ANDROID_LA.VENDOR.14.3.0.11.00.00.973.948
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): Remote Branch                    : NONE
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): Reconstruct Branch               : NOTHING
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): Build Config                     : S P 16.1.2 AArch64
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): Driver Path                      : /vendor/lib64/egl/libGLESv2_adreno.so
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): Driver Version                   : 0762.39
+12-12 09:39:29.076 I/AdrenoGLES-0(27955): Process Name                     : com.yike.focus
+12-12 09:39:29.078 E/OplusPredictiveBackController(27955):  NoSuchMethodException 
+12-12 09:39:29.078 D/OplusPredictiveBackController(27955): initPredictiveBackConfig for com.yike.focus.ui.MainActivity@319b2f initPredictiveBackConfig mShouldInterceptKeyEvent false
+12-12 09:39:29.078 I/AdrenoGLES-0(27955): PFP: 0x01310181, ME: 0x00000000
+12-12 09:39:29.079 I/oplus.android.OplusFrameworkFactoryImpl(27955): Unknow feature:IOplusTextViewRTLUtilForUG
+12-12 09:39:29.083 I/AdrenoUtils(27955): <ReadGpuID:357>: Reading chip ID through GSL
+12-12 09:39:29.083 D/DesktopModeFlags(27955): Toggle override initialized to: OVERRIDE_UNSET
+12-12 09:39:29.085 D/ExtensionsLoader(27955): createInstance(64bit) : createExtendedFactory
+12-12 09:39:29.086 D/ExtensionsLoader(27955): Opened libeglextimpl.so
+12-12 09:39:29.086 D/PreCache(27955): [IPreCacheRus]loadRUSConfigs#102 failed to transact: -22 prc:com.yike.focus
+12-12 09:39:29.087 D/ActivityThread(27955): ComponentInfo{com.yike.focus/com.yike.focus.ui.MainActivity} checkFinished=false 2
+12-12 09:39:29.087 D/ResourcesManagerExtImpl(27955): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:29.089 D/OplusInputMethodUtil(27955): init sDebug to false, init sDebugIme to false, init sAlwaysOn to false
+12-12 09:39:29.089 D/OplusInputMethodUtil(27955): updateDebugToClass InputMethodManager.DEBUG = false
+12-12 09:39:29.089 D/OplusInputMethodUtil(27955): updateDebugToClass ImeFocusController.DEBUG = false
+12-12 09:39:29.089 D/OplusInputMethodUtil(27955): updateDebugToClass OnBackInvokedDispatcher.DEBUG = false
+12-12 09:39:29.089 D/OplusInputMethodUtil(27955): updateDebugToClass InsetsController.DEBUG = false
+12-12 09:39:29.089 D/OplusInputMethodUtil(27955): updateDebugToClass BaseInputConnection.DEBUG = false
+12-12 09:39:29.095 D/ExtensionsLoader(27955): createInstance(64bit) : createExtendedFactory
+12-12 09:39:29.095 D/ExtensionsLoader(27955): Opened libSchedAssistExtImpl.so
+12-12 09:39:29.095 D/WindowManager(27955): Add to mViews: com.android.internal.policy.DecorView{7ef6b59 I.E...... R.....ID 0,0-0,0 alpha=1.0 viewInfo = }[MainActivity],pkg= com.yike.focus
+12-12 09:39:29.096 D/ExtensionsLoader(27955): createInstance(64bit) : createExtendedFactory
+12-12 09:39:29.097 D/ExtensionsLoader(27955): Opened libhwuiextimpl.so
+12-12 09:39:29.097 D/skia    (27955): setRusSupported enable 0
+12-12 09:39:29.102 D/ViewRootImplExtImpl(27955): onDisplayChanged -1 for VRI android.view.ViewRootImpl@5a26415
+12-12 09:39:29.103 D/ResourcesManagerExtImpl(27955): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:29.107 E/OplusBracketLog(27955): [OplusViewMirrorManager] updateHostViewRootIfNeeded, not support android.view.ViewRootImpl@5a26415
+12-12 09:39:29.141 D/ExtensionsLoader(27955): createInstance(64bit) : createExtendedFactory
+12-12 09:39:29.141 D/ExtensionsLoader(27955): Opened libsensorextimpl.so
+12-12 09:39:29.143 W/libc    (27955): Access denied finding property "ro.debuggable"
+12-12 09:39:29.144 W/libc    (27955): Access denied finding property "ro.debuggable"
+12-12 09:39:29.156 W/libc    (27955): Access denied finding property "ro.debuggable"
+12-12 09:39:29.156 W/libc    (27955): Access denied finding property "ro.debuggable"
+12-12 09:39:29.158 D/ViewRootImplExtImpl(27955): wrapConfigInfoIntoFlags rotation=0, smallestScreenWidthDp=0, residentWS=false, scenario=0, bounds=Rect(0, 0 - 1080, 2414), relayoutAsync=false, flags=0, newFlags=1265631232, title=com.yike.focus/com.yike.focus.ui.MainActivity
+12-12 09:39:29.164 D/VRI[MainActivity](27955): relayoutWindow result, sizeChanged:true, surfaceControlChanged:true, transformHintChanged:false, mSurfaceSize:Point(1080, 2414), mLastSurfaceSize:Point(0, 0), mWidth:-1, mHeight:-1, requestedWidth:1080, requestedHeight:2414, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:true, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1080,2414] display=[0,0][1080,2414] parentFrame=[0,0][0,0]}, relayoutAsync:false, mSyncSeqId:0
+12-12 09:39:29.164 W/VRI[MainActivity](27955): updateBlastSurfaceIfNeeded, surfaceSize:Point(1080, 2414), lastSurfaceSize:Point(0, 0), format:-1, blastBufferQueue:null
+12-12 09:39:29.164 D/BufferQueueConsumer(27955): [](id:6d3300000000,api:0,p:-1,c:27955) connect: controlledByApp=false
+12-12 09:39:29.165 D/BufferQueueConsumer(27955): [VRI[MainActivity]#0(BLAST Consumer)0](id:6d3300000000,api:0,p:-1,c:27955) setMaxAcquiredBufferCount: 2
+12-12 09:39:29.166 D/HWUI    (27955): createSurface new attribs array
+12-12 09:39:29.167 D/libEGL  (27955): this is from skia gles
+12-12 09:39:29.167 D/BufferQueueProducer(27955): [VRI[MainActivity]#0(BLAST Consumer)0](id:6d3300000000,api:1,p:27955,c:27955) connect: api=1 producerControlledByApp=true
+12-12 09:39:29.170 I/SurfaceControl(27955):  setExtendedRangeBrightness sc=Surface(name=com.yike.focus/com.yike.focus.ui.MainActivity)/@0x4391231,currentBufferRatio=1.0,desiredRatio=1.0
+12-12 09:39:29.183 D/BLASTBufferQueue(27955): [VRI[MainActivity]#0](f:0,a:1) acquireNextBufferLocked size=1080x2414 mFrameNumber=1 applyTransaction=true mTimestamp=54556347856374(auto) mPendingTransactions.size=0 graphicBufferId=120065810759683 transform=0
+12-12 09:39:29.183 D/VRI[MainActivity](27955): Received frameCommittedCallback lastAttemptedDrawFrameNum=1 didProduceBuffer=true syncBuffer=false
+12-12 09:39:29.183 D/ExtensionsLoader(27955): createInstance(64bit) : createExtendedFactory
+12-12 09:39:29.184 D/ExtensionsLoader(27955): Opened libSchedAssistExtImpl.so
+12-12 09:39:29.184 D/VRI[MainActivity](27955): draw finished. seqId=0
+12-12 09:39:29.187 I/YikeUpdate(27955): check start silent=true current=1.7.0
+12-12 09:39:29.189 I/DpmTcmClient(27955): RegisterTcmMonitor from: $Proxy3
+12-12 09:39:29.193 V/SystemSensorManagerExtImpl(27955): RegisterListener Game Rotation Vector  Non-wakeup type:15 delay:20000us by top.yukonga.miuix.kmp.blur.sensor.DeviceTilt_androidKt$rememberDeviceTilt$1$1$listener$1@733aac2 from com.yike.focus
+12-12 09:39:29.203 V/SystemSensorManagerExtImpl(27955): RegisterListener Game Rotation Vector  Non-wakeup type:15 delay:20000us by top.yukonga.miuix.kmp.blur.sensor.DeviceTilt_androidKt$rememberDeviceTilt$1$1$listener$1@ac5b09 from com.yike.focus
+12-12 09:39:29.207 D/VRI[MainActivity](27955): onFocusEvent true
+12-12 09:39:29.216 W/VRI[MainActivity](27955): handleResized, msg:, frameChanged:false, configChanged:false, displayChanged:false, attachedFrameChanged:false, compatScaleChanged:false, pendingDragResizing=false
+12-12 09:39:29.219 I/DynamicFramerate [FRTCConfigManager](27955): initFrameRateConfig: 
+12-12 09:39:29.219 I/DynamicFramerate [FRTCConfigManager](27955): 	levelsFor120hz: [120, 60]
+12-12 09:39:29.219 I/DynamicFramerate [FRTCConfigManager](27955): 	thresholdsFor120hz: [200]
+12-12 09:39:29.219 I/DynamicFramerate [FRTCConfigManager](27955): 	levelsFor90hz: [90]
+12-12 09:39:29.219 I/DynamicFramerate [FRTCConfigManager](27955): 	thresholdsFor90hz: []
+12-12 09:39:29.219 I/DynamicFramerate [FRTCConfigManager](27955): FRTCConfigManager: FRTC_CAPABILITY = 120, package name = com.yike.focus, WINDOW_ANIMATION_SPEED_RATE = 10, SCROLL_ANIMATION_SPEED_RATE = 20, PACKAGE_ENABLE = false
+12-12 09:39:29.219 I/DynamicFramerate [DynamicFrameRateController](27955): init info: mPackageName = com.yike.focus, mIsEnabled = false
+12-12 09:39:29.236 D/VRI[MainActivity](27955): Received frameCommittedCallback lastAttemptedDrawFrameNum=3 didProduceBuffer=true syncBuffer=false
+12-12 09:39:29.236 D/VRI[MainActivity](27955): draw finished. seqId=0
+12-12 09:39:29.237 D/InsetsController(27955): hide(ime(), fromIme=false)
+12-12 09:39:29.237 I/ImeTracker(27955): com.yike.focus:d555683: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-12 09:39:29.490 I/YikeUpdate(27955): mirror ok base='https://api.github.com' tag=1.7.0
+12-12 09:39:29.491 I/YikeUpdate(27955): check done found=1.7.0 newer=false
+12-12 09:39:30.227 D/OplusScrollToTopManager(27955): com.yike.focus/com.yike.focus.ui.MainActivity,This com.android.internal.policy.DecorView{7ef6b59 V.E...... R....... 0,0-1080,2414 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+12-12 09:39:30.476 D/ViewExtract(27955): [OplusViewExtractManager] OplusViewExtractManager init com.yike.focus
+12-12 09:39:30.537 D/OplusInputMethodManagerInternal(27955): get inputMethodManager extension: com.android.internal.view.IInputMethodManager$Stub$Proxy@b312816
+12-12 09:39:30.542 D/ViewRootImplExtImpl(27955): the up motion event handled by client, just return
+12-12 09:39:30.588 W/libc    (27955): Access denied finding property "ro.debuggable"
+12-12 09:39:30.588 W/libc    (27955): Access denied finding property "ro.debuggable"
+12-12 09:39:31.256 D/ViewRootImplExtImpl(27955): the up motion event handled by client, just return
+12-12 09:39:31.298 V/SystemSensorManagerExtImpl(27955): unRegisterListener by top.yukonga.miuix.kmp.blur.sensor.DeviceTilt_androidKt$rememberDeviceTilt$1$1$listener$1@ac5b09
+12-12 09:39:31.300 V/SystemSensorManagerExtImpl(27955): unRegisterListener by top.yukonga.miuix.kmp.blur.sensor.DeviceTilt_androidKt$rememberDeviceTilt$1$1$listener$1@733aac2
+12-12 09:39:31.324 D/AndroidRuntime(27955): Shutting down VM
+12-12 09:39:31.324 E/AndroidRuntime(27955): FATAL EXCEPTION: main
+12-12 09:39:31.324 E/AndroidRuntime(27955): Process: com.yike.focus, PID: 27955
+12-12 09:39:31.324 E/AndroidRuntime(27955): java.lang.IllegalArgumentException: Key "1" was already used. If you are using LazyColumn/Row please make sure you provide a unique key for each item.
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at h11.a(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:3)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at k91.N(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:156)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at tb1.a(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:30)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at rz.f(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:14)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at sc1.m(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:21)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at tc1.a(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:816)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at q7.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:258)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at m91.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:71)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at top.yukonga.miuix.kmp.utils.MiuixOverscrollEffectNode.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:10)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at im2.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at ib1.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at wl0.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:106)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:248)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at nl1.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:84)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at q32.y(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:95)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at hx.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:43)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at wl0.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:106)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:248)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at nl1.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:84)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at em.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:82)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at ak.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at ak.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:1)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at w81.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:11)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:248)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:31.324 E/AndroidRuntime(27955): 	at nl1.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:84)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at em.measure-3p2s80s(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:226)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at t11.d(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:38)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at ml1.invoke(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:351)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at bq2.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:317)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:147)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at fl0.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:56)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at fl0.o(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:47)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:106)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:120)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:120)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at fl0.g(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:120)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at fl0.f(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:28)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at e7.j(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:3)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at nl1.w0(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:63)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at fl0.c(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:19)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at fl0.q(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:27)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at fl0.m(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:104)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at e7.onMeasure(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:96)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at r0.i(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:64)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at r0.onMeasure(r8-map-id-363b9c57e49688fb928094bb75bfc89aa36690a151509739a6a0e58c78443eec:4)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.ViewGroup.measureChildWithMargins(ViewGroup.java:7198)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.widget.FrameLayout.onMeasure(FrameLayout.java:194)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.ViewGroup.measureChildWithMargins(ViewGroup.java:7198)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.widget.LinearLayout.measureChildBeforeLayout(LinearLayout.java:1608)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.widget.LinearLayout.measureVertical(LinearLayout.java:878)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.widget.LinearLayout.onMeasure(LinearLayout.java:721)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.ViewGroup.measureChildWithMargins(ViewGroup.java:7198)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.widget.FrameLayout.onMeasure(FrameLayout.java:194)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at com.android.internal.policy.DecorView.onMeasure(DecorView.java:835)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.View.measure(View.java:29093)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.ViewRootImpl.performMeasure(ViewRootImpl.java:5669)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.ViewRootImpl.measureHierarchy(ViewRootImpl.java:3869)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.ViewRootImpl.performTraversals(ViewRootImpl.java:4241)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.ViewRootImpl.doTraversal(ViewRootImpl.java:3515)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.ViewRootImpl$TraversalRunnable.run(ViewRootImpl.java:11947)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1852)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1861)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.Choreographer.doCallbacks(Choreographer.java:1373)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.Choreographer.doFrame(Choreographer.java:1230)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1835)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.os.Handler.handleCallback(Handler.java:1027)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.os.Handler.dispatchMessage(Handler.java:108)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.os.Looper.loopOnce(Looper.java:298)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.os.Looper.loop(Looper.java:408)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at android.app.ActivityThread.main(ActivityThread.java:9952)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at java.lang.reflect.Method.invoke(Native Method)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:613)
+12-12 09:39:31.325 E/AndroidRuntime(27955): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1074)
+12-12 09:39:31.347 I/Process (27955): Quit itself,  Pid:27955  StackTrace:com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException:201 java.lang.ThreadGroup.uncaughtException:1102 java.lang.ThreadGroup.uncaughtException:1093 com.android.internal.os.RuntimeInitExtImpl.uncaughtExceptionExt:72 com.android.internal.os.RuntimeInit$LoggingHandler.uncaughtException:138 java.lang.Thread.dispatchUncaughtException:2436 <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> 
+12-12 09:39:31.347 I/Process (27955): Sending signal. PID: 27955 SIG: 9
+12-12 09:39:32.112 I/com.yike.focus(28042): isSwordfishLaunchAppEnabled_ 1 isSwordfishInstallAppEnabled_ 1
+12-12 09:39:32.112 E/com.yike.focus(28042): Unknown bits set in runtime_flags: 0x40000000
+12-12 09:39:32.112 I/com.yike.focus(28042): Using CollectorTypeCMC GC.
+12-12 09:39:32.115 E/com.yike.focus(28042): Not starting debugger since process cannot load the jdwp agent.
+12-12 09:39:32.117 D/nativeloader(28042): Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-12 09:39:32.122 W/libc    (28042): Access denied finding property "persist.vendor.sys.activitylog"
+12-12 09:39:32.122 I/OneTrace(28042): Mark active for pid=28042? true
+12-12 09:39:32.122 D/cutils-dev(28042): otrace_set_tracing_enabled? true tag:0
+12-12 09:39:32.123 D/cutils-dev(28042): properties changed in otrace_seq_number_changed!
+12-12 09:39:32.139 D/OplusActivityManager(28042): get AMS extension: android.os.BinderProxy@82a7bf1
+12-12 09:39:32.140 D/SurfaceSyncGroup(28042): preCreateSurfaceSyncGroupTimerThread
+12-12 09:39:32.140 D/ColorModeChangeItem(28042): preExecute mColorMode=0
+12-12 09:39:32.141 D/CompactWindowAppManager(28042): initCompactApplicationInfo CompactMode: , NormalMode: 
+12-12 09:39:32.143 V/Configuration(28042): Updating configuration, locales updated from [] to [zh_CN_#u-fw-mon-mu-celsius]
+12-12 09:39:32.143 D/OplusScrollToTopManager(28042): setIsInWhiteList false
+12-12 09:39:32.147 D/OplusViewDebugManager(28042): OplusViewDebugManager Constructor android.view.debug.OplusViewDebugManager@c59e657 [mHasViewDebugProperty true] [mHasMsgDebugProperty false] [DEBUG false] [EXTRAINFOENABLE false] [LIGHT_OS false]
+12-12 09:39:32.151 W/libc    (28042): Access denied finding property "ro.odm.prev.product.name"
+12-12 09:39:32.153 D/ApplicationLoaders(28042): Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-12 09:39:32.153 D/ApplicationLoaders(28042): Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-12 09:39:32.197 D/nativeloader(28042): Configuring clns-9 for other apk /data/app/~~BQYoZOcUB5HQn02rO4l8RA==/com.yike.focus-lG9bIHXdjdah0UvyH_YbYQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~BQYoZOcUB5HQn02rO4l8RA==/com.yike.focus-lG9bIHXdjdah0UvyH_YbYQ==/lib/arm64, permitted_path=/data:/mnt/expand:/data/user/0/com.yike.focus
+12-12 09:39:32.198 I/com.yike.focus(28042): AssetManager2(0xb400007cc9a3a128) locale list changing from [] to [zh-CN]
+12-12 09:39:32.202 V/GraphicsEnvironment(28042): Currently set values for:
+12-12 09:39:32.202 V/GraphicsEnvironment(28042):   angle_gl_driver_selection_pkgs=[]
+12-12 09:39:32.202 V/GraphicsEnvironment(28042):   angle_gl_driver_selection_values=[]
+12-12 09:39:32.202 V/GraphicsEnvironment(28042): com.yike.focus is not listed in per-application setting
+12-12 09:39:32.202 V/GraphicsEnvironment(28042): ANGLE allowlist from config: 
+12-12 09:39:32.202 V/GraphicsEnvironment(28042): com.yike.focus is not listed in ANGLE allowlist or settings, returning default
+12-12 09:39:32.202 V/GraphicsEnvironment(28042): Updatable production driver is not supported on the device.
+12-12 09:39:32.203 D/ResourcesManagerExtImpl(28042): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:-1
+12-12 09:39:32.223 D/OplusGraphicsEvent(28042): OplusGraphicsEventListener create now!
+12-12 09:39:32.224 D/OplusGraphicsEvent(28042): addEventListener success!
+12-12 09:39:32.224 E/[UAH_CLIENT](28042): uahInit enter
+12-12 09:39:32.226 W/com.yike.focus(28042): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+12-12 09:39:32.226 I/[UAH_CLIENT](28042): UahGetFeatureStatus enter
+12-12 09:39:32.228 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.229 I/com.yike.focus(28042): ThrowNoClassDefFoundError when open swordfish
+12-12 09:39:32.232 D/ShizukuProvider(28042): Initialize Sui: false
+12-12 09:39:32.241 E/ashmem  (28042): Pinning is deprecated since Android Q. Please use trim or other methods.
+12-12 09:39:32.255 W/com.yike.focus(28042): Unsupported class loader: java.lang.Class<y20>
+12-12 09:39:32.269 W/com.yike.focus(28042): Unsupported class loader: java.lang.Class<y20>
+12-12 09:39:32.269 W/com.yike.focus(28042): Unsupported class loader: java.lang.Class<y20>
+12-12 09:39:32.269 W/com.yike.focus(28042): Unsupported class loader: java.lang.Class<y20>
+12-12 09:39:32.280 I/HWUI    (28042): SupportApps size 0
+12-12 09:39:32.281 D/ExtensionsLoader(28042): createInstance(64bit) : createExtendedFactory
+12-12 09:39:32.281 D/ExtensionsLoader(28042): Opened libSchedAssistExtImpl.so
+12-12 09:39:32.282 I/com.yike.focus(28042): AssetManager2(0xb400007cc9a3a428) locale list changing from [] to [zh-CN]
+12-12 09:39:32.282 E/SchedAssist(28042): open sharedFd failed with error=Permission denied
+12-12 09:39:32.282 E/SchedAssist(28042): open sharedFd failed with error=Permission denied
+12-12 09:39:32.282 E/SchedAssist(28042): open sharedFd failed with error=Permission denied
+12-12 09:39:32.282 E/SchedAssist(28042): open sharedFd failed with error=Permission denied
+12-12 09:39:32.282 I/DisplayManager(28042): Choreographer implicitly registered for the refresh rate.
+12-12 09:39:32.283 D/ResourcesManagerExtImpl(28042): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): QUALCOMM build                   : c81b28e1a5, I5a61fcf667
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): Build Date                       : 06/20/25
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): OpenGL ES Shader Compiler Version: E031.45.02.26
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): Local Branch                     : 
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): Remote Branch                    : refs/tags/AU_LINUX_ANDROID_LA.VENDOR.14.3.0.11.00.00.973.948
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): Remote Branch                    : NONE
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): Reconstruct Branch               : NOTHING
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): Build Config                     : S P 16.1.2 AArch64
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): Driver Path                      : /vendor/lib64/egl/libGLESv2_adreno.so
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): Driver Version                   : 0762.39
+12-12 09:39:32.285 I/AdrenoGLES-0(28042): Process Name                     : com.yike.focus
+12-12 09:39:32.288 I/AdrenoGLES-0(28042): PFP: 0x01310181, ME: 0x00000000
+12-12 09:39:32.290 E/OplusPredictiveBackController(28042):  NoSuchMethodException 
+12-12 09:39:32.290 D/OplusPredictiveBackController(28042): initPredictiveBackConfig for com.yike.focus.ui.MainActivity@319b2f initPredictiveBackConfig mShouldInterceptKeyEvent false
+12-12 09:39:32.293 I/oplus.android.OplusFrameworkFactoryImpl(28042): Unknow feature:IOplusTextViewRTLUtilForUG
+12-12 09:39:32.296 I/AdrenoUtils(28042): <ReadGpuID:357>: Reading chip ID through GSL
+12-12 09:39:32.296 D/DesktopModeFlags(28042): Toggle override initialized to: OVERRIDE_UNSET
+12-12 09:39:32.301 D/ExtensionsLoader(28042): createInstance(64bit) : createExtendedFactory
+12-12 09:39:32.301 D/ExtensionsLoader(28042): Opened libeglextimpl.so
+12-12 09:39:32.301 D/PreCache(28042): [IPreCacheRus]loadRUSConfigs#102 failed to transact: -22 prc:com.yike.focus
+12-12 09:39:32.304 D/ActivityThread(28042): ComponentInfo{com.yike.focus/com.yike.focus.ui.MainActivity} checkFinished=false 2
+12-12 09:39:32.304 D/ResourcesManagerExtImpl(28042): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:32.306 D/OplusInputMethodUtil(28042): init sDebug to false, init sDebugIme to false, init sAlwaysOn to false
+12-12 09:39:32.306 D/OplusInputMethodUtil(28042): updateDebugToClass InputMethodManager.DEBUG = false
+12-12 09:39:32.306 D/OplusInputMethodUtil(28042): updateDebugToClass ImeFocusController.DEBUG = false
+12-12 09:39:32.306 D/OplusInputMethodUtil(28042): updateDebugToClass OnBackInvokedDispatcher.DEBUG = false
+12-12 09:39:32.306 D/OplusInputMethodUtil(28042): updateDebugToClass InsetsController.DEBUG = false
+12-12 09:39:32.306 D/OplusInputMethodUtil(28042): updateDebugToClass BaseInputConnection.DEBUG = false
+12-12 09:39:32.310 D/ExtensionsLoader(28042): createInstance(64bit) : createExtendedFactory
+12-12 09:39:32.311 D/ExtensionsLoader(28042): Opened libSchedAssistExtImpl.so
+12-12 09:39:32.311 D/WindowManager(28042): Add to mViews: com.android.internal.policy.DecorView{7ef6b59 I.E...... R.....ID 0,0-0,0 alpha=1.0 viewInfo = }[MainActivity],pkg= com.yike.focus
+12-12 09:39:32.312 D/ExtensionsLoader(28042): createInstance(64bit) : createExtendedFactory
+12-12 09:39:32.312 D/ExtensionsLoader(28042): Opened libhwuiextimpl.so
+12-12 09:39:32.313 D/skia    (28042): setRusSupported enable 0
+12-12 09:39:32.318 D/ViewRootImplExtImpl(28042): onDisplayChanged -1 for VRI android.view.ViewRootImpl@5a26415
+12-12 09:39:32.318 D/ResourcesManagerExtImpl(28042): applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-12 09:39:32.330 E/OplusBracketLog(28042): [OplusViewMirrorManager] updateHostViewRootIfNeeded, not support android.view.ViewRootImpl@5a26415
+12-12 09:39:32.415 D/ExtensionsLoader(28042): createInstance(64bit) : createExtendedFactory
+12-12 09:39:32.416 D/ExtensionsLoader(28042): Opened libsensorextimpl.so
+12-12 09:39:32.420 W/libc    (28042): Access denied finding property "ro.debuggable"
+12-12 09:39:32.422 W/libc    (28042): Access denied finding property "ro.debuggable"
+12-12 09:39:32.438 W/libc    (28042): Access denied finding property "ro.debuggable"
+12-12 09:39:32.438 W/libc    (28042): Access denied finding property "ro.debuggable"
+12-12 09:39:32.441 D/ViewRootImplExtImpl(28042): wrapConfigInfoIntoFlags rotation=0, smallestScreenWidthDp=0, residentWS=false, scenario=0, bounds=Rect(0, 0 - 1080, 2414), relayoutAsync=false, flags=0, newFlags=1265631232, title=com.yike.focus/com.yike.focus.ui.MainActivity
+12-12 09:39:32.447 D/VRI[MainActivity](28042): relayoutWindow result, sizeChanged:true, surfaceControlChanged:true, transformHintChanged:false, mSurfaceSize:Point(1080, 2414), mLastSurfaceSize:Point(0, 0), mWidth:-1, mHeight:-1, requestedWidth:1080, requestedHeight:2414, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:true, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1080,2414] display=[0,0][1080,2414] parentFrame=[0,0][0,0]}, relayoutAsync:false, mSyncSeqId:0
+12-12 09:39:32.447 W/VRI[MainActivity](28042): updateBlastSurfaceIfNeeded, surfaceSize:Point(1080, 2414), lastSurfaceSize:Point(0, 0), format:-1, blastBufferQueue:null
+12-12 09:39:32.447 D/BufferQueueConsumer(28042): [](id:6d8a00000000,api:0,p:-1,c:28042) connect: controlledByApp=false
+12-12 09:39:32.447 D/BufferQueueConsumer(28042): [VRI[MainActivity]#0(BLAST Consumer)0](id:6d8a00000000,api:0,p:-1,c:28042) setMaxAcquiredBufferCount: 2
+12-12 09:39:32.449 D/HWUI    (28042): createSurface new attribs array
+12-12 09:39:32.450 D/libEGL  (28042): this is from skia gles
+12-12 09:39:32.450 D/BufferQueueProducer(28042): [VRI[MainActivity]#0(BLAST Consumer)0](id:6d8a00000000,api:1,p:28042,c:28042) connect: api=1 producerControlledByApp=true
+12-12 09:39:32.458 I/SurfaceControl(28042):  setExtendedRangeBrightness sc=Surface(name=com.yike.focus/com.yike.focus.ui.MainActivity)/@0x4391231,currentBufferRatio=1.0,desiredRatio=1.0
+12-12 09:39:32.474 D/BLASTBufferQueue(28042): [VRI[MainActivity]#0](f:0,a:1) acquireNextBufferLocked size=1080x2414 mFrameNumber=1 applyTransaction=true mTimestamp=54559638867727(auto) mPendingTransactions.size=0 graphicBufferId=120439472914435 transform=0
+12-12 09:39:32.474 D/VRI[MainActivity](28042): Received frameCommittedCallback lastAttemptedDrawFrameNum=1 didProduceBuffer=true syncBuffer=false
+12-12 09:39:32.474 D/ExtensionsLoader(28042): createInstance(64bit) : createExtendedFactory
+12-12 09:39:32.475 D/ExtensionsLoader(28042): Opened libSchedAssistExtImpl.so
+12-12 09:39:32.475 D/VRI[MainActivity](28042): draw finished. seqId=0
+12-12 09:39:32.479 I/YikeUpdate(28042): check start silent=true current=1.7.0
+12-12 09:39:32.480 I/DpmTcmClient(28042): RegisterTcmMonitor from: $Proxy3
+12-12 09:39:32.488 V/SystemSensorManagerExtImpl(28042): RegisterListener Game Rotation Vector  Non-wakeup type:15 delay:20000us by top.yukonga.miuix.kmp.blur.sensor.DeviceTilt_androidKt$rememberDeviceTilt$1$1$listener$1@733aac2 from com.yike.focus
+12-12 09:39:32.497 V/SystemSensorManagerExtImpl(28042): RegisterListener Game Rotation Vector  Non-wakeup type:15 delay:20000us by top.yukonga.miuix.kmp.blur.sensor.DeviceTilt_androidKt$rememberDeviceTilt$1$1$listener$1@ac5b09 from com.yike.focus
+12-12 09:39:32.502 D/VRI[MainActivity](28042): onFocusEvent true
+12-12 09:39:32.508 W/VRI[MainActivity](28042): handleResized, msg:, frameChanged:false, configChanged:false, displayChanged:false, attachedFrameChanged:false, compatScaleChanged:false, pendingDragResizing=false
+12-12 09:39:32.510 I/DynamicFramerate [FRTCConfigManager](28042): initFrameRateConfig: 
+12-12 09:39:32.510 I/DynamicFramerate [FRTCConfigManager](28042): 	levelsFor120hz: [120, 60]
+12-12 09:39:32.510 I/DynamicFramerate [FRTCConfigManager](28042): 	thresholdsFor120hz: [200]
+12-12 09:39:32.510 I/DynamicFramerate [FRTCConfigManager](28042): 	levelsFor90hz: [90]
+12-12 09:39:32.510 I/DynamicFramerate [FRTCConfigManager](28042): 	thresholdsFor90hz: []
+12-12 09:39:32.511 I/DynamicFramerate [FRTCConfigManager](28042): FRTCConfigManager: FRTC_CAPABILITY = 120, package name = com.yike.focus, WINDOW_ANIMATION_SPEED_RATE = 10, SCROLL_ANIMATION_SPEED_RATE = 20, PACKAGE_ENABLE = false
+12-12 09:39:32.511 I/DynamicFramerate [DynamicFrameRateController](28042): init info: mPackageName = com.yike.focus, mIsEnabled = false
+12-12 09:39:32.528 D/VRI[MainActivity](28042): Received frameCommittedCallback lastAttemptedDrawFrameNum=3 didProduceBuffer=true syncBuffer=false
+12-12 09:39:32.528 D/VRI[MainActivity](28042): draw finished. seqId=0
+12-12 09:39:32.528 D/InsetsController(28042): hide(ime(), fromIme=false)
+12-12 09:39:32.528 I/ImeTracker(28042): com.yike.focus:4ac1e142: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-12 09:39:32.766 I/YikeUpdate(28042): mirror ok base='https://api.github.com' tag=1.7.0
+12-12 09:39:32.767 I/YikeUpdate(28042): check done found=1.7.0 newer=false
+12-12 09:39:32.850 D/ViewExtract(28042): [OplusViewExtractManager] OplusViewExtractManager init com.yike.focus
+12-12 09:39:32.887 D/OplusInputMethodManagerInternal(28042): get inputMethodManager extension: com.android.internal.view.IInputMethodManager$Stub$Proxy@58902ec
+12-12 09:39:32.887 I/VelocityTracker(28042): LSQ2 speed rezero
+12-12 09:39:32.890 D/ViewRootImplExtImpl(28042): the up motion event handled by client, just return
+12-12 09:39:32.913 W/libc    (28042): Access denied finding property "ro.debuggable"
+12-12 09:39:32.981 W/libc    (28042): Access denied finding property "ro.debuggable"
+12-12 09:39:33.512 D/OplusScrollToTopManager(28042): com.yike.focus/com.yike.focus.ui.MainActivity,This com.android.internal.policy.DecorView{7ef6b59 V.E...... R....... 0,0-1080,2414 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+12-12 09:39:33.786 D/ViewRootImplExtImpl(28042): the up motion event handled by client, just return
+12-12 09:39:34.298 I/VelocityTracker(28042): LSQ2 speed rezero
+12-12 09:39:34.299 I/VelocityTracker(28042): LSQ2 speed rezero
+12-12 09:39:34.299 D/ViewRootImplExtImpl(28042): the up motion event handled by client, just return
+12-12 09:39:35.008 D/ViewRootImplExtImpl(28042): the up motion event handled by client, just return
+12-12 09:39:35.475 D/TransparentWindowDetector(28042): Detect Empty window:com.yike.focus/com.yike.focus.ui.MainActivity
+12-12 09:39:36.018 D/ViewRootImplExtImpl(28042): the up motion event handled by client, just return
+12-12 09:39:37.257 D/ViewRootImplExtImpl(28042): the up motion event handled by client, just return
+12-12 09:39:37.284 D/WindowManager(28042): Add to mViews: com.android.internal.policy.DecorView{474d0c8 V.ED..... R.....I. 0,0-0,0 alpha=1.0 viewInfo = }[MainActivity],pkg= com.yike.focus
+12-12 09:39:37.285 D/skia    (28042): setRusSupported enable 0
+12-12 09:39:37.292 D/ViewRootImplExtImpl(28042): onDisplayChanged -1 for VRI android.view.ViewRootImpl@896a547
+12-12 09:39:37.292 E/OplusBracketLog(28042): [OplusViewMirrorManager] updateHostViewRootIfNeeded, not support android.view.ViewRootImpl@896a547
+12-12 09:39:37.300 D/ViewRootImplExtImpl(28042): wrapConfigInfoIntoFlags rotation=0, smallestScreenWidthDp=0, residentWS=false, scenario=0, bounds=Rect(0, 0 - 1080, 2414), relayoutAsync=false, flags=0, newFlags=1265631232, title=com.yike.focus/com.yike.focus.ui.MainActivity
+12-12 09:39:37.305 W/VRI[MainActivity](28042): updateBlastSurfaceIfNeeded, surfaceSize:Point(1272, 2606), lastSurfaceSize:Point(0, 0), format:-2, blastBufferQueue:null
+12-12 09:39:37.305 D/BufferQueueConsumer(28042): [](id:6d8a00000001,api:0,p:-1,c:28042) connect: controlledByApp=false
+12-12 09:39:37.306 D/BufferQueueConsumer(28042): [VRI[MainActivity]#1(BLAST Consumer)1](id:6d8a00000001,api:0,p:-1,c:28042) setMaxAcquiredBufferCount: 2
+
