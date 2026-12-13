@@ -61,3 +61,17 @@ fun brightnessOf(bitmap: android.graphics.Bitmap): Float {
 /** 背景偏亮时用深色文字，偏暗时用白字 */
 fun textColorFor(brightness: Float): Color =
     if (brightness > 0.55f) Color(0xFF1B1F23) else Color.White
+
+/** 关掉遮罩时的保底：只在底部压很轻的一层，避免文字飘在亮图上 */
+@Composable
+fun BoxScope.CardScrimLight() {
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.28f))
+                )
+            ),
+    )
+}

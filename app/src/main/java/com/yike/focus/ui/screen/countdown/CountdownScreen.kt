@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.ui.component.CardScrim
+import com.yike.focus.ui.component.CardScrimLight
 import com.yike.focus.data.Countdown
 import com.yike.focus.data.Countdowns
 import com.yike.focus.ui.navigation3.Navigator
@@ -312,8 +313,9 @@ private fun CountdownCard(item: Countdown, onClick: () -> Unit, onLongPress: () 
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
-                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 && cdScrimOn) {
-                    CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0) {
+                    if (cdScrimOn) CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                    else CardScrimLight()
                 }
             }
             Row(

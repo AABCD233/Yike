@@ -166,7 +166,8 @@ object Backup {
                 val key = o.optString("key")
                 if (key.isBlank()) continue
                 val name = o.optString("image")
-                val src = extracted[name.removePrefix("images/")]
+                val src = extracted[name.removePrefix("images/fg_")]?.let { it }
+                    ?: extracted[name.removePrefix("images/")]
                 if (src != null) {
                     val target = File(
                         context.filesDir,
@@ -240,7 +241,8 @@ object Backup {
                     val o = focusBgs.getJSONObject(i)
                     val name = o.optString("image")
                     if (!name.startsWith("images/fg_")) continue
-                    val src = File(context.filesDir, name.removePrefix("images/"))
+                    // zip 里是 images/fg_原文件名，源文件在 filesDir 下没有 fg_ 前缀
+                    val src = File(context.filesDir, name.removePrefix("images/fg_"))
                     if (!src.exists()) continue
                     zip.putNextEntry(ZipEntry(name))
                     src.inputStream().use { it.copyTo(zip) }
@@ -304,7 +306,8 @@ object Backup {
                 val o = cdsJson.getJSONObject(i)
                 val name = o.optString("image")
                 if (!name.startsWith("images/")) continue
-                val src = extracted[name.removePrefix("images/")]
+                val src = extracted[name.removePrefix("images/fg_")]?.let { it }
+                    ?: extracted[name.removePrefix("images/")]
                 if (src != null) {
                     val target = File(dir, "restore_${System.currentTimeMillis()}_${File(src).name}")
                     runCatching { File(src).copyTo(target, overwrite = true) }
@@ -322,7 +325,8 @@ object Backup {
                 val key = o.optString("key")
                 if (key.isBlank()) continue
                 val name = o.optString("image")
-                val src = extracted[name.removePrefix("images/")]
+                val src = extracted[name.removePrefix("images/fg_")]?.let { it }
+                    ?: extracted[name.removePrefix("images/")]
                 if (src != null) {
                     val target = File(
                         context.filesDir,

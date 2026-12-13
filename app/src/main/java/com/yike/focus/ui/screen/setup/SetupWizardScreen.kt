@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Notifications
@@ -77,6 +78,9 @@ fun SetupWizardScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(0) }
     var tick by remember { mutableIntStateOf(0) }
+    var hiddenTabs by remember {
+        mutableStateOf(com.yike.focus.ui.component.bottombar.TabPrefs.hidden())
+    }
     var themeMode by remember {
         mutableIntStateOf(
             context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
@@ -107,7 +111,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
     val battery = remember(tick) { OemPowerGuide.isIgnoringBattery(context) }
     val shizuku = remember(tick) { AppPause.state() }
 
-    val totalSteps = 6
+    val totalSteps = 7
     val readyAll = notification && usage && overlay && battery
 
     Column(
@@ -221,6 +225,73 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                 }
 
                 2 -> item {
+                    Column {
+                        StepHeader(
+                            stringResource(R.string.setup_wizard_tabs_title),
+                            stringResource(R.string.setup_wizard_tabs_summary),
+                        )
+                        listOf(
+                            com.yike.focus.ui.component.bottombar.BottomBarDestination.Lock,
+                            com.yike.focus.ui.component.bottombar.BottomBarDestination.Todo,
+                            com.yike.focus.ui.component.bottombar.BottomBarDestination.TodoSet,
+                            com.yike.focus.ui.component.bottombar.BottomBarDestination.Stats,
+                            com.yike.focus.ui.component.bottombar.BottomBarDestination.Countdown,
+                        ).forEach { dest ->
+                            val shown = dest.name !in hiddenTabs
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                onClick = {
+                                    hiddenTabs = if (shown) hiddenTabs + dest.name
+                                    else hiddenTabs - dest.name
+                                    com.yike.focus.ui.component.bottombar.TabPrefs.setHidden(hiddenTabs)
+                                },
+                                showIndication = true,
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        dest.icon,
+                                        contentDescription = null,
+                                        tint = colorScheme.onSurfaceVariantSummary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        stringResource(dest.label),
+                                        fontSize = 15.sp,
+                                        color = colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (shown) {
+                                        Icon(
+                                            Icons.Rounded.CheckCircle,
+                                            contentDescription = null,
+                                            tint = colorScheme.primary,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    } else {
+                                        Icon(
+                                            Icons.Rounded.RadioButtonUnchecked,
+                                            contentDescription = null,
+                                            tint = colorScheme.onSurfaceVariantSummary,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Text(
+                            stringResource(R.string.setup_wizard_tabs_hint),
+                            fontSize = 11.sp,
+                            lineHeight = 17.sp,
+                            color = colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+
+                3 -> item {
                     StepHeader(
                         stringResource(R.string.setup_wizard_step_notification_title),
                         stringResource(R.string.setup_wizard_step_notification_summary),
@@ -243,7 +314,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         }
                     }
                 }
-                3 -> item {
+                4 -> item {
                     Column {
                         StepHeader(
                             stringResource(R.string.setup_wizard_step_permissions_title),
@@ -306,7 +377,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         }
                     }
                 }
-                4 -> item {
+                5 -> item {
                     Column {
                         StepHeader(
                             stringResource(R.string.setup_wizard_permission_shizuku_title),
@@ -335,7 +406,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         }
                     }
                 }
-                5 -> item {
+                6 -> item {
                     Column {
                         StepHeader(
                             stringResource(R.string.setup_wizard_step_power_title),

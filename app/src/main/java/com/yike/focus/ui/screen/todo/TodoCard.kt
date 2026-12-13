@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.ui.component.CardScrim
+import com.yike.focus.ui.component.CardScrimLight
 import com.yike.focus.data.FocusTimer
 import com.yike.focus.data.Reminders
 import com.yike.focus.data.TimerMode
@@ -125,8 +126,9 @@ internal fun TodoCard(
                     modifier = Modifier.matchParentSize(),
                 )
                 // 自定义背景图上压一层遮罩，可在显示设置里关掉
-                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 && scrimOn) {
-                    CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0) {
+                    if (scrimOn) CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                    else CardScrimLight()
                 }
             }
             Row(

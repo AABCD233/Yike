@@ -344,4 +344,7 @@
     <string name="setup_wizard_feature_stats_title">记录与统计</string>
     <string name="setup_wizard_feature_stats_summary">日周月时长、年度热力图，还能看到本周比上周多了多少</string>
     <string name="setup_wizard_welcome_hint">接下来几步都是权限设置，都可以跳过，之后在「我的 → 权限」里补</string>
+    <string name="setup_wizard_tabs_title">底栏放哪些页</string>
+    <string name="setup_wizard_tabs_summary">用不到的可以关掉，底栏更清爽；「设置」一直在。</string>
+    <string name="setup_wizard_tabs_hint">关掉的页面之后还能在 我的 → 显示设置 里打开</string>
 </resources>
