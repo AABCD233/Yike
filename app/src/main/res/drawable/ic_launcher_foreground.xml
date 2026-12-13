@@ -7,11 +7,11 @@
     <!-- 留缺口的一圈，开口朝上 -->
     <path
         android:strokeColor="#2A2A33"
-        android:strokeWidth="9"
-        android:strokeLineCap="round"
-        android:pathData="M54,28.00 A26,26 0 1,1 31.49,67.00" />
+        android:strokeWidth="8.84"
+        android:strokeLineCap="butt"
+        android:pathData="M53.98,32.16 A21.73,21.73 0 1,1 35.08,43.01" />
     <!-- 中心朱砂点 -->
     <path
         android:fillColor="#C8432B"
-        android:pathData="M47,54 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z" />
+        android:pathData="M46.73,53.89 a7.16,7.16 0 1,0 14.32,0 a7.16,7.16 0 1,0 -14.32,0 Z" />
 </vector>
