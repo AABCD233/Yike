@@ -299,7 +299,8 @@ fun FocusScreen(navController: Navigator) {
     val strictLocked = strictMode && !unlimitedRounds && !targetKinds
 
     // 严格模式：返回手势也不能退出
-    BackHandler(enabled = strictLocked && FocusTimer.state.value?.mode == com.yike.focus.data.TimerMode.COUNTDOWN) { }
+    // 严格模式：倒计时和正计时都要拦住返回，正计时没有结束时间也不能提前跑
+    BackHandler(enabled = strictLocked) { }
 
     if (skipConfirm) {
         val todo = s.todoId?.let { TodoStore.todo(it) }
@@ -775,10 +776,10 @@ fun FocusScreen(navController: Navigator) {
                         Spacer(Modifier.width(10.dp))
                     }
                     TextAction(
-                        if (strictLocked && remaining > 0) "严格模式中" else "停止",
+                        if (strictLocked) "严格模式中" else "停止",
                         onBackground,
                     ) {
-                        if (!strictLocked || remaining <= 0) {
+                        if (!strictLocked) {
                             MusicPlayer.stop()
                             MusicPlaylist.release()
                             FocusTimer.stop(abandoned = false)

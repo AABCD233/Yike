@@ -22,15 +22,18 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 @Composable
 fun FinishScreen(navController: Navigator) {
     var finished by remember { mutableStateOf(FinishEvent.pending) }
-
+    // 这一屏是滑入的，等入场动画走完再弹窗，否则会看着像卡住
+    var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(420)
+        ready = true
         if (finished == null) navController.pop()
     }
 
     androidx.compose.foundation.layout.Box(
         modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg()),
     ) {
-        finished?.let { info ->
+        if (ready) finished?.let { info ->
             ConfirmDialog(
                 show = true,
                 title = if (info.isRest) "休息结束" else "完成一个番茄",
