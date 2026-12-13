@@ -296,8 +296,9 @@ fun FocusScreen(navController: Navigator) {
         presetColor.alpha == 0f -> colorScheme.background
         else -> presetColor
     }
-    val onBackground = if (bgBitmap != null) Color.White
-    else if (background.luminance() > 0.55f) Color(0xFF1B1F24) else Color.White
+    // 深色底不用纯白，用 87% 白（Material 深色模式的高强调层级），盯着看不那么刺眼
+    val onBackground = if (background.luminance() > 0.55f) Color(0xFF1B1F24)
+    else Color.White.copy(alpha = 0.87f)
 
     // 不限轮数的待办没有"跑完"这回事，严格模式会让用户彻底退不出去，所以对它不生效
     val unlimitedRounds = remember(activeTodoId) {

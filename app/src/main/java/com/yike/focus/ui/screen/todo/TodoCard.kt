@@ -98,8 +98,8 @@ internal fun TodoCard(
         todo.totalRounds > 0 && count >= todo.totalRounds
     }
     val bitmap = rememberBitmap(todo.bgPath)
-    // 有背景图就白字，和 v1.8.0 一致
-    val onImageText = Color.White
+    // 有背景图就白字；略降一档不刺眼，但仍是白（和 v1.8.0 观感一致）
+    val onImageText = Color.White.copy(alpha = 0.95f)
 
     Card(
         modifier = Modifier

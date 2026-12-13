@@ -54,3 +54,19 @@ fun tpCardBg(): Color = if (isInDarkTheme()) Color(0xFF1E2226) else Color.White
 
 @Composable
 fun tpTextSub(): Color = if (isInDarkTheme()) Color(0xFF9AA3AC) else TP.TextGrey
+
+/**
+ * 深色模式文字按 Material 的强调层级来，不要纯白：
+ * 高强调 87%、次要 60%、弱化 38%；浅色模式用近黑。
+ */
+@Composable
+fun tpTextHigh(): Color = if (isInDarkTheme()) Color.White.copy(alpha = 0.87f) else Color(0xFF1B1F24)
+
+@Composable
+fun tpTextMedium(): Color = if (isInDarkTheme()) Color.White.copy(alpha = 0.60f) else Color(0xFF4A5158)
+
+@Composable
+fun tpTextLow(): Color = if (isInDarkTheme()) Color.White.copy(alpha = 0.38f) else Color(0xFF8B959E)
+
+/** 压在照片上的文字：照片本身有明暗，白字保留但略降一档，别糊眼 */
+fun tpTextOnImage(): Color = Color.White.copy(alpha = 0.94f)
