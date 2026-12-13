@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
 import com.materialkolor.dynamiccolor.ColorSpec
@@ -58,26 +59,36 @@ fun MiuixTemplateTheme(
         colorSpec = miuixColorSpec,
     )
 
-    // 深色模式下 Miuix 的正文色偏亮，盯着刺眼。用 Colors.copy() 精确覆盖成柔和灰，
-    // 不改组件、不逐个界面调（setter 是 internal，copy 是官方给的覆盖入口）。
+    // 深色模式下 Miuix 的正文色偏亮，盯着刺眼。
+    // 用 Colors.copy() 覆盖（setter 是 internal，copy 是官方给的覆盖入口），
+    // 覆盖所有「压在深色/中性底上的文字」令牌，避免还有漏网的白字。
     val baseColors = controller.currentColors()
     val tunedColors = remember(darkTheme) {
         if (!darkTheme) {
             baseColors
         } else {
-            fun soft(c: androidx.compose.ui.graphics.Color, keep: Float) = c.copy(alpha = (c.alpha * keep).coerceIn(0.45f, 0.92f))
+            // 接近纯白的直接换成柔和灰；本来就是彩色的只把透明度降一点点
+            fun soft(c: androidx.compose.ui.graphics.Color): androidx.compose.ui.graphics.Color =
+                if (c.luminance() > 0.85f) androidx.compose.ui.graphics.Color(0xFFE2E2E4)
+                else c.copy(alpha = (c.alpha * 0.94f).coerceIn(0.45f, 1f))
             baseColors.copy(
-                // 正文/标题：白 → 87% 白（Material 高强调层级）
-                onBackground = soft(baseColors.onBackground, 0.87f),
-                onSurface = soft(baseColors.onSurface, 0.87f),
-                onSurfaceContainer = soft(baseColors.onSurfaceContainer, 0.87f),
-                onSurfaceContainerHigh = soft(baseColors.onSurfaceContainerHigh, 0.87f),
-                onSurfaceContainerHighest = soft(baseColors.onSurfaceContainerHighest, 0.87f),
-                // 次要/说明文字：再低一档，保持层级差
-                onBackgroundVariant = soft(baseColors.onBackgroundVariant, 0.90f),
-                onSurfaceSecondary = soft(baseColors.onSurfaceSecondary, 0.90f),
-                onSurfaceVariantSummary = soft(baseColors.onSurfaceVariantSummary, 0.92f),
-                onSurfaceContainerVariant = soft(baseColors.onSurfaceContainerVariant, 0.90f),
+                onBackground = soft(baseColors.onBackground),
+                onBackgroundVariant = soft(baseColors.onBackgroundVariant),
+                onSurface = soft(baseColors.onSurface),
+                onSurfaceSecondary = soft(baseColors.onSurfaceSecondary),
+                onSurfaceVariantSummary = soft(baseColors.onSurfaceVariantSummary),
+                onSurfaceVariantActions = soft(baseColors.onSurfaceVariantActions),
+                onSurfaceContainer = soft(baseColors.onSurfaceContainer),
+                onSurfaceContainerVariant = soft(baseColors.onSurfaceContainerVariant),
+                onSurfaceContainerHigh = soft(baseColors.onSurfaceContainerHigh),
+                onSurfaceContainerHighest = soft(baseColors.onSurfaceContainerHighest),
+                onSecondary = soft(baseColors.onSecondary),
+                onSecondaryVariant = soft(baseColors.onSecondaryVariant),
+                onSecondaryContainer = soft(baseColors.onSecondaryContainer),
+                onSecondaryContainerVariant = soft(baseColors.onSecondaryContainerVariant),
+                onPrimaryVariant = soft(baseColors.onPrimaryVariant),
+                onPrimaryContainer = soft(baseColors.onPrimaryContainer),
+                onTertiaryContainer = soft(baseColors.onTertiaryContainer),
             )
         }
     }
