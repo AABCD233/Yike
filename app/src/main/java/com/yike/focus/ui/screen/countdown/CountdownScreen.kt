@@ -296,16 +296,9 @@ private fun CountdownCard(item: Countdown, onClick: () -> Unit, onLongPress: () 
                 )
                 if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 &&
                     com.yike.focus.data.ScrimPrefs.countdown
-                ) Box(
-                    modifier = Modifier.matchParentSize().background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            listOf(
-                                androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.15f),
-                                androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
-                            )
-                        )
-                    )
-                )
+                ) {
+                    com.yike.focus.ui.component.CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),

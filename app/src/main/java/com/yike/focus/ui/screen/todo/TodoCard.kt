@@ -119,23 +119,12 @@ internal fun TodoCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
-                // 自定义背景图上压一层遮罩，否则文字读不清；可在显示设置里关掉
+                // 自定义背景图上压一层遮罩，可在显示设置里关掉
                 val scrimOn = com.yike.focus.data.ScrimPrefs.version.intValue >= 0 &&
                     com.yike.focus.data.ScrimPrefs.todoCard
-                if (scrimOn) Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(Color.Black.copy(alpha = 0.45f)),
-                )
-                if (scrimOn) Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent)
-                            )
-                        ),
-                )
+                if (scrimOn) {
+                    com.yike.focus.ui.component.CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
