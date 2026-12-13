@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import com.yike.focus.data.FocusTimer
 import com.yike.focus.data.Reminders
 import com.yike.focus.data.TimerMode
+import com.yike.focus.ui.component.CardScrim
 import com.yike.focus.data.Todo
 import com.yike.focus.data.TodoKind
 import com.yike.focus.data.TodoStore

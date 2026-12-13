@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yike.focus.ui.component.CardScrim
 import com.yike.focus.data.Countdown
 import com.yike.focus.data.Countdowns
 import com.yike.focus.ui.navigation3.Navigator
