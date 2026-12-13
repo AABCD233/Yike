@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -204,7 +205,10 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
             onDismissRequest = { pickDuration = false },
         ) {
             Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     listOf(15, 25, 45, 60).forEach { min ->
                         Card(
                             onClick = {
@@ -217,6 +221,8 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                             Text(
                                 "$min 分钟",
                                 fontSize = 13.sp,
+                                maxLines = 1,
+                                softWrap = false,
                                 color = colorScheme.onSurface,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             )
@@ -229,6 +235,9 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                         value = customMinutes,
                         onValueChange = { customMinutes = it.filter(Char::isDigit) },
                         singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+                        ),
                         placeholder = { androidx.compose.material3.Text("自定义分钟") },
                         modifier = Modifier.weight(1f),
                     )

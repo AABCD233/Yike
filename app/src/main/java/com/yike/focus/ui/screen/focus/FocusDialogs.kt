@@ -90,7 +90,7 @@ internal fun TextAction(
         fontSize = 14.sp,
         modifier = Modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(if (primary) colorScheme.primary else onBackground.copy(alpha = 0.10f))
+            .background(if (primary) colorScheme.primary else onBackground.copy(alpha = 0.16f))
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
     )

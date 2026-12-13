@@ -159,7 +159,6 @@ fun TodoScreen(
                     quadrantMode = !quadrantMode
                     com.yike.focus.ui.component.bottombar.TabPrefs.setQuadrantView(quadrantMode)
                 },
-                modifier = Modifier.size(30.dp),
             ) {
                 Icon(
                     if (quadrantMode) Icons.Rounded.ViewList else Icons.Rounded.GridView,

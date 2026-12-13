@@ -119,12 +119,20 @@ internal fun TodoCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
+                // 自定义背景图上必须压一层遮罩，否则文字读不清
                 Box(
-                    modifier = Modifier.matchParentSize().background(
-                        Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.45f))
-                        )
-                    )
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent)
+                            )
+                        ),
                 )
             }
             Row(
@@ -176,12 +184,23 @@ internal fun TodoCard(
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        if (running) "进行中" else "开始",
-                        fontSize = 15.sp,
-                        color = if (bitmap != null) Color.White else colorScheme.primary,
-                        modifier = Modifier.padding(end = 12.dp),
-                    )
+                    // 「开始」做成看得见的按钮，别只是文字
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                            .background(
+                                if (bitmap != null) Color.White.copy(alpha = 0.22f) else colorScheme.primary
+                            )
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            if (running) "进行中" else "开始",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (bitmap != null) Color.White else colorScheme.onPrimary,
+                        )
+                    }
                     val rightInfo = when {
                         todo.kind == TodoKind.NORMAL &&
                             todo.timerMode == TimerMode.COUNTDOWN && todo.totalRounds > 0 ->

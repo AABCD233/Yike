@@ -553,7 +553,10 @@ fun FocusScreen(navController: Navigator) {
             Box(
                 modifier = Modifier.matchParentSize().background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.20f), Color.Black.copy(alpha = 0.55f))
+                        0f to Color.Black.copy(alpha = 0.28f),
+                        0.55f to Color.Black.copy(alpha = 0.10f),
+                        0.78f to Color.Black.copy(alpha = 0.42f),
+                        1f to Color.Black.copy(alpha = 0.72f),
                     )
                 ),
             )

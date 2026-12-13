@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -354,8 +355,8 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         monthly.forEach { (label, sec) ->
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("${sec / 60}m", fontSize = 9.sp, color = colorScheme.onSurfaceVariantSummary)
-                                Text(label.substring(5), fontSize = 9.sp, color = colorScheme.onSurfaceVariantSummary)
+                                Text(shortDuration(sec), fontSize = 9.sp, color = colorScheme.onSurfaceVariantSummary)
+                                Text(label.substring(5).trimStart('0') + "月", fontSize = 9.sp, color = colorScheme.onSurfaceVariantSummary)
                             }
                         }
                     }
@@ -377,7 +378,12 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                     val maxDay = remember(yearDays) { yearDays.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1 }
                     val cols = ((yearDays.size + startOffset) + 6) / 7
                     val heatColor = colorScheme.primary
-                    Canvas(modifier = Modifier.fillMaxWidth().height(86.dp)) {
+                    val emptyColor = if (colorScheme.onSurface.luminance() > 0.5f) {
+                        Color(0xFFDDE3E8)
+                    } else {
+                        Color(0xFF2A333B)
+                    }
+                    Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
                         val gap = 2.dp.toPx()
                         val cell = minOf(
                             (size.width - gap * (cols - 1)) / cols,
@@ -387,9 +393,9 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                             val idx = i + startOffset
                             val col = idx / 7
                             val row = idx % 7
-                            val alpha = if (sec <= 0) 0.10f else (0.25f + 0.75f * (sec.toFloat() / maxDay)).coerceIn(0.25f, 1f)
+                            val alpha = (0.25f + 0.75f * (sec.toFloat() / maxDay)).coerceIn(0.25f, 1f)
                             drawRoundRect(
-                                color = heatColor.copy(alpha = alpha),
+                                color = if (sec <= 0) emptyColor else heatColor.copy(alpha = alpha),
                                 topLeft = Offset(col * (cell + gap), row * (cell + gap)),
                                 size = androidx.compose.ui.geometry.Size(cell, cell),
                                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.25f),
@@ -557,7 +563,7 @@ private fun PeriodRow(label: String, seconds: Int, count: Int, prevSeconds: Int,
     ) {
         Text(label, fontSize = 13.sp, color = colorScheme.onSurface, modifier = Modifier.width(44.dp))
         Text(
-            "${seconds / 60} 分钟 · ${count} 次",
+            "${shortDuration(seconds)} · ${count} 次",
             fontSize = 13.sp,
             color = colorScheme.onSurface,
             modifier = Modifier.weight(1f),
@@ -571,5 +577,18 @@ private fun PeriodRow(label: String, seconds: Int, count: Int, prevSeconds: Int,
             fontSize = 11.sp,
             color = if (diff >= 0) colorScheme.primary else Color(0xFFC8432B),
         )
+    }
+}
+
+
+/** 秒 → 「3 小时 33 分」这类人能直接读的写法 */
+private fun shortDuration(seconds: Int): String {
+    if (seconds <= 0) return "0"
+    val h = seconds / 3600
+    val m = (seconds % 3600) / 60
+    return when {
+        h > 0 && m > 0 -> "${h}小时${m}分"
+        h > 0 -> "${h}小时"
+        else -> "${m}分"
     }
 }
