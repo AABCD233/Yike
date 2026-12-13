@@ -327,9 +327,9 @@
     <string name="lock_home_week_sun">日</string>
     <string name="widget_todos_description">今日待办列表，点一条就能开始</string>
     <string name="tabsettings_scrim_todo_title">待办卡片背景遮罩</string>
-    <string name="tabsettings_scrim_todo_summary">卡片有背景图时压一层暗色，文字更清楚</string>
+    <string name="tabsettings_scrim_todo_summary">开着压得更实；关掉则保留一层轻渐变（和旧版一样）</string>
     <string name="tabsettings_scrim_countdown_title">倒数日卡片背景遮罩</string>
-    <string name="tabsettings_scrim_countdown_summary">倒数日有背景图时压一层暗色，文字更清楚</string>
+    <string name="tabsettings_scrim_countdown_summary">开着压得更实；关掉则保留一层轻渐变（和旧版一样）</string>
     <string name="setup_wizard_theme_title">选个主题</string>
     <string name="setup_wizard_theme_summary">现在选好，之后也能在设置里改。</string>
     <string name="setup_wizard_theme_system">跟随系统</string>

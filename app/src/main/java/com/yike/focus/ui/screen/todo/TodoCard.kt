@@ -124,8 +124,19 @@ internal fun TodoCard(
                     modifier = Modifier.matchParentSize(),
                 )
                 // 自定义背景图上压一层遮罩，可在显示设置里关掉
-                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 && scrimOn) {
-                    CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                // 关掉开关时仍保留旧版那层轻渐变（10%→45%），避免图片一下变得很亮
+                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0) {
+                    if (scrimOn) {
+                        CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                    } else {
+                        Box(
+                            modifier = Modifier.matchParentSize().background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.45f))
+                                )
+                            )
+                        )
+                    }
                 }
             }
             Row(

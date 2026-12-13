@@ -295,10 +295,22 @@ private fun CountdownCard(item: Countdown, onClick: () -> Unit, onLongPress: () 
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
-                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 &&
-                    com.yike.focus.data.ScrimPrefs.countdown
-                ) {
-                    CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                // 关掉开关时也保留旧版那层渐变（15%→55%）
+                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0) {
+                    if (com.yike.focus.data.ScrimPrefs.countdown) {
+                        CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                    } else {
+                        Box(
+                            modifier = Modifier.matchParentSize().background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(
+                                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.15f),
+                                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
+                                    )
+                                )
+                            )
+                        )
+                    }
                 }
             }
             Row(
