@@ -58,27 +58,27 @@ fun MiuixTemplateTheme(
         colorSpec = miuixColorSpec,
     )
 
-    // 深色模式下 Miuix 给的文字是接近纯白的，盯着刺眼。
-    // 按 Material 的强调层级把文字色统一压一档（87% 白左右），一次性对所有页面生效。
+    // 深色模式下 Miuix 的正文色偏亮，盯着刺眼。用 Colors.copy() 精确覆盖成柔和灰，
+    // 不改组件、不逐个界面调（setter 是 internal，copy 是官方给的覆盖入口）。
     val baseColors = controller.currentColors()
     val tunedColors = remember(darkTheme) {
-        baseColors.copy().apply {
-            if (darkTheme) {
-                fun dim(color: androidx.compose.ui.graphics.Color, k: Float): androidx.compose.ui.graphics.Color {
-                    val a = (color.alpha * k).coerceIn(0.45f, 0.92f)
-                    return color.copy(alpha = a)
-                }
-                onBackground = dim(onBackground, 0.86f)
-                onBackgroundVariant = dim(onBackgroundVariant, 0.86f)
-                onSurface = dim(onSurface, 0.86f)
-                onSurfaceSecondary = dim(onSurfaceSecondary, 0.90f)
-                onSurfaceVariantSummary = dim(onSurfaceVariantSummary, 0.90f)
-                onSurfaceVariantActions = dim(onSurfaceVariantActions, 0.95f)
-                onSurfaceContainer = dim(onSurfaceContainer, 0.86f)
-                onSurfaceContainerVariant = dim(onSurfaceContainerVariant, 0.90f)
-                onSurfaceContainerHigh = dim(onSurfaceContainerHigh, 0.86f)
-                onSurfaceContainerHighest = dim(onSurfaceContainerHighest, 0.86f)
-            }
+        if (!darkTheme) {
+            baseColors
+        } else {
+            fun soft(c: androidx.compose.ui.graphics.Color, keep: Float) = c.copy(alpha = (c.alpha * keep).coerceIn(0.45f, 0.92f))
+            baseColors.copy(
+                // 正文/标题：白 → 87% 白（Material 高强调层级）
+                onBackground = soft(baseColors.onBackground, 0.87f),
+                onSurface = soft(baseColors.onSurface, 0.87f),
+                onSurfaceContainer = soft(baseColors.onSurfaceContainer, 0.87f),
+                onSurfaceContainerHigh = soft(baseColors.onSurfaceContainerHigh, 0.87f),
+                onSurfaceContainerHighest = soft(baseColors.onSurfaceContainerHighest, 0.87f),
+                // 次要/说明文字：再低一档，保持层级差
+                onBackgroundVariant = soft(baseColors.onBackgroundVariant, 0.90f),
+                onSurfaceSecondary = soft(baseColors.onSurfaceSecondary, 0.90f),
+                onSurfaceVariantSummary = soft(baseColors.onSurfaceVariantSummary, 0.92f),
+                onSurfaceContainerVariant = soft(baseColors.onSurfaceContainerVariant, 0.90f),
+            )
         }
     }
 
