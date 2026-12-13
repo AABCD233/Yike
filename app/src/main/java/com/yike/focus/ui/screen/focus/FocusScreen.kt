@@ -525,9 +525,23 @@ fun FocusScreen(navController: Navigator) {
                         navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
                     }
                 } else {
-                    // 还没完成这一条：弹「完成一个番茄，继续还是休息」
-                    finishedTitle = s.title
-                    finishedSeconds = done?.seconds ?: (s.totalSeconds - 1)
+                    // 还没完成这一条：回主界面后由全局弹「继续还是休息」，避免盖在页面切换动画上
+                    val rounds = activeTodo?.rounds ?: PomodoroSettings.roundsBeforeLong
+                    val doneThisRun = activeTodo?.let { PomodoroSettings.runRounds(it.id) } ?: 0
+                    val long = rounds > 0 && doneThisRun > 0 && doneThisRun % rounds == 0
+                    val breakMin = if (long) {
+                        activeTodo?.longBreakMin ?: PomodoroSettings.longBreakMinutes
+                    } else {
+                        activeTodo?.breakMin ?: PomodoroSettings.breakMinutes
+                    }
+                    com.yike.focus.data.RoundEvent.finish = com.yike.focus.data.RoundEvent.FinishInfo(
+                        title = s.title,
+                        seconds = done?.seconds ?: (s.totalSeconds - 1),
+                        breakMinutes = breakMin,
+                        isLongBreak = long,
+                        isRest = false,
+                    )
+                    navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
                 }
                 if (!justFinished && PomodoroSettings.autoBreak) {
                     // 开了自动休息：直接进休息倒计时
@@ -548,8 +562,14 @@ fun FocusScreen(navController: Navigator) {
                 if (PomodoroSettings.autoNext && lastTodo != null) {
                     com.yike.focus.data.StartTodo.start(lastTodo)
                 } else {
-                    finishedTitle = "休息"
-                    finishedSeconds = done?.seconds ?: (s.totalSeconds - 1)
+                    com.yike.focus.data.RoundEvent.finish = com.yike.focus.data.RoundEvent.FinishInfo(
+                        title = "休息",
+                        seconds = done?.seconds ?: (s.totalSeconds - 1),
+                        breakMinutes = PomodoroSettings.breakMinutes,
+                        isLongBreak = false,
+                        isRest = true,
+                    )
+                    navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
                 }
             }
         }

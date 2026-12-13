@@ -200,6 +200,18 @@ class MainActivity : ComponentActivity() {
             val navigator = rememberNavigator(Route.Main)
             // 从别的应用切回来时，返回动画还没走完就弹窗会把动画卡住，所以延后一拍再弹
             var celebrateReady by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+            // 完成提示也要等页面切换动画结束再弹
+            var finishReady by remember { androidx.compose.runtime.mutableStateOf<com.yike.focus.data.RoundEvent.FinishInfo?>(null) }
+            val finishPending = com.yike.focus.data.RoundEvent.finish
+            androidx.compose.runtime.LaunchedEffect(finishPending) {
+                if (finishPending == null) {
+                    finishReady = null
+                } else {
+                    finishReady = null
+                    kotlinx.coroutines.delay(600)
+                    finishReady = finishPending
+                }
+            }
             val celebratePending = com.yike.focus.data.RoundEvent.celebrateTitle
             androidx.compose.runtime.LaunchedEffect(celebratePending) {
                 if (celebratePending == null) {
@@ -363,6 +375,38 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             com.yike.focus.ui.component.ShareCardDialog()
+                            finishReady?.let { info ->
+                                com.yike.focus.ui.component.miuix.ConfirmDialog(
+                                    show = true,
+                                    title = if (info.isRest) "休息结束" else "完成一个番茄",
+                                    summary = if (info.isRest) {
+                                        "今天已经完成 ${com.yike.focus.data.PomodoroSettings.roundIndex} 个番茄，继续吗？"
+                                    } else {
+                                        "「${info.title}」专注 ${info.seconds / 60} 分钟，今日第 ${com.yike.focus.data.TodoStore.todayCount(com.yike.focus.data.PomodoroSettings.lastTodoId)} 个"
+                                    },
+                                    confirmText = if (info.isRest) "再来一个" else "休息 ${info.breakMinutes} 分钟",
+                                    dismissText = "结束",
+                                    onConfirm = {
+                                        com.yike.focus.data.RoundEvent.finish = null
+                                        if (info.isRest) {
+                                            com.yike.focus.data.TodoStore.todo(com.yike.focus.data.PomodoroSettings.lastTodoId)
+                                                ?.let { com.yike.focus.data.StartTodo.start(it) }
+                                            navigator.push(Route.Focus)
+                                        } else {
+                                            com.yike.focus.data.FocusTimer.startRest(
+                                                info.breakMinutes,
+                                                long = info.isLongBreak,
+                                                todoId = com.yike.focus.data.PomodoroSettings.lastTodoId.takeIf { it != 0L },
+                                                todoTitle = info.title,
+                                            )
+                                            navigator.push(Route.Focus)
+                                        }
+                                    },
+                                    onDismiss = {
+                                        com.yike.focus.data.RoundEvent.finish = null
+                                    },
+                                )
+                            }
                             // 完成待办/清单的恭喜弹窗：等页面切换动画结束再显示，避免把返回动画卡住
                             celebrateReady?.let { name ->
                                 com.yike.focus.ui.component.miuix.ConfirmDialog(
@@ -412,6 +456,38 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             com.yike.focus.ui.component.ShareCardDialog()
+                            finishReady?.let { info ->
+                                com.yike.focus.ui.component.miuix.ConfirmDialog(
+                                    show = true,
+                                    title = if (info.isRest) "休息结束" else "完成一个番茄",
+                                    summary = if (info.isRest) {
+                                        "今天已经完成 ${com.yike.focus.data.PomodoroSettings.roundIndex} 个番茄，继续吗？"
+                                    } else {
+                                        "「${info.title}」专注 ${info.seconds / 60} 分钟，今日第 ${com.yike.focus.data.TodoStore.todayCount(com.yike.focus.data.PomodoroSettings.lastTodoId)} 个"
+                                    },
+                                    confirmText = if (info.isRest) "再来一个" else "休息 ${info.breakMinutes} 分钟",
+                                    dismissText = "结束",
+                                    onConfirm = {
+                                        com.yike.focus.data.RoundEvent.finish = null
+                                        if (info.isRest) {
+                                            com.yike.focus.data.TodoStore.todo(com.yike.focus.data.PomodoroSettings.lastTodoId)
+                                                ?.let { com.yike.focus.data.StartTodo.start(it) }
+                                            navigator.push(Route.Focus)
+                                        } else {
+                                            com.yike.focus.data.FocusTimer.startRest(
+                                                info.breakMinutes,
+                                                long = info.isLongBreak,
+                                                todoId = com.yike.focus.data.PomodoroSettings.lastTodoId.takeIf { it != 0L },
+                                                todoTitle = info.title,
+                                            )
+                                            navigator.push(Route.Focus)
+                                        }
+                                    },
+                                    onDismiss = {
+                                        com.yike.focus.data.RoundEvent.finish = null
+                                    },
+                                )
+                            }
                             // 完成待办/清单的恭喜弹窗：等页面切换动画结束再显示，避免把返回动画卡住
                             celebrateReady?.let { name ->
                                 com.yike.focus.ui.component.miuix.ConfirmDialog(
