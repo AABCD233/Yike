@@ -62,6 +62,8 @@
 
 到 [Releases](https://github.com/AABCD233/Yike/releases/latest) 下载 APK，覆盖安装即可升级。
 
+> 上架进度与分发方式（IzzyOnDroid / F-Droid / 酷安）见 [docs/distribution.md](docs/distribution.md)。
+
 ## 权限说明
 
 | 权限 | 用途 |

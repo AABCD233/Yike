@@ -1,0 +1,14 @@
+Yike is a fully local pomodoro timer, todo list and app-lock tool.
+No account, no network, no ads. Your data stays on your phone.
+
+- Todos: plain pomodoro, goal-based and habit modes; countdown, stopwatch or untimed
+- Repeat rules: daily, weekdays, selected weekdays, every N days
+- Quadrant view, lists, custom card backgrounds
+- Focus: ring timer, quotes, always-on clock, strict mode, custom background images and music
+- App lock: lock now or on schedule, whitelist apps
+- App sets: with Shizuku, pause distracting apps while focusing
+- Stats: daily/weekly/monthly, yearly heatmap, week and month comparisons, per-list breakdown
+- Backup: automatic local backups with rotation, WebDAV to your own server, CSV and todo.txt export
+- Countdown days, daily reminders, customisable navigation
+
+Open source under GPL-3.0.
