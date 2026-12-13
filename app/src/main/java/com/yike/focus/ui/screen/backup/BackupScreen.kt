@@ -3,6 +3,7 @@ package com.yike.focus.ui.screen.backup
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,9 +36,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yike.focus.R
 import com.yike.focus.data.AutoBackup
 import com.yike.focus.data.Backup
 import com.yike.focus.data.TodoTxt
@@ -96,10 +99,10 @@ fun BackupScreen(onBack: () -> Unit) {
         if (uri != null) {
             runCatching {
                 context.contentResolver.openInputStream(uri)?.use { Backup.importAny(context, it) }
-                    ?: error("无法读取文件")
+                    ?: error(context.getString(R.string.backup_import_read_failed))
             }.onSuccess { res ->
-                tip = "已恢复：待办 ${res.todos} 条、记录 ${res.sessions} 条"
-            }.onFailure { tip = "恢复失败：${it.message}" }
+                tip = context.getString(R.string.backup_import_restored, res.todos, res.sessions)
+            }.onFailure { tip = context.getString(R.string.backup_restore_failed, it.message) }
             refresh()
         }
     }
@@ -109,7 +112,8 @@ fun BackupScreen(onBack: () -> Unit) {
         if (uri != null) {
             runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { it.write(Backup.exportCsv().toByteArray()) }
-            }.onSuccess { tip = "已导出 CSV" }.onFailure { tip = "导出失败：${it.message}" }
+            }.onSuccess { tip = context.getString(R.string.backup_export_csv_done) }
+                .onFailure { tip = context.getString(R.string.backup_export_failed, it.message) }
         }
     }
     val txtExportLauncher = rememberLauncherForActivityResult(
@@ -118,7 +122,8 @@ fun BackupScreen(onBack: () -> Unit) {
         if (uri != null) {
             runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { it.write(TodoTxt.export().toByteArray()) }
-            }.onSuccess { tip = "已导出 todo.txt" }.onFailure { tip = "导出失败：${it.message}" }
+            }.onSuccess { tip = context.getString(R.string.backup_export_todotxt_done) }
+                .onFailure { tip = context.getString(R.string.backup_export_failed, it.message) }
         }
     }
     val txtImportLauncher = rememberLauncherForActivityResult(
@@ -129,7 +134,7 @@ fun BackupScreen(onBack: () -> Unit) {
                 context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
             }.getOrNull()?.let { text ->
                 val parsed = TodoTxt.parse(text)
-                if (parsed.isEmpty()) tip = "没解析到任务，检查一下文件格式" else txtItems = parsed
+                if (parsed.isEmpty()) tip = context.getString(R.string.backup_import_nothing_parsed) else txtItems = parsed
             }
         }
     }
@@ -141,7 +146,7 @@ fun BackupScreen(onBack: () -> Unit) {
             onImport = { picked ->
                 val n = TodoTxt.import(picked)
                 txtItems = null
-                tip = "已导入 $n 条待办。时长、轮数、象限等具体设置请自行查看并调整。"
+                tip = context.getString(R.string.backup_import_done, n)
             },
         )
     }
@@ -155,9 +160,9 @@ fun BackupScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
+                Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = colorScheme.onBackground)
             }
-            Text("备份与恢复", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+            Text(stringResource(R.string.backup_title), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
         }
 
         LazyColumn(
@@ -169,9 +174,12 @@ fun BackupScreen(onBack: () -> Unit) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-                        SectionTitle("本地备份", "保存到「下载/${AutoBackup.FOLDER}」，卸载 App 也不会丢")
+                        SectionTitle(
+                            stringResource(R.string.backup_local_section_title),
+                            stringResource(R.string.backup_local_section_summary, AutoBackup.FOLDER),
+                        )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("自动备份", fontSize = 14.sp, color = colorScheme.onSurface)
+                            Text(stringResource(R.string.backup_auto_backup_label), fontSize = 14.sp, color = colorScheme.onSurface)
                             Spacer(Modifier.weight(1f))
                             Switch(checked = localOn, onCheckedChange = {
                                 localOn = it
@@ -180,17 +188,15 @@ fun BackupScreen(onBack: () -> Unit) {
                         }
                         Spacer(Modifier.height(6.dp))
                         NumberRow(
-                            label = "每几天备份一次",
+                            labelTemplate = R.string.backup_auto_interval_days,
                             value = localDays,
-                            suffix = "天",
                             min = 1,
                             max = 30,
                             onChange = { localDays = it; AutoBackup.localDays = it },
                         )
                         NumberRow(
-                            label = "保留份数",
+                            labelTemplate = R.string.backup_local_keep_count,
                             value = keep,
-                            suffix = "份",
                             min = 1,
                             max = 50,
                             onChange = {
@@ -208,7 +214,7 @@ fun BackupScreen(onBack: () -> Unit) {
                         )
                         Spacer(Modifier.height(8.dp))
                         TextButton(
-                            text = if (busy) "备份中…" else "立即备份",
+                            text = if (busy) stringResource(R.string.backup_local_backing_up) else stringResource(R.string.backup_local_backup_now),
                             enabled = !busy,
                             onClick = {
                                 busy = true
@@ -219,7 +225,10 @@ fun BackupScreen(onBack: () -> Unit) {
                                     }
                                     busy = false
                                     localTipError = r.isFailure
-                                    localTip = r.fold({ "已备份 $it" }, { "备份失败：${it.message}" })
+                                    localTip = r.fold(
+                                        { context.getString(R.string.backup_local_done, it) },
+                                        { context.getString(R.string.backup_local_failed, it.message) },
+                                    )
                                     refresh()
                                 }
                             },
@@ -238,8 +247,11 @@ fun BackupScreen(onBack: () -> Unit) {
                         if (last > 0) {
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "上次自动备份：" + java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
-                                    .format(java.util.Date(last)),
+                                stringResource(
+                                    R.string.backup_local_last_time,
+                                    java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
+                                        .format(java.util.Date(last)),
+                                ),
                                 fontSize = 11.sp,
                                 color = colorScheme.onSurfaceVariantSummary,
                             )
@@ -250,7 +262,7 @@ fun BackupScreen(onBack: () -> Unit) {
 
             item {
                 Text(
-                    "本地备份文件（${files.size}）",
+                    stringResource(R.string.backup_local_files_title, files.size),
                     fontSize = 13.sp,
                     color = colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp),
@@ -275,16 +287,16 @@ fun BackupScreen(onBack: () -> Unit) {
                     IconButton(onClick = {
                         AutoBackup.deleteLocal(context, f)
                         refresh()
-                        tip = "已删除 ${f.name}"
+                        tip = context.getString(R.string.backup_local_deleted, f.name)
                     }) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "删除", tint = Color(0xFFC8432B))
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.common_delete), tint = Color(0xFFC8432B))
                     }
                 }
             }
             if (files.isEmpty()) {
                 item {
                     Text(
-                        "还没有本地备份",
+                        stringResource(R.string.backup_local_empty),
                         fontSize = 12.sp,
                         color = colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(horizontal = 4.dp),
@@ -296,37 +308,40 @@ fun BackupScreen(onBack: () -> Unit) {
             item {
                 Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-                        SectionTitle("WebDAV 备份", "存到你自己的网盘（坚果云、Nextcloud 等）")
+                        SectionTitle(
+                            stringResource(R.string.backup_dav_section_title),
+                            stringResource(R.string.backup_dav_section_summary),
+                        )
                         TextField(
                             value = url,
                             onValueChange = { url = it; persistDav() },
-                            label = "服务器地址（含目录）",
+                            label = stringResource(R.string.backup_dav_url_label),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
                         TextField(
                             value = user,
                             onValueChange = { user = it; persistDav() },
-                            label = "用户名",
+                            label = stringResource(R.string.backup_dav_user_label),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
                         TextField(
                             value = password,
                             onValueChange = { password = it; persistDav() },
-                            label = "密码 / 应用密码",
+                            label = stringResource(R.string.backup_dav_password_label),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
                         TextField(
                             value = fileName,
                             onValueChange = { fileName = it; persistDav() },
-                            label = "备份文件名",
+                            label = stringResource(R.string.backup_dav_filename_label),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("自动备份", fontSize = 14.sp, color = colorScheme.onSurface)
+                            Text(stringResource(R.string.backup_auto_backup_label), fontSize = 14.sp, color = colorScheme.onSurface)
                             Spacer(Modifier.weight(1f))
                             Switch(
                                 checked = davOn,
@@ -338,9 +353,8 @@ fun BackupScreen(onBack: () -> Unit) {
                             )
                         }
                         NumberRow(
-                            label = "每几天备份一次",
+                            labelTemplate = R.string.backup_auto_interval_days,
                             value = davDays,
-                            suffix = "天",
                             min = 1,
                             max = 30,
                             onChange = { davDays = it; AutoBackup.webdavDays = it },
@@ -348,7 +362,7 @@ fun BackupScreen(onBack: () -> Unit) {
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(
-                                text = "测试连接",
+                                text = stringResource(R.string.backup_dav_test),
                                 enabled = !busy && url.isNotBlank(),
                                 onClick = {
                                     persistDav()
@@ -358,13 +372,13 @@ fun BackupScreen(onBack: () -> Unit) {
                                         val r = withContext(Dispatchers.IO) { WebDav.test() }
                                         busy = false
                                         davError = r.isFailure
-                                        davTip = r.fold({ it }, { it.message ?: "连接失败" })
+                                        davTip = r.fold({ it }, { it.message ?: context.getString(R.string.backup_dav_test_failed) })
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
                             )
                             TextButton(
-                                text = "立即上传",
+                                text = stringResource(R.string.backup_dav_upload),
                                 enabled = !busy && url.isNotBlank(),
                                 onClick = {
                                     persistDav()
@@ -374,7 +388,7 @@ fun BackupScreen(onBack: () -> Unit) {
                                         val r = withContext(Dispatchers.IO) { WebDav.upload() }
                                         busy = false
                                         davError = r.isFailure
-                                        davTip = r.fold({ it }, { it.message ?: "上传失败" })
+                                        davTip = r.fold({ it }, { it.message ?: context.getString(R.string.backup_dav_upload_failed) })
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
@@ -383,7 +397,7 @@ fun BackupScreen(onBack: () -> Unit) {
                         }
                         Spacer(Modifier.height(6.dp))
                         TextButton(
-                            text = "从服务器恢复",
+                            text = stringResource(R.string.backup_dav_restore),
                             enabled = !busy && url.isNotBlank(),
                             onClick = {
                                 persistDav()
@@ -394,8 +408,15 @@ fun BackupScreen(onBack: () -> Unit) {
                                     busy = false
                                     davError = r.isFailure
                                     davTip = r.fold(
-                                        { res -> "已恢复：待办 ${res.todos} 条、记录 ${res.sessions} 条、清单 ${res.sets} 个" },
-                                        { it.message ?: "恢复失败" },
+                                        { res ->
+                                            context.getString(
+                                                R.string.backup_dav_restored,
+                                                res.todos,
+                                                res.sessions,
+                                                res.sets,
+                                            )
+                                        },
+                                        { it.message ?: context.getString(R.string.backup_dav_restore_failed) },
                                     )
                                     refresh()
                                 }
@@ -404,8 +425,7 @@ fun BackupScreen(onBack: () -> Unit) {
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "坚果云：https://dav.jianguoyun.com/dav/目录，密码用「应用密码」。\n" +
-                                "Nextcloud：https://域名/remote.php/dav/files/用户名/目录。",
+                            stringResource(R.string.backup_dav_hint),
                             fontSize = 11.sp,
                             lineHeight = 17.sp,
                             color = colorScheme.onSurfaceVariantSummary,
@@ -426,17 +446,32 @@ fun BackupScreen(onBack: () -> Unit) {
             item {
                 Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-                        SectionTitle("手动导入导出", "想自己存到别处时用")
-                        ManualRow("从文件恢复", "选择 zip 或旧版 JSON 备份") {
+                        SectionTitle(
+                            stringResource(R.string.backup_manual_section_title),
+                            stringResource(R.string.backup_manual_section_summary),
+                        )
+                        ManualRow(
+                            stringResource(R.string.backup_manual_restore_title),
+                            stringResource(R.string.backup_manual_restore_summary),
+                        ) {
                             importLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*"))
                         }
-                        ManualRow("导出 CSV", "专注记录导出成表格") {
+                        ManualRow(
+                            stringResource(R.string.backup_manual_csv_title),
+                            stringResource(R.string.backup_manual_csv_summary),
+                        ) {
                             csvLauncher.launch("yike-sessions.csv")
                         }
-                        ManualRow("导出 todo.txt", "把所有待办导出成 todo.txt") {
+                        ManualRow(
+                            stringResource(R.string.backup_manual_todotxt_export_title),
+                            stringResource(R.string.backup_manual_todotxt_export_summary),
+                        ) {
                             txtExportLauncher.launch("yike-todo.txt")
                         }
-                        ManualRow("导入 todo.txt", "从 todo.txt 批量导入，可预览勾选") {
+                        ManualRow(
+                            stringResource(R.string.backup_manual_todotxt_import_title),
+                            stringResource(R.string.backup_manual_todotxt_import_summary),
+                        ) {
                             txtImportLauncher.launch(arrayOf("text/plain", "text/*", "*/*"))
                         }
                     }
@@ -462,28 +497,27 @@ private fun SectionTitle(title: String, summary: String) {
 
 @Composable
 private fun NumberRow(
-    label: String,
+    @StringRes labelTemplate: Int,
     value: Int,
-    suffix: String,
     min: Int,
     max: Int,
     onChange: (Int) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 14.sp, color = colorScheme.onSurface)
+        // 中文是「标签」+「数字+量词」两段拼接，英文要整句模板（%1$d），数字并入句子
+        Text(stringResource(labelTemplate, value), fontSize = 14.sp, color = colorScheme.onSurface)
         Spacer(Modifier.weight(1f))
         IconButton(
             onClick = { onChange((value - 1).coerceAtLeast(min)) },
             modifier = Modifier.width(36.dp),
         ) {
-            Icon(Icons.Rounded.Remove, contentDescription = "减少", tint = colorScheme.primary)
+            Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.common_decrease), tint = colorScheme.primary)
         }
-        Text("$value$suffix", fontSize = 14.sp, color = colorScheme.onSurface)
         IconButton(
             onClick = { onChange((value + 1).coerceAtMost(max)) },
             modifier = Modifier.width(36.dp),
         ) {
-            Icon(Icons.Rounded.Add, contentDescription = "增加", tint = colorScheme.primary)
+            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.common_increase), tint = colorScheme.primary)
         }
     }
 }
@@ -500,6 +534,6 @@ private fun ManualRow(title: String, summary: String, onClick: () -> Unit) {
             Text(title, fontSize = 14.sp, color = colorScheme.onSurface)
             Text(summary, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
         }
-        TextButton(text = "执行", onClick = onClick)
+        TextButton(text = stringResource(R.string.backup_manual_run), onClick = onClick)
     }
 }

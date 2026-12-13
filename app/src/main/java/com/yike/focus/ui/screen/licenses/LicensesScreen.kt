@@ -1,5 +1,6 @@
 package com.yike.focus.ui.screen.licenses
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,16 +19,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yike.focus.R
 import com.yike.focus.ui.navigation3.Navigator
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
-private data class Lib(val name: String, val url: String, val license: String, val author: String)
+private data class Lib(
+    val name: String,
+    val url: String,
+    val license: String,
+    val author: String,
+    /** 非 0 时优先用作说明文字（需要翻译的条目走资源，静态许可证名走 license） */
+    @StringRes val licenseRes: Int = 0,
+)
 
 private val libs = listOf(
     Lib("Jetpack Compose", "https://github.com/androidx/androidx", "Apache License 2.0", "Google"),
@@ -43,13 +53,13 @@ private val libs = listOf(
 
 /** 参考过设计与交互、但没有直接使用其代码的项目（GPL 项目同样遵循开源） */
 private val credits = listOf(
-    Lib("霜息 (FrostHush)", "https://github.com/Yizhou147/FrostHush", "引导流程与界面思路参考", "Yizhou147"),
-    Lib("Tomato", "https://github.com/nsh07/Tomato", "界面与计时交互参考", "nsh07"),
+    Lib("霜息 (FrostHush)", "https://github.com/Yizhou147/FrostHush", "", "Yizhou147", R.string.licenses_credit_frosthush),
+    Lib("Tomato", "https://github.com/nsh07/Tomato", "", "nsh07", R.string.licenses_credit_tomato),
 )
 
 /** 数据来源（公开接口，不是开源库） */
 private val dataSources = listOf(
-    Lib("一言 Hitokoto", "https://hitokoto.cn", "每日格言数据来自公开接口 v1.hitokoto.cn", "Hitokoto OSC"),
+    Lib("一言 Hitokoto", "https://hitokoto.cn", "", "Hitokoto OSC", R.string.licenses_hitokoto_source),
 )
 
 @Composable
@@ -61,9 +71,9 @@ fun LicensesScreen(navController: Navigator) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { navController.pop() }) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
+                Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = colorScheme.onBackground)
             }
-            Text("开源许可证", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+            Text(stringResource(R.string.licenses_title), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
         }
 
         LazyColumn(
@@ -81,14 +91,14 @@ fun LicensesScreen(navController: Navigator) {
                         Spacer(Modifier.height(3.dp))
                         Text(lib.author, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
                         Text(lib.url, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
-                        Text(lib.license, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
+                        Text(libLicense(lib), fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
                     }
                 }
             }
 
             item {
                 Text(
-                    "参考与致谢",
+                    stringResource(R.string.licenses_section_credits),
                     fontSize = 13.sp,
                     color = colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
@@ -98,7 +108,7 @@ fun LicensesScreen(navController: Navigator) {
 
             item {
                 Text(
-                    "数据来源",
+                    stringResource(R.string.licenses_section_data),
                     fontSize = 13.sp,
                     color = colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
@@ -121,7 +131,12 @@ private fun LibCard(lib: Lib, onClick: () -> Unit) {
             Spacer(Modifier.height(3.dp))
             Text(lib.author, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
             Text(lib.url, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
-            Text(lib.license, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
+            Text(libLicense(lib), fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
         }
     }
 }
+
+/** 许可证名 / 参考说明：需要翻译的条目取资源，静态许可证名直接用 license 字段 */
+@Composable
+private fun libLicense(lib: Lib): String =
+    if (lib.licenseRes != 0) stringResource(lib.licenseRes) else lib.license

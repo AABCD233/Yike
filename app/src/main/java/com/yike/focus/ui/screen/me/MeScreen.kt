@@ -45,10 +45,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yike.focus.R
 import com.yike.focus.data.Backup
 import com.yike.focus.data.TodoStore
 import com.yike.focus.ui.navigation3.Navigator
@@ -77,7 +79,7 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
             }.getOrNull()?.let { text ->
                 val parsed = com.yike.focus.data.TodoTxt.parse(text)
                 if (parsed.isEmpty()) {
-                    backupTip = "没解析到任务，检查一下文件格式"
+                    backupTip = context.getString(R.string.backup_import_nothing_parsed)
                 } else {
                     txtItems = parsed
                 }
@@ -92,7 +94,7 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
             onImport = { picked ->
                 val n = com.yike.focus.data.TodoTxt.import(picked)
                 txtItems = null
-                backupTip = "已导入 $n 条待办。时长、轮数、象限等具体设置请自行查看并调整。"
+                backupTip = context.getString(R.string.backup_import_done, n)
             },
         )
     }
@@ -115,8 +117,8 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                     images = Backup.exportZip(context, out)
                 }
                 images
-            }.onSuccess { backupTip = "已导出压缩包，包含 $it 张卡片背景" }
-                .onFailure { backupTip = "导出失败：${it.message}" }
+            }.onSuccess { backupTip = context.getString(R.string.me_export_zip_done, it) }
+                .onFailure { backupTip = context.getString(R.string.backup_export_failed, it.message) }
         }
     }
 
@@ -128,8 +130,8 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                 context.contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(com.yike.focus.data.TodoTxt.export().toByteArray())
                 }
-            }.onSuccess { backupTip = "已导出 todo.txt" }
-                .onFailure { backupTip = "导出失败：${'$'}{it.message}" }
+            }.onSuccess { backupTip = context.getString(R.string.backup_export_todotxt_done) }
+                .onFailure { backupTip = context.getString(R.string.backup_export_failed, it.message) }
         }
     }
 
@@ -141,8 +143,8 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                 context.contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(Backup.exportCsv().toByteArray())
                 }
-            }.onSuccess { backupTip = "已导出 CSV" }
-                .onFailure { backupTip = "导出失败：${it.message}" }
+            }.onSuccess { backupTip = context.getString(R.string.backup_export_csv_done) }
+                .onFailure { backupTip = context.getString(R.string.backup_export_failed, it.message) }
         }
     }
 
@@ -152,12 +154,12 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
         if (uri != null) {
             runCatching {
                 val data = context.contentResolver.openInputStream(uri)
-                    ?: error("读不到文件")
+                    ?: error(context.getString(R.string.backup_import_read_failed))
                 data.use { Backup.importAny(context, it) }
             }.onSuccess { r ->
-                backupTip = "恢复完成：待办集 ${r.sets}，待办 ${r.todos}，记录 ${r.sessions}，图片 ${r.images}"
+                backupTip = context.getString(R.string.me_restore_done, r.sets, r.todos, r.sessions, r.images)
                 refreshKey++
-            }.onFailure { backupTip = "恢复失败：${it.message}" }
+            }.onFailure { backupTip = context.getString(R.string.backup_restore_failed, it.message) }
         }
     }
 
@@ -171,7 +173,7 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                 modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 12.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("设置", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+                Text(stringResource(R.string.me_page_title), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
             }
         }
 
@@ -179,18 +181,18 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
             Card {
                 Row(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("累计专注", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+                        Text(stringResource(R.string.me_stat_total_focus), fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
                         Text(
-                            "${totalSeconds / 3600} 小时",
+                            stringResource(R.string.me_stat_hours, totalSeconds / 3600),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Medium,
                             color = colorScheme.onSurface,
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("专注天数", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+                        Text(stringResource(R.string.me_stat_focus_days), fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
                         Text(
-                            "$totalDays 天",
+                            stringResource(R.string.me_stat_days, totalDays),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Medium,
                             color = colorScheme.onSurface,
@@ -203,20 +205,20 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
         item {
             Card {
                 ArrowPreference(
-                    title = "专注设置",
-                    summary = "自动休息、休息后自动继续",
+                    title = stringResource(R.string.me_row_focus_settings),
+                    summary = stringResource(R.string.me_row_focus_settings_summary),
                     startAction = { PrefIcon(Icons.Rounded.Timer) },
                     onClick = { navController.push(Route.FocusSettings) },
                 )
                 ArrowPreference(
-                    title = "锁机设置",
-                    summary = "白名单入口、锁机背景与音乐",
+                    title = stringResource(R.string.me_row_lock_settings),
+                    summary = stringResource(R.string.me_row_lock_settings_summary),
                     startAction = { PrefIcon(Icons.Rounded.Security) },
                     onClick = { navController.push(Route.LockSettingsRoute) },
                 )
                 ArrowPreference(
-                    title = "专注记录",
-                    summary = "每一次专注都会存档",
+                    title = stringResource(R.string.me_row_history),
+                    summary = stringResource(R.string.me_row_history_summary),
                     startAction = { PrefIcon(Icons.Rounded.History) },
                     onClick = { navController.push(Route.History) },
                 )
@@ -226,40 +228,41 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
         item {
             Card {
                 ArrowPreference(
-                    title = "备份与恢复",
-                    summary = "本地自动备份、WebDAV、手动导入导出",
+                    title = stringResource(R.string.backup_title),
+                    summary = stringResource(R.string.me_row_backup_summary),
                     startAction = { PrefIcon(Icons.Rounded.Backup) },
                     onClick = { navController.push(com.yike.focus.ui.navigation3.Route.BackupPage) },
                 )
                 ArrowPreference(
-                    title = "存储空间",
-                    summary = "共占用 " + com.yike.focus.data.StorageStats.format(
-                        com.yike.focus.data.StorageStats.total(context)
+                    title = stringResource(R.string.me_row_storage),
+                    summary = stringResource(
+                        R.string.me_row_storage_summary,
+                        com.yike.focus.data.StorageStats.format(com.yike.focus.data.StorageStats.total(context)),
                     ),
                     startAction = { PrefIcon(Icons.Rounded.Storage) },
                     onClick = { showStorage = true },
                 )
                 ArrowPreference(
-                    title = "显示设置",
-                    summary = "底栏页、习惯与倒数日的显示方式",
+                    title = stringResource(R.string.me_row_display),
+                    summary = stringResource(R.string.me_row_display_summary),
                     startAction = { PrefIcon(Icons.Rounded.Tune) },
                     onClick = { navController.push(com.yike.focus.ui.navigation3.Route.TabSettings) },
                 )
                 ArrowPreference(
-                    title = "设置",
-                    summary = "界面、主题、更新检查",
+                    title = stringResource(R.string.me_row_settings),
+                    summary = stringResource(R.string.me_row_settings_summary),
                     startAction = { PrefIcon(Icons.Rounded.Settings) },
                     onClick = { navController.push(Route.Settings) },
                 )
                 ArrowPreference(
-                    title = "权限",
-                    summary = "通知、悬浮窗、电池优化",
+                    title = stringResource(R.string.me_row_permissions),
+                    summary = stringResource(R.string.me_row_permissions_summary),
                     startAction = { PrefIcon(Icons.Rounded.Security) },
                     onClick = { navController.push(Route.Permissions) },
                 )
                 ArrowPreference(
-                    title = "关于",
-                    summary = "版本信息与开源许可",
+                    title = stringResource(R.string.me_row_about),
+                    summary = stringResource(R.string.me_row_about_summary),
                     startAction = { PrefIcon(Icons.Rounded.Info) },
                     onClick = { navController.push(Route.About) },
                 )
@@ -271,9 +274,11 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
         val items = remember(refreshKey) { com.yike.focus.data.StorageStats.items(context) }
         top.yukonga.miuix.kmp.overlay.OverlayDialog(
             show = true,
-            title = "存储空间",
-            summary = "这里能算到的共 " + com.yike.focus.data.StorageStats.format(items.sumOf { it.bytes }) +
-                "；系统设置里的数字还包含 ART 编译产物与系统缓存",
+            title = stringResource(R.string.me_row_storage),
+            summary = stringResource(
+                R.string.me_storage_dialog_summary,
+                com.yike.focus.data.StorageStats.format(items.sumOf { it.bytes }),
+            ),
             onDismissRequest = { showStorage = false },
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -289,20 +294,26 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
                 }
                 Spacer(Modifier.height(8.dp))
                 top.yukonga.miuix.kmp.basic.TextButton(
-                    text = "清理无用图片",
+                    text = stringResource(R.string.me_storage_clean_images),
                     onClick = {
                         val freed = com.yike.focus.data.StorageStats.cleanOrphanImages(context)
-                        backupTip = "已清理无用图片 " + com.yike.focus.data.StorageStats.format(freed)
+                        backupTip = context.getString(
+                            R.string.me_storage_images_freed,
+                            com.yike.focus.data.StorageStats.format(freed),
+                        )
                         refreshKey++
                         showStorage = false
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 top.yukonga.miuix.kmp.basic.TextButton(
-                    text = "清理缓存",
+                    text = stringResource(R.string.me_storage_clean_cache),
                     onClick = {
                         val freed = com.yike.focus.data.StorageStats.cleanCache(context)
-                        backupTip = "已清理 " + com.yike.focus.data.StorageStats.format(freed)
+                        backupTip = context.getString(
+                            R.string.me_storage_cache_freed,
+                            com.yike.focus.data.StorageStats.format(freed),
+                        )
                         refreshKey++
                         showStorage = false
                     },
@@ -316,9 +327,9 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
     backupTip?.let { text ->
         com.yike.focus.ui.component.miuix.ConfirmDialog(
             show = true,
-            title = "提示",
+            title = stringResource(R.string.common_notice),
             summary = text,
-            confirmText = "好",
+            confirmText = stringResource(R.string.common_ok),
             dismissText = null,
             onConfirm = { backupTip = null },
             onDismiss = { backupTip = null },
@@ -328,9 +339,9 @@ fun MeScreen(navController: Navigator, bottomPadding: Dp) {
     tip?.let { text ->
         com.yike.focus.ui.component.miuix.ConfirmDialog(
             show = true,
-            title = "提示",
+            title = stringResource(R.string.common_notice),
             summary = text,
-            confirmText = "知道了",
+            confirmText = stringResource(R.string.common_got_it),
             dismissText = null,
             onConfirm = { tip = null },
             onDismiss = { tip = null },

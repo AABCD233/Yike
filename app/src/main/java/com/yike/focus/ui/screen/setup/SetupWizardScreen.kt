@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -112,10 +113,10 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                 modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)),
             )
             Spacer(Modifier.width(8.dp))
-            Text("一刻", fontSize = 15.sp, color = colorScheme.onSurfaceVariantSummary)
+            Text(stringResource(R.string.app_name), fontSize = 15.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.weight(1f))
             if (step < totalSteps - 1) {
-                TextButton(text = "跳过", onClick = onDone)
+                TextButton(text = stringResource(R.string.setup_wizard_skip), onClick = onDone)
             }
         }
 
@@ -135,7 +136,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         )
                         Spacer(Modifier.height(18.dp))
                         Text(
-                            "一刻",
+                            stringResource(R.string.app_name),
                             fontSize = 26.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colorScheme.onBackground,
@@ -143,7 +144,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "番茄钟 + 待办 + 锁机，数据只存在这台手机里。\n开始使用前，先花一分钟把这些设置过一下。",
+                            stringResource(R.string.setup_wizard_welcome_body),
                             fontSize = 14.sp,
                             lineHeight = 22.sp,
                             color = colorScheme.onSurfaceVariantSummary,
@@ -153,13 +154,16 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                     }
                 }
                 1 -> item {
-                    StepHeader("通知", "专注结束、每日提醒都靠它。关掉就收不到提醒了。")
+                    StepHeader(
+                        stringResource(R.string.setup_wizard_step_notification_title),
+                        stringResource(R.string.setup_wizard_step_notification_summary),
+                    )
                     SetupCard(
                         icon = Icons.Rounded.Notifications,
-                        title = "通知权限",
-                        summary = "允许一刻发送通知",
+                        title = stringResource(R.string.permission_notification),
+                        summary = stringResource(R.string.setup_wizard_permission_notification_summary),
                         granted = notification,
-                        actionText = "去开启",
+                        actionText = stringResource(R.string.setup_wizard_action_enable),
                     ) {
                         runCatching {
                             context.startActivity(
@@ -174,37 +178,40 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                 }
                 2 -> item {
                     Column {
-                        StepHeader("必要权限", "这几项是锁机和拦截真正生效的前提，都能之后在「我的 → 权限」里补。")
+                        StepHeader(
+                            stringResource(R.string.setup_wizard_step_permissions_title),
+                            stringResource(R.string.setup_wizard_step_permissions_summary),
+                        )
                         SetupCard(
                             icon = Icons.Rounded.Accessibility,
-                            title = "无障碍",
-                            summary = "锁机时拦住返回和主页键",
+                            title = stringResource(R.string.setup_wizard_permission_accessibility_title),
+                            summary = stringResource(R.string.setup_wizard_permission_accessibility_summary),
                             granted = accessibility,
-                            actionText = "去开启",
+                            actionText = stringResource(R.string.setup_wizard_action_enable),
                         ) { LockAccessibility.openSettings(context) }
                         Spacer(Modifier.height(8.dp))
                         SetupCard(
                             icon = Icons.Rounded.Layers,
-                            title = "应用列表",
-                            summary = "判断你在用哪个应用（硬核模式）",
+                            title = stringResource(R.string.setup_wizard_permission_usage_title),
+                            summary = stringResource(R.string.setup_wizard_permission_usage_summary),
                             granted = usage,
-                            actionText = "去开启",
+                            actionText = stringResource(R.string.setup_wizard_action_enable),
                         ) { AppGuard.openUsageAccessSettings(context) }
                         Spacer(Modifier.height(8.dp))
                         SetupCard(
                             icon = Icons.Rounded.PictureInPicture,
-                            title = "悬浮窗",
-                            summary = "拦截页需要盖在其他应用之上",
+                            title = stringResource(R.string.permission_overlay),
+                            summary = stringResource(R.string.setup_wizard_permission_overlay_summary),
                             granted = overlay,
-                            actionText = "去开启",
+                            actionText = stringResource(R.string.setup_wizard_action_enable),
                         ) { AppGuard.openOverlaySettings(context) }
                         Spacer(Modifier.height(8.dp))
                         SetupCard(
                             icon = Icons.Rounded.NotificationsPaused,
-                            title = "勿扰访问",
-                            summary = "计时时自动开勿扰（可选）",
+                            title = stringResource(R.string.setup_wizard_permission_dnd_title),
+                            summary = stringResource(R.string.setup_wizard_permission_dnd_summary),
                             granted = dnd,
-                            actionText = "去开启",
+                            actionText = stringResource(R.string.setup_wizard_action_enable),
                         ) {
                             runCatching {
                                 context.startActivity(
@@ -217,10 +224,10 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         Spacer(Modifier.height(8.dp))
                         SetupCard(
                             icon = Icons.Rounded.Folder,
-                            title = "所有文件访问",
-                            summary = "选音乐目录、备份到本地（可选）",
+                            title = stringResource(R.string.setup_wizard_permission_all_files_title),
+                            summary = stringResource(R.string.setup_wizard_permission_all_files_summary),
                             granted = allFiles,
-                            actionText = "去开启",
+                            actionText = stringResource(R.string.setup_wizard_action_enable),
                         ) {
                             runCatching {
                                 context.startActivity(
@@ -235,26 +242,26 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                 3 -> item {
                     Column {
                         StepHeader(
-                            "Shizuku（可选）",
-                            "想让专注时自动暂停分心应用，才需要它。不装也能正常计时。",
+                            stringResource(R.string.setup_wizard_permission_shizuku_title),
+                            stringResource(R.string.setup_wizard_permission_shizuku_summary),
                         )
                         SetupCard(
                             icon = Icons.Rounded.Bolt,
                             title = "Shizuku",
                             summary = when (shizuku) {
-                                AppPause.State.READY -> "已授权，可在「应用集」里设置要暂停的应用"
-                                AppPause.State.NO_PERMISSION -> "已安装，点一下申请授权"
-                                else -> "未安装或未启动（可选，跳过也没关系）"
+                                AppPause.State.READY -> stringResource(R.string.setup_wizard_shizuku_state_ready)
+                                AppPause.State.NO_PERMISSION -> stringResource(R.string.setup_wizard_shizuku_state_no_permission)
+                                else -> stringResource(R.string.setup_wizard_shizuku_state_missing)
                             },
                             granted = shizuku == AppPause.State.READY,
-                            actionText = "申请授权",
+                            actionText = stringResource(R.string.setup_wizard_action_grant),
                         ) {
                             when (shizuku) {
                                 AppPause.State.READY -> Unit
                                 AppPause.State.NO_PERMISSION -> AppPause.requestPermission()
                                 else -> android.widget.Toast.makeText(
                                     context,
-                                    "未安装 Shizuku：装好并启动后再回来授权即可",
+                                    context.getString(R.string.setup_wizard_shizuku_not_installed),
                                     android.widget.Toast.LENGTH_LONG,
                                 ).show()
                             }
@@ -263,21 +270,24 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                 }
                 4 -> item {
                     Column {
-                        StepHeader("省电与自启动", "未豁免时深度休眠会延迟提醒，建议设为「无限制」。")
+                        StepHeader(
+                            stringResource(R.string.setup_wizard_step_power_title),
+                            stringResource(R.string.setup_wizard_step_power_summary),
+                        )
                         SetupCard(
                             icon = Icons.Rounded.Bolt,
-                            title = "省电策略",
-                            summary = "允许后台常驻，提醒才准",
+                            title = stringResource(R.string.setup_wizard_battery_title),
+                            summary = stringResource(R.string.setup_wizard_battery_summary),
                             granted = battery,
-                            actionText = "去设置",
+                            actionText = stringResource(R.string.setup_wizard_action_settings),
                         ) { OemPowerGuide.openBatteryOptimization(context) }
                         Spacer(Modifier.height(8.dp))
                         SetupCard(
                             icon = Icons.Rounded.Bolt,
-                            title = "自启动权限",
-                            summary = "系统不提供查询接口，请去系统设置里确认允许",
+                            title = stringResource(R.string.setup_wizard_autostart_title),
+                            summary = stringResource(R.string.setup_wizard_autostart_summary),
                             granted = null,
-                            actionText = "前往设置",
+                            actionText = stringResource(R.string.setup_wizard_action_settings),
                         ) {
                             val intent = OemPowerGuide.autoStartIntent(context)
                             val ok = intent != null && runCatching {
@@ -289,15 +299,15 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         }
 
                         Spacer(Modifier.height(18.dp))
-                        Text("一切就绪", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+                        Text(stringResource(R.string.setup_wizard_ready_title), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
                         Spacer(Modifier.height(4.dp))
-                        Text("确认下面各项状态，之后都能在设置里调整。", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+                        Text(stringResource(R.string.setup_wizard_ready_summary), fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
                         Spacer(Modifier.height(10.dp))
-                        CheckRow("通知权限", notification)
-                        CheckRow("应用列表", usage)
-                        CheckRow("悬浮窗", overlay)
-                        CheckRow("省电策略", battery)
-                        CheckRow("Shizuku（可选）", shizuku == AppPause.State.READY)
+                        CheckRow(stringResource(R.string.permission_notification), notification)
+                        CheckRow(stringResource(R.string.setup_wizard_permission_usage_title), usage)
+                        CheckRow(stringResource(R.string.permission_overlay), overlay)
+                        CheckRow(stringResource(R.string.setup_wizard_battery_title), battery)
+                        CheckRow(stringResource(R.string.setup_wizard_permission_shizuku_title), shizuku == AppPause.State.READY)
                     }
                 }
             }
@@ -330,15 +340,19 @@ fun SetupWizardScreen(onDone: () -> Unit) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (step > 0) {
                     TextButton(
-                        text = "上一步",
+                        text = stringResource(R.string.setup_wizard_prev),
                         onClick = { step-- },
                         modifier = Modifier.weight(1f),
                     )
                 }
                 TextButton(
                     text = if (step == totalSteps - 1) {
-                        if (readyAll) "开始使用" else "开始使用（可稍后补）"
-                    } else "下一步",
+                        if (readyAll) {
+                            stringResource(R.string.setup_wizard_start)
+                        } else {
+                            stringResource(R.string.setup_wizard_start_anyway)
+                        }
+                    } else stringResource(R.string.setup_wizard_next),
                     onClick = {
                         if (step == totalSteps - 1) onDone() else step++
                     },
@@ -387,7 +401,7 @@ private fun SetupCard(
                 if (granted != null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        if (granted) "已开启" else "未开启",
+                        if (granted) stringResource(R.string.setup_wizard_status_on) else stringResource(R.string.setup_wizard_status_off),
                         fontSize = 11.sp,
                         color = if (granted) colorScheme.primary else Color(0xFFC8432B),
                     )
@@ -416,7 +430,7 @@ private fun CheckRow(label: String, ok: Boolean) {
         Spacer(Modifier.width(8.dp))
         Text(label, fontSize = 14.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
         Text(
-            if (ok) "已完成" else "未完成",
+            if (ok) stringResource(R.string.setup_wizard_check_done) else stringResource(R.string.setup_wizard_check_pending),
             fontSize = 12.sp,
             color = if (ok) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
         )
