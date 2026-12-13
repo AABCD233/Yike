@@ -294,5 +294,5 @@
     <string name="setup_wizard_welcome_hint">The next few steps are permissions. You can skip them and add later in Me -> Permissions</string>
     <string name="setup_wizard_tabs_title">Choose bottom tabs</string>
     <string name="setup_wizard_tabs_summary">Turn off what you do not use. Me is always shown.</string>
-    <string name="setup_wizard_tabs_hint">You can re-enable them later in Me - Display</string>
+    <string name="setup_wizard_tabs_hint">Restart the app to apply. You can re-enable them later in Me - Display</string>
 </resources>

@@ -64,8 +64,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yike.focus.ui.component.CardScrim
-import com.yike.focus.ui.component.CardScrimLight
 import com.yike.focus.data.FocusTimer
 import com.yike.focus.data.Reminders
 import com.yike.focus.data.TimerMode
@@ -100,10 +98,9 @@ internal fun TodoCard(
         todo.totalRounds > 0 && count >= todo.totalRounds
     }
     val bitmap = rememberBitmap(todo.bgPath)
-    val brightness = rememberBrightness(todo.bgPath)
     val scrimOn = com.yike.focus.data.ScrimPrefs.todoCard
-    // 关掉遮罩时按背景明暗自动选黑字/白字，别让白字糊在亮图上看不见
-    val onImageText = if (scrimOn) Color.White else com.yike.focus.ui.component.textColorFor(brightness)
+    // 有背景图就白字，跟加遮罩之前一样
+    val onImageText = Color.White
 
     Card(
         modifier = Modifier
@@ -126,9 +123,8 @@ internal fun TodoCard(
                     modifier = Modifier.matchParentSize(),
                 )
                 // 自定义背景图上压一层遮罩，可在显示设置里关掉
-                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0) {
-                    if (scrimOn) CardScrim(com.yike.focus.data.ScrimPrefs.strength)
-                    else CardScrimLight()
+                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 && scrimOn) {
+                    CardScrim(com.yike.focus.data.ScrimPrefs.strength)
                 }
             }
             Row(
@@ -230,26 +226,6 @@ internal fun TodoCard(
 internal fun cardRatio(context: android.content.Context): Float {
     val screenW = context.resources.configuration.screenWidthDp.toFloat()
     return ((screenW - 32f) / 100f).coerceIn(1.2f, 40f)
-}
-
-@Composable
-private fun rememberBrightness(path: String?): Float {
-    return remember(path) {
-        if (path == null) 0.5f else runCatching {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(path, bounds)
-            var sample = 1
-            while (bounds.outWidth / sample > 256) sample *= 2
-            BitmapFactory.decodeFile(
-                path,
-                BitmapFactory.Options().apply { inSampleSize = sample },
-            )?.let { bmp ->
-                val b = com.yike.focus.ui.component.brightnessOf(bmp)
-                bmp.recycle()
-                b
-            } ?: 0.5f
-        }.getOrDefault(0.5f)
-    }
 }
 
 @Composable
