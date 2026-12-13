@@ -1,6 +1,7 @@
 package com.yike.focus.data
 
 import android.content.Context
+import com.yike.focus.templateApp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
