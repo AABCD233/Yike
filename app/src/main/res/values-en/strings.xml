@@ -144,7 +144,7 @@
     <!-- ============================================================
          Me / settings hub (MeScreen.kt)
          ============================================================ -->
-    <string name="me_page_title">Settings</string>
+    <string name="me_page_title">Me</string>
     <string name="me_stat_total_focus">Total focus</string>
     <string name="me_stat_hours">%1$d h</string>
     <string name="me_stat_focus_days">Focus days</string>
