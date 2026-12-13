@@ -21,12 +21,17 @@ android {
     namespace = "com.yike.focus"
 
     // 固定签名：仓库内证书，debug/release 共用，避免每次构建指纹不同导致覆盖安装失败
+    // 签名：优先用 CI 注入的环境变量（密钥不再进仓库），本地/无密钥时退回仓库文件
+    val ksFile = rootProject.file("keystore/yike.p12")
+    val ksPass = System.getenv("KEYSTORE_PASS") ?: "wordlens"
+    val ksAlias = System.getenv("KEY_ALIAS") ?: "wordlens"
+
     signingConfigs {
         create("tomato") {
-            storeFile = rootProject.file("keystore/yike.p12")
+            storeFile = ksFile
             storeType = "PKCS12"
-            storePassword = "wordlens"
-            keyAlias = "wordlens"
+            storePassword = ksPass
+            keyAlias = ksAlias
             keyPassword = "wordlens"
         }
     }
