@@ -45,33 +45,61 @@ class YikeWidgetProvider : AppWidgetProvider() {
             }.getOrNull()
             val seconds = summary?.seconds ?: 0
             val count = summary?.count ?: 0
-            val pendingTodos = runCatching { TodoStore.todos().size }.getOrDefault(0)
 
-            views.setTextViewText(R.id.widget_minutes, minutesLabel(seconds))
+            // 主数字：不足 1 小时显示分钟，超过 1 小时显示「1.5 小时」这种更好读的写法
+            if (seconds >= 3600) {
+                views.setTextViewText(R.id.widget_minutes, "%.1f".format(seconds / 3600f))
+                views.setTextViewText(R.id.widget_unit, "小时")
+            } else {
+                views.setTextViewText(R.id.widget_minutes, (seconds / 60).toString())
+                views.setTextViewText(R.id.widget_unit, "分钟")
+            }
+            views.setTextViewText(R.id.widget_times, "今日 $count 次")
             views.setTextViewText(
-                R.id.widget_detail,
-                when {
-                    count > 0 -> "今日 $count 次 · 待办 $pendingTodos 条"
-                    pendingTodos > 0 -> "今天还没开始 · 待办 $pendingTodos 条"
-                    else -> "今天还没开始"
-                },
+                R.id.widget_date,
+                "%d月%d日".format(today.monthValue, today.dayOfMonth),
             )
 
-            val openApp = PendingIntent.getActivity(
-                context,
-                0,
+            // 最近七天柱状：用 setViewLayoutHeight 直接改高度（minSdk 31 可用）
+            val week = runCatching { TodoStore.dailySeconds(7) }.getOrDefault(emptyList())
+            val maxSec = week.maxOfOrNull { it.second }?.coerceAtLeast(60) ?: 60
+            val barIds = intArrayOf(
+                R.id.widget_bar_0, R.id.widget_bar_1, R.id.widget_bar_2, R.id.widget_bar_3,
+                R.id.widget_bar_4, R.id.widget_bar_5, R.id.widget_bar_6,
+            )
+            barIds.forEachIndexed { i, id ->
+                val sec = week.getOrNull(i)?.second ?: 0
+                val h = if (sec <= 0) 4 else (4 + 38 * sec / maxSec).coerceIn(6, 42)
+                views.setViewLayoutHeight(id, h, android.view.ViewGroup.LayoutParams.DP)
+            }
+            val weekTotal = week.sumOf { it.second }
+            views.setTextViewText(
+                R.id.widget_week_label,
+                if (weekTotal > 0) "最近七天 ${weekTotal / 3600} 小时 ${weekTotal % 3600 / 60} 分"
+                else "最近七天还没有记录",
+            )
+
+            val openTodo = PendingIntent.getActivity(
+                context, 0,
                 Intent(context, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            views.setOnClickPendingIntent(R.id.widget_title, openApp)
-            views.setOnClickPendingIntent(R.id.widget_brand, openApp)
-            views.setOnClickPendingIntent(R.id.widget_minutes, openApp)
-            views.setOnClickPendingIntent(R.id.widget_detail, openApp)
+            // 「开始专注」直接带参数进 App，App 里再决定开哪一条
+            val openFocus = PendingIntent.getActivity(
+                context, 1,
+                Intent(context, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_OPEN_FOCUS, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
-            // 两颗按钮都打开 App；专注页由 App 内部决定从哪进入，避免小组件直接起服务
-            views.setOnClickPendingIntent(R.id.widget_action_todo, openApp)
-            views.setOnClickPendingIntent(R.id.widget_action_focus, openApp)
+            views.setOnClickPendingIntent(R.id.widget_brand, openTodo)
+            views.setOnClickPendingIntent(R.id.widget_minutes, openTodo)
+            views.setOnClickPendingIntent(R.id.widget_unit, openTodo)
+            views.setOnClickPendingIntent(R.id.widget_times, openTodo)
+            views.setOnClickPendingIntent(R.id.widget_action_todo, openTodo)
+            views.setOnClickPendingIntent(R.id.widget_action_focus, openFocus)
             return views
         }
 

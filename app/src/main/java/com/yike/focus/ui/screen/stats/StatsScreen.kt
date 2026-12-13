@@ -378,12 +378,7 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                     val maxDay = remember(yearDays) { yearDays.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1 }
                     val cols = ((yearDays.size + startOffset) + 6) / 7
                     val heatColor = colorScheme.primary
-                    val emptyColor = if (colorScheme.onSurface.luminance() > 0.5f) {
-                        Color(0xFFDDE3E8)
-                    } else {
-                        Color(0xFF2A333B)
-                    }
-                    Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
+                    Canvas(modifier = Modifier.fillMaxWidth().height(110.dp)) {
                         val gap = 2.dp.toPx()
                         val cell = minOf(
                             (size.width - gap * (cols - 1)) / cols,
@@ -393,9 +388,9 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                             val idx = i + startOffset
                             val col = idx / 7
                             val row = idx % 7
-                            val alpha = (0.25f + 0.75f * (sec.toFloat() / maxDay)).coerceIn(0.25f, 1f)
+                            val alpha = if (sec <= 0) 0.12f else (0.25f + 0.75f * (sec.toFloat() / maxDay)).coerceIn(0.25f, 1f)
                             drawRoundRect(
-                                color = if (sec <= 0) emptyColor else heatColor.copy(alpha = alpha),
+                                color = heatColor.copy(alpha = alpha),
                                 topLeft = Offset(col * (cell + gap), row * (cell + gap)),
                                 size = androidx.compose.ui.geometry.Size(cell, cell),
                                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.25f),
