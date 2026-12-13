@@ -107,8 +107,8 @@ fun SettingPagerMiuix(
                             .fillMaxWidth(),
                     ) {
                         SwitchPreference(
-                            title = stringResource(R.string.settings_page_auto_check),
-                            summary = stringResource(R.string.settings_page_auto_check_summary),
+                            title = stringResource(R.string.settings_update_auto_check),
+                            summary = stringResource(R.string.settings_update_auto_check_summary),
                             startAction = {
                                 Icon(
                                     Icons.Rounded.Update,
@@ -124,10 +124,10 @@ fun SettingPagerMiuix(
                             }
                         )
                         ArrowPreference(
-                            title = stringResource(R.string.settings_page_check_now),
+                            title = stringResource(R.string.settings_update_check_now),
                             summary = com.yike.focus.data.UpdateChecker.lastResult.value
                                 ?: stringResource(
-                                    R.string.settings_page_current_version,
+                                    R.string.settings_update_current_version,
                                     com.yike.focus.data.UpdateChecker.currentVersion(),
                                 ),
                             startAction = {
@@ -145,8 +145,8 @@ fun SettingPagerMiuix(
                             }
                         )
                         SwitchPreference(
-                            title = stringResource(R.string.settings_page_accel_title),
-                            summary = stringResource(R.string.settings_page_accel_summary),
+                            title = stringResource(R.string.settings_update_accel_title),
+                            summary = stringResource(R.string.settings_update_accel_summary),
                             checked = useAccel,
                             onCheckedChange = { on ->
                                 useAccel = on
@@ -174,13 +174,13 @@ fun SettingPagerMiuix(
                             onClick = actions.onOpenTheme
                         )
                         ArrowPreference(
-                            title = stringResource(R.string.settings_page_wizard_title),
-                            summary = stringResource(R.string.settings_page_wizard_summary),
+                            title = stringResource(R.string.settings_replay_setup),
+                            summary = stringResource(R.string.settings_replay_setup_summary),
                             startAction = {
                                 Icon(
                                     Icons.Rounded.RestartAlt,
                                     modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(R.string.settings_page_wizard_title),
+                                    contentDescription = stringResource(R.string.settings_replay_setup),
                                     tint = colorScheme.onBackground
                                 )
                             },

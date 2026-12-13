@@ -215,3 +215,171 @@
 - 许可证名：Apache License 2.0、GNU GPL v3
 - URL、文件名：`yike-backup.zip`、`yike-sessions.csv`、`yike-todo.txt`、`todo.txt`、`CSV`
 - 技术量词与格式：`KB`、`MM-dd HH:mm`、`Download/`（目录名走 `AutoBackup.FOLDER` 常量）
+
+---
+
+# 英文本地化对照表 — 第 2 批
+
+覆盖文件（5 个，均在 `app/src/main/java/com/yike/focus/ui/screen/`）：
+
+| # | 文件 | 界面 |
+|---|------|------|
+| 1 | `settings/SettingsMiuix.kt` | 设置页 |
+| 2 | `boost/BoostScreen.kt` | 功能增强 |
+| 3 | `tabsettings/TabSettingsScreen.kt` | 显示设置 |
+| 4 | `permission/PermissionScreen.kt` | 权限 |
+| 5 | `lock/LockScreen.kt` | 锁机首页 |
+
+新增 **87** 条（`values/strings.xml` 中文默认 + `values-en/strings.xml` 英文，key 与占位符逐条对应）。代码侧共 121 处资源引用，其中 90 处指向本批新 key、31 处复用已有 key。
+
+命名说明：设置页用 `settings_update_*` / `settings_replay_*`，**没有**用 `settings_page_*`——模板遗留的 `settings_page_scale(_summary)` 已经占了那个词干；`settings_theme*` / `settings_monet` 等老 key 全部保持原样未动。
+
+下表「中文原文」列即 `values/strings.xml` 的默认值（与代码里原来的字面量一致），替换代码时以此为准。
+
+### 2.1 通用
+| 资源 key | 中文原文 | 英文 |
+|---|---|---|
+| common_cancel | 取消 | Cancel |
+| common_save | 保存 | Save |
+
+### 设置页 · 更新与引导
+| 资源 key | 中文原文 | 英文 |
+|---|---|---|
+| settings_update_auto_check | 自动检查更新 | Check for updates automatically |
+| settings_update_auto_check_summary | 打开 App 时检查 GitHub Releases 是否有新版本 | Checks GitHub Releases for a new version when the app opens |
+| settings_update_check_now | 立即检查更新 | Check now |
+| settings_update_current_version | 当前版本 %1$s | Version %1$s |
+| settings_update_accel_title | 使用 GitHub 加速下载 | Use GitHub mirrors |
+| settings_update_accel_summary | 下载新版本时走国内镜像 | Download updates through a mirror |
+| settings_replay_setup | 重新查看引导 | Replay setup |
+| settings_replay_setup_summary | 再走一遍首次设置向导 | Walk through the first-run wizard again |
+
+### 功能增强 · 开关
+| 资源 key | 中文原文 | 英文 |
+|---|---|---|
+| boost_title | 功能增强 | Enhancements |
+| boost_hardcore_title | 硬核模式 | Hardcore mode |
+| boost_hardcore_summary | 计时期间跳到白名单以外的应用，就弹拦截页把你拉回来 | Opening any app outside the whitelist while timing brings the block screen back |
+| boost_strict_title | 严格模式 | Strict mode |
+| boost_strict_summary | 计时中不能暂停、不能提前结束，返回手势也退不出去 | No pausing, no finishing early, and the back gesture cannot leave the timer |
+| boost_block_desktop_title | 禁止桌面和多任务 | Block Home and Recents |
+| boost_block_desktop_summary | 专注时切到桌面或最近任务会被拉回计时页（不需要无障碍） | Switching to Home or Recents during focus pulls you back to the timer (no accessibility needed) |
+| boost_block_desktop_needs_permission | 需要「应用列表」和「显示在其他应用上层」两个权限，去「我的 → 权限」开启 | Needs Usage access and Overlay. Turn them on in Me → Permissions. |
+| boost_hide_recents_title | 在最近任务里隐藏 | Hide from Recents |
+| boost_hide_recents_summary | 专注时本应用不出现在多任务列表里 | The app stays out of the Recents list while you focus |
+| boost_dnd_title | 勿扰模式 | Do Not Disturb |
+| boost_dnd_summary | 计时开始时自动开启勿扰，结束恢复原状 | Turns Do Not Disturb on when timing starts and restores it afterwards |
+| boost_dnd_needs_permission | 需要「勿扰访问」权限，去「我的 → 权限」开启 | Needs Do Not Disturb access. Turn it on in Me → Permissions. |
+
+### 功能增强 · 应用集入口
+| 资源 key | 中文原文 | 英文 |
+|---|---|---|
+| app_sets_title | 应用集 | App sets |
+| app_sets_summary | 管理专注白名单与专注屏蔽的应用集合 | Manage the sets of apps allowed or blocked during focus |
+
+### 显示设置
+| 资源 key | 中文原文 | 英文 |
+|---|---|---|
+| tabsettings_section_bottom_bar | 底栏 | Bottom bar |
+| tabsettings_fixed_label | %1$s（固定） | %1$s (fixed) |
+| tabsettings_keep_two | 至少保留两页 | Keep at least two pages |
+| tabsettings_saved_restart | 已保存，重启 App 后生效 | Saved. Restart the app to apply. |
+| tabsettings_section_startup | 启动 | Startup |
+| tabsettings_start_page | 开屏进入 | Open on start |
+| tabsettings_start_page_dialog | 开屏进入哪一页 | Open which page on start |
+| tabsettings_start_set_restart | 已设置，重启 App 后生效 | Set. Restart the app to apply. |
+| tabsettings_section_display | 显示 | Visibility |
+| tabsettings_hide_habits_title | 隐藏今天不用做的习惯 | Hide habits not due today |
+| tabsettings_hide_habits_summary | 关掉后这些待办会置灰排在列表最后 | When off, those todos are greyed out at the end of the list |
+| tabsettings_hide_future_title | 隐藏未到显示日期的倒数日 | Hide countdowns that have not started |
+| tabsettings_hide_future_summary | 关掉后这些倒数日会置灰置底，不会消失 | When off, they are greyed out at the bottom instead of disappearing |
+
+### 权限页
+| 资源 key | 中文原文 | 英文 |
+|---|---|---|
+| permission_page_title | 权限 | Permissions |
+| permission_page_usage_summary | 读取「正在使用哪个 App」，硬核模式靠它判断要不要拦 | Reads which app is in front; hardcore mode uses it to decide what to block |
+| permission_page_overlay_title | 显示在其他应用上层 | Display over other apps |
+| permission_page_shizuku_summary | 专注时暂停分心应用需要它；不装也能正常计时 | Needed to pause distracting apps during focus; timers work without it |
+| permission_page_shizuku_not_installed | 未安装 Shizuku：可先安装 Shizuku 再回来授权（可选） | Shizuku is not installed. Install it first, then come back to grant access (optional). |
+| permission_page_notification_summary | 番茄结束、离开计时页的提醒 | Reminders when a pomodoro ends or you leave the timer |
+| permission_page_accessibility_title | 无障碍（锁机用） | Accessibility (for app lock) |
+| permission_page_accessibility_summary | 锁机时拦住返回/主页键，并把锁机页拉回前台 | Catches Back and Home during app lock and brings the lock screen back to the front |
+| permission_page_dnd_summary | 计时开始自动开勿扰、结束自动关 | Turns Do Not Disturb on when timing starts and off when it ends |
+| permission_page_all_files_summary | 选音乐目录、读取本地音频要用 | Needed to pick a music folder and read local audio |
+| permission_page_keepalive_title | 后台保活设置 | Background keep-alive |
+| permission_page_keepalive_summary | 关闭电池优化 + 允许自启动 / 锁定后台 | Turn off battery optimization, allow autostart and lock the app in Recents |
+| permission_page_battery_title | 忽略电池优化 | Ignore battery optimization |
+| permission_page_battery_summary | 后台计时和守护不被系统清理 | Keeps background timing and guarding from being killed |
+
+### 锁机首页
+| 资源 key | 中文原文 | 英文 |
+|---|---|---|
+| lock_home_title | 锁机 | App lock |
+| lock_home_breathe_title | 小憩 | Take a breather |
+| lock_home_breathe_subtitle | 90 秒呼吸练习，把注意力拉回身体 | A 90-second breathing exercise to bring your attention back to your body |
+| lock_home_quick_lock_title | 立刻开始快速锁机 | Start a quick lock |
+| lock_home_quick_lock_subtitle | 选择锁机时长，并立刻开始锁机 | Pick how long to lock, then start right away |
+| lock_home_add_period_title | 添加自定义锁机时间段 | Add a scheduled lock period |
+| lock_home_add_period_subtitle | 可以设置多个时段，比如 22:30-23:30、01:00-06:00 | Add as many as you need, for example 22:30-23:30 or 01:00-06:00 |
+| lock_home_periods_title | 定时锁机时段 | Scheduled lock periods |
+| lock_home_periods_empty | 还没有时段，点上面的卡片添加 | No periods yet. Tap a card above to add one. |
+| lock_home_periods_count | 共 %1$d 个时段，到点自动进入锁机 | %1$d periods — locking starts automatically |
+| lock_home_period_disabled | %1$s · 已关闭 | %1$s · off |
+| lock_home_periods_warning | ⚠️ 到点会自动跳到锁机页，不完成后无法退出 | ⚠️ Locking starts automatically and cannot be exited until it ends |
+| lock_home_no_accessibility | 没有无障碍权限，请授予一刻的无障碍权限 | Accessibility is off. Grant Yike accessibility access to use app lock. |
+| lock_home_duration_title | 锁机时长 | Lock duration |
+| lock_home_duration_summary | 锁机期间屏幕常亮，返回和上滑都不生效，到时间自动结束。 | The screen stays on, Back and swipe-up do nothing, and the lock ends on time. |
+| lock_home_minutes | %1$d 分钟 | %1$d min |
+| lock_home_custom_minutes | 自定义分钟 | Custom minutes |
+| lock_home_start | 开始 | Start |
+| lock_home_confirm_title | 即将开始锁机 | Starting app lock |
+| lock_home_confirm_counting | 还有 %1$d 秒。倒计时结束后会锁机 %2$d 分钟，期间上滑回桌面也会被拉回来。 | Starting in %1$d s. Then the phone locks for %2$d min; swiping home pulls you back. |
+| lock_home_confirm_ready | 锁机 %1$d 分钟，期间不能提前退出。 | Locks for %1$d min. You cannot exit early. |
+| lock_home_confirm_wait | 请稍等 %1$d | Please wait %1$d |
+| lock_home_confirm_start | 开始锁机 | Lock now |
+| lock_home_editor_title | 设置定时锁机时段 | Edit lock period |
+| lock_home_editor_start | 开始时间 | Start time |
+| lock_home_editor_end | 结束时间 | End time |
+| lock_home_editor_repeat | 重复 | Repeat |
+| lock_home_editor_overnight_hint | 结束时间早于开始时间时，表示跨夜（比如 22:30 - 06:00） | An end time earlier than the start time means overnight (for example 22:30 - 06:00) |
+| lock_home_week_mon | 一 | Mo |
+| lock_home_week_tue | 二 | Tu |
+| lock_home_week_wed | 三 | We |
+| lock_home_week_thu | 四 | Th |
+| lock_home_week_fri | 五 | Fr |
+| lock_home_week_sat | 六 | Sa |
+| lock_home_week_sun | 日 | Su |
+
+## 2.7 复用已有 key（本批没有新增）
+
+| 资源 key | 中文原文 | 用在哪里 |
+|---|---|---|
+| `common_back` | 返回 | `BoostScreen` / `TabSettingsScreen` / `PermissionScreen` 返回按钮的 `contentDescription` |
+| `common_delete` | 删除 | `LockScreen` 时段编辑器「删除」按钮 |
+| `permission_notification` | 通知 | `PermissionScreen` 通知行标题 |
+| `setup_wizard_permission_usage_title` | 应用列表 | `PermissionScreen` 标题（英文 Usage access） |
+| `setup_wizard_permission_dnd_title` | 勿扰访问 | `PermissionScreen` 标题 |
+| `setup_wizard_permission_all_files_title` | 所有文件访问 | `PermissionScreen` 标题 |
+| `setup_wizard_permission_shizuku_title` | Shizuku（可选） | `PermissionScreen` 标题 |
+| `setup_wizard_permission_overlay_summary` | 拦截页要盖在其他应用之上 | `PermissionScreen` 悬浮窗行说明（比第 1 批原文少一个「需要」，语义相同） |
+| `setup_wizard_action_enable` | 去开启 | `PermissionScreen` 7 个操作按钮 |
+| `setup_wizard_action_grant` | 申请授权 | `PermissionScreen` Shizuku 行按钮 |
+| `setup_wizard_action_settings` | 去设置 | `PermissionScreen` 后台保活 / 忽略电池优化两个按钮 |
+| `setup_wizard_status_on` / `_off` | 已开启 / 未开启 | `PermissionRow` 行内状态文字 |
+| `me_row_display` | 显示设置 | `TabSettingsScreen` 页面标题（与「我的 → 显示设置」同一文案） |
+| `settings_check_update` | 检查更新 | `SettingsMiuix` 更新图标 `contentDescription`（模板遗留的英文 key） |
+
+> 遗留整理建议（要动 `SetupWizardScreen`，本批没动）：`setup_wizard_action_enable` / `_grant` / `_settings` / `_status_on` / `_status_off` / `setup_wizard_permission_*_title` 实际上都是通用词，权限页已经在用了，后续可以统一改名成 `common_action_*` / `permission_*_title`。
+
+## 2.8 这批判断了但没翻的地方（都在别的文件里，等你排批次）
+
+| 位置 | 内容 | 原因 |
+|---|---|---|
+| `data/UpdateChecker.kt` | `UpdateChecker.check { msg -> Toast(...) }` 的 msg（15 条中文） | 设置页「立即检查更新」的 Toast 文案来自数据层，本批只换了按钮/标题；英文界面点检查更新，Toast 仍是中文 |
+| `data/ScheduledLock.kt` | `LockPeriod.daysLabel()`：工作日 / 周末 / 每天 / 一…日 | data 层没有 Context；本批只翻了「· 已关闭」这半句（`lock_home_period_disabled`） |
+| `data/StorageStats.kt` | 存储弹窗里的条目名 | 第 1 批已记录，仍未处理 |
+| `LockScreen` 的 `p.startLabel()` / `endLabel()` | `%02d:%02d` 时间格式 | 不是文案，保留 |
+| widget | `values/` 有 `widget_description`（中文），`values-en/` 里没有 | 英文界面小组件仍是中文，属你在改的 widget 范围 |
+
+其他一律没碰：prefs key、`LockPeriod` 存储字段、`Route` 名、`yike-*.zip/csv/txt` 文件名、`⚠️` 之类的符号保持在资源里。

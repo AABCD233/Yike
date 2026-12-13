@@ -176,19 +176,19 @@
 
     <!-- ============================================================
          Batch 2 — Settings / Enhancements / Display / Permissions / App lock home
-         (settings_page_* avoids the pre-existing settings_* keys, which stay untouched)
+         (settings_update_* / settings_replay_* keep clear of the existing settings_* keys, which stay untouched)
          ============================================================ -->
     <string name="common_cancel">Cancel</string>
     <string name="common_save">Save</string>
 
-    <string name="settings_page_auto_check">Check for updates automatically</string>
-    <string name="settings_page_auto_check_summary">Checks GitHub Releases for a new version when the app opens</string>
-    <string name="settings_page_check_now">Check now</string>
-    <string name="settings_page_current_version">Version %1$s</string>
-    <string name="settings_page_accel_title">Use GitHub mirrors</string>
-    <string name="settings_page_accel_summary">Download updates through a mirror</string>
-    <string name="settings_page_wizard_title">Replay setup</string>
-    <string name="settings_page_wizard_summary">Walk through the first-run wizard again</string>
+    <string name="settings_update_auto_check">Check for updates automatically</string>
+    <string name="settings_update_auto_check_summary">Checks GitHub Releases for a new version when the app opens</string>
+    <string name="settings_update_check_now">Check now</string>
+    <string name="settings_update_current_version">Version %1$s</string>
+    <string name="settings_update_accel_title">Use GitHub mirrors</string>
+    <string name="settings_update_accel_summary">Download updates through a mirror</string>
+    <string name="settings_replay_setup">Replay setup</string>
+    <string name="settings_replay_setup_summary">Walk through the first-run wizard again</string>
 
     <string name="boost_title">Enhancements</string>
     <string name="boost_hardcore_title">Hardcore mode</string>
@@ -215,7 +215,7 @@
     <string name="tabsettings_start_page">Open on start</string>
     <string name="tabsettings_start_page_dialog">Open which page on start</string>
     <string name="tabsettings_start_set_restart">Set. Restart the app to apply.</string>
-    <string name="tabsettings_section_display">Show</string>
+    <string name="tabsettings_section_display">Visibility</string>
     <string name="tabsettings_hide_habits_title">Hide habits not due today</string>
     <string name="tabsettings_hide_habits_summary">When off, those todos are greyed out at the end of the list</string>
     <string name="tabsettings_hide_future_title">Hide countdowns that have not started</string>
@@ -272,4 +272,5 @@
     <string name="lock_home_week_sat">Sa</string>
     <string name="lock_home_week_sun">Su</string>
 
+    <string name="widget_description">Today's focus time and todo count, tap to start</string>
 </resources>

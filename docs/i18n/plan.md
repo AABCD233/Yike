@@ -82,3 +82,34 @@
 13. **校验手段**：本机没有 JDK/SDK，不能 `gradle` / `aapt`。用 `python3 -c "import xml.etree.ElementTree as ET; ET.parse(...)"` 校验良构；再写个小脚本比对 `values/` 与 `values-en/` 的 key 集合和占位符编号（同一 key 的 `%n$` 集合必须一致，否则运行期 `MissingFormatArgumentException`）。建议后续加 `tools/check_i18n.py` 进 CI。
 14. **别一次全量替换**：一批一提交、每批留 `mapping.md` 记录。中文注释保留，`// 本地` / `// WebDAV` 这类不译。
 15. **`data/Quotes.kt` 的格言不要直译**：那是中文格言库（含古文），英文版应另写一套英文 quotes（或按 locale 选库），且长句要检查卡片高度与 `ShareCardDialog` 出图。
+
+---
+
+## 第 2 批（已完成）：设置 / 功能增强 / 显示设置 / 权限 / 锁机首页
+
+已处理 5 个文件，新增 87 条资源（`common_cancel/save`、`settings_update_*`、`settings_replay_*`、`boost_*`、`app_sets_*`、`tabsettings_*`、`permission_page_*`、`lock_home_*`），代码侧 121 处引用、5 个文件里中文字面量已清零。对照表见 `mapping.md` 的「第 2 批」。
+
+本批顺带做的结构调整（都在这 5 个文件内）：
+1. `LockScreen` 的 `private val WEEK = listOf("一"…"日")` 改成资源 id 数组（`lock_home_week_*`），在 `PeriodEditorDialog` 里 `stringResource(labelRes)`。中文单字 / 英文两位缩写是两种写法，只能走资源。
+2. `TabSettingsScreen` 的 `stringResource(label) + if (Me) "（固定）"` 这种拼接改成 `tabsettings_fixed_label = "%1$s（固定）"` 模板。
+3. `SettingsMiuix` 里模板遗留的 `settings_theme*` / `settings_check_update` / `send_log` / `about` 全部原样保留，只把写死的中文换成新 key；「检查更新」图标的 `contentDescription` 直接复用了已有的 `settings_check_update`。
+
+## 第 3 批及以后（顺序按「用户最先看到」微调）
+
+| 批次 | 范围 | 约处数 | 说明 |
+|---|---|---|---|
+| 第 3 批 | 待办域：`todo/AddTodoDialog.kt`、`todo/TodoScreen.kt`、`todo/TodoCard.kt`、`todo/TaskDetailDialog.kt`、`todo/QuadrantView.kt`、`component/TodoTxtImportDialog.kt` | ~143 | 首页 tab 最先看到；`AddTodoDialog` 是单文件最大点（72 处），建议单独一次提交 |
+| 第 4 批 | 专注域：`FocusScreen`、`FocusDialogs`、`FinishScreen`、`BreatheScreen`、`MusicScreen`、`FocusSettingsScreen` | ~133 | `BoostScreen` 已在本批做完，`硬核模式/严格模式` 术语已定（hardcore mode / strict mode），这里要沿用 |
+| 第 5 批 | 锁机其余页：`LockActiveScreen`、`LockFinishActivity`、`LockSettingsScreen`、`GuardActivity`、`Whitelist*`、`LockOverlayService`、`GuardService` | ~70 | 与第 2 批的 `lock_home_*` 术语一致；Service 里只能 `context.getString` |
+| 第 6 批 | 统计 / 清单 / 倒数日 / 历史：`StatsScreen`、`TodoSetScreen`、`CountdownScreen`、`HistoryScreen`、`CountdownRow`、`ShareCardDialog` | ~207 | 中频页，量最大 |
+| 第 7 批 | 应用集 + 裁剪 + 后台通知：`AppSets*`、`CropImageActivity`、`ReminderService`、`FloatingBubbleService`、`receiver/*` | ~105 | 直接复用第 2 批的 `app_sets_title` / `app_sets_summary` |
+| 第 8 批 | 数据层文案：`UpdateChecker`（含设置页那个 Toast）、`ScheduledLock.daysLabel()`、`StorageStats`、`Countdowns`、`WebDav`、`AutoBackup`、`Backup`、`Quotes`（另建英文格言） | ~96 | 需要给数据层拿 Context 或改用 `@StringRes`，改动面比 UI 大 |
+
+## 第 2 批新踩到的坑（补充到第 3 节清单）
+
+16. **模板遗留的 key 词干会撞**：`settings_page_scale(_summary)` 已经占用了 `settings_page_`，所以这批的设置页改用 `settings_update_*` / `settings_replay_*`。加新 key 前先 `grep 'name="前缀' values/strings.xml` 确认词干没被占。
+17. **枚举 / 顶层常量里的文案**：`LockScreen` 的 `WEEK` 是文件级 `private val`，不能调 `stringResource`。做法是存资源 id 数组、渲染时再 `stringResource(id)`；同理适用于以后 `Repeat` / `Countdown` 的规则标签。
+18. **data 层的 label 是本批最大的缺口**：`LockPeriod.daysLabel()`（工作日/周末/每天）、`UpdateChecker` 的 Toast 消息、`StorageStats.Item.label` 都在数据层拼中文。三种处理方式，按代价从小到大：给函数加 `Context` 参数用 `getString`；改成返回 `@StringRes Int`；把 label 组装下沉到 UI 层。第 8 批统一处理，先别在 UI 文件里硬塞。
+19. **`values-en` 必须和 `values` 同步补齐**：`widget_description` 只有中文默认，`values-en` 缺这条，英文界面小组件会显示中文。以后每加一条都要两边同时加（本批已用脚本校验 87 条两边一致、占位符逐条相同）。
+20. **一行里的「文案 + 分支后缀」要变模板**：`"${daysLabel()}${if (enabled) "" else " · 已关闭"}"` → `if (enabled) daysLabel() else stringResource(lock_home_period_disabled, daysLabel())`。别保留字符串相加。
+21. **Toast 的消息来源要追一层**：`SettingsMiuix` 里 `UpdateChecker.check { msg -> Toast.makeText(context, msg, …) }`，Toast 本身没中文，但 `msg` 是数据层中文——只换 UI 文件会漏。

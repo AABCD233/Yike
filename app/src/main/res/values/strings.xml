@@ -235,14 +235,14 @@
     <string name="common_cancel">取消</string>
     <string name="common_save">保存</string>
 
-    <string name="settings_page_auto_check">自动检查更新</string>
-    <string name="settings_page_auto_check_summary">打开 App 时检查 GitHub Releases 是否有新版本</string>
-    <string name="settings_page_check_now">立即检查更新</string>
-    <string name="settings_page_current_version">当前版本 %1$s</string>
-    <string name="settings_page_accel_title">使用 GitHub 加速下载</string>
-    <string name="settings_page_accel_summary">下载新版本时走国内镜像</string>
-    <string name="settings_page_wizard_title">重新查看引导</string>
-    <string name="settings_page_wizard_summary">再走一遍首次设置向导</string>
+    <string name="settings_update_auto_check">自动检查更新</string>
+    <string name="settings_update_auto_check_summary">打开 App 时检查 GitHub Releases 是否有新版本</string>
+    <string name="settings_update_check_now">立即检查更新</string>
+    <string name="settings_update_current_version">当前版本 %1$s</string>
+    <string name="settings_update_accel_title">使用 GitHub 加速下载</string>
+    <string name="settings_update_accel_summary">下载新版本时走国内镜像</string>
+    <string name="settings_replay_setup">重新查看引导</string>
+    <string name="settings_replay_setup_summary">再走一遍首次设置向导</string>
 
     <string name="boost_title">功能增强</string>
     <string name="boost_hardcore_title">硬核模式</string>
