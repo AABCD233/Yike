@@ -272,5 +272,5 @@
     <string name="lock_home_week_sat">Sa</string>
     <string name="lock_home_week_sun">Su</string>
 
-    <string name="widget_description">Today's focus time and todo count, tap to start</string>
+    <string name="widget_description">Today\'s focus time and todo count, tap to start</string>
 </resources>
