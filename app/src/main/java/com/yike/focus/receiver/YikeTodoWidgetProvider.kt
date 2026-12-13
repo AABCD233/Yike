@@ -35,6 +35,16 @@ class YikeTodoWidgetProvider : AppWidgetProvider() {
 
         private fun build(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_yike_todos)
+            val c = WidgetStyle.colors(context)
+            views.setInt(R.id.widget_root, "setBackgroundResource", c.background)
+            views.setTextColor(R.id.todo_widget_count, c.mutedText)
+            views.setTextColor(R.id.todo_widget_empty, c.mutedText)
+            intArrayOf(
+                R.id.todo_widget_title_0, R.id.todo_widget_title_1, R.id.todo_widget_title_2,
+            ).forEach { views.setTextColor(it, c.primaryText) }
+            intArrayOf(
+                R.id.todo_widget_sub_0, R.id.todo_widget_sub_1, R.id.todo_widget_sub_2,
+            ).forEach { views.setTextColor(it, c.secondaryText) }
             val todos = runCatching { TodoStore.todos() }.getOrDefault(emptyList())
             views.setTextViewText(R.id.todo_widget_count, "${todos.size} 条")
 

@@ -294,7 +294,9 @@ private fun CountdownCard(item: Countdown, onClick: () -> Unit, onLongPress: () 
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
-                Box(
+                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 &&
+                    com.yike.focus.data.ScrimPrefs.countdown
+                ) Box(
                     modifier = Modifier.matchParentSize().background(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             listOf(

@@ -40,6 +40,17 @@ class YikeWidgetProvider : AppWidgetProvider() {
 
         private fun build(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_yike)
+            val c = WidgetStyle.colors(context)
+            views.setInt(R.id.widget_root, "setBackgroundResource", c.background)
+            views.setInt(R.id.widget_action_todo, "setBackgroundResource", c.ghostPill)
+            views.setTextColor(R.id.widget_brand, c.primaryText)
+            views.setTextColor(R.id.widget_date, c.mutedText)
+            views.setTextColor(R.id.widget_minutes, c.primaryText)
+            views.setTextColor(R.id.widget_unit, c.secondaryText)
+            views.setTextColor(R.id.widget_times, c.secondaryText)
+            views.setTextColor(R.id.widget_week_label, c.mutedText)
+            views.setTextColor(R.id.widget_action_todo, c.primaryText)
+            views.setTextColor(R.id.widget_action_focus, 0xFFFFFFFF.toInt())
             val today = LocalDate.now()
             val summary = runCatching {
                 TodoStore.summary(TodoStore.dayStartMillis(today), TodoStore.dayEndMillis(today))
@@ -70,6 +81,10 @@ class YikeWidgetProvider : AppWidgetProvider() {
             )
             barIds.forEachIndexed { i, id ->
                 val sec = week.getOrNull(i)?.second ?: 0
+                views.setInt(
+                    id, "setBackgroundResource",
+                    if (i == 6) c.barHighlight else c.bar,
+                )
                 val h = if (sec <= 0) 4 else (4 + 38 * sec / maxSec).coerceIn(6, 42)
                 views.setViewLayoutHeight(id, h.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
             }

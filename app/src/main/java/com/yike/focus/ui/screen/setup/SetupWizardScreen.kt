@@ -24,6 +24,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Layers
@@ -73,6 +77,18 @@ fun SetupWizardScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(0) }
     var tick by remember { mutableIntStateOf(0) }
+    var themeMode by remember {
+        mutableIntStateOf(
+            context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+                .getInt("color_mode", 0)
+        )
+    }
+    // 直接写偏好，MainActivity 在监听 color_mode，改完立刻生效
+    fun applyTheme(mode: Int) {
+        context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+            .edit().putInt("color_mode", mode).apply()
+    }
+
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000)
@@ -91,7 +107,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
     val battery = remember(tick) { OemPowerGuide.isIgnoringBattery(context) }
     val shizuku = remember(tick) { AppPause.state() }
 
-    val totalSteps = 5
+    val totalSteps = 6
     val readyAll = notification && usage && overlay && battery
 
     Column(
@@ -151,9 +167,60 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Spacer(Modifier.height(26.dp))
+                        WelcomeFeature(
+                            icon = Icons.Rounded.Timer,
+                            title = stringResource(R.string.setup_wizard_feature_timer_title),
+                            summary = stringResource(R.string.setup_wizard_feature_timer_summary),
+                        )
+                        WelcomeFeature(
+                            icon = Icons.Rounded.Checklist,
+                            title = stringResource(R.string.setup_wizard_feature_todo_title),
+                            summary = stringResource(R.string.setup_wizard_feature_todo_summary),
+                        )
+                        WelcomeFeature(
+                            icon = Icons.Rounded.Lock,
+                            title = stringResource(R.string.setup_wizard_feature_lock_title),
+                            summary = stringResource(R.string.setup_wizard_feature_lock_summary),
+                        )
+                        WelcomeFeature(
+                            icon = Icons.Rounded.Insights,
+                            title = stringResource(R.string.setup_wizard_feature_stats_title),
+                            summary = stringResource(R.string.setup_wizard_feature_stats_summary),
+                        )
+                        Spacer(Modifier.height(18.dp))
+                        Text(
+                            stringResource(R.string.setup_wizard_welcome_hint),
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            color = colorScheme.onSurfaceVariantSummary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
                 1 -> item {
+                    Column {
+                        StepHeader(
+                            stringResource(R.string.setup_wizard_theme_title),
+                            stringResource(R.string.setup_wizard_theme_summary),
+                        )
+                        ThemeOption(
+                            label = stringResource(R.string.setup_wizard_theme_system),
+                            selected = themeMode == 0,
+                        ) { themeMode = 0; applyTheme(0) }
+                        ThemeOption(
+                            label = stringResource(R.string.setup_wizard_theme_light),
+                            selected = themeMode == 1,
+                        ) { themeMode = 1; applyTheme(1) }
+                        ThemeOption(
+                            label = stringResource(R.string.setup_wizard_theme_dark),
+                            selected = themeMode == 2,
+                        ) { themeMode = 2; applyTheme(2) }
+                    }
+                }
+
+                2 -> item {
                     StepHeader(
                         stringResource(R.string.setup_wizard_step_notification_title),
                         stringResource(R.string.setup_wizard_step_notification_summary),
@@ -176,7 +243,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         }
                     }
                 }
-                2 -> item {
+                3 -> item {
                     Column {
                         StepHeader(
                             stringResource(R.string.setup_wizard_step_permissions_title),
@@ -239,7 +306,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         }
                     }
                 }
-                3 -> item {
+                4 -> item {
                     Column {
                         StepHeader(
                             stringResource(R.string.setup_wizard_permission_shizuku_title),
@@ -268,7 +335,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         }
                     }
                 }
-                4 -> item {
+                5 -> item {
                     Column {
                         StepHeader(
                             stringResource(R.string.setup_wizard_step_power_title),
@@ -434,5 +501,49 @@ private fun CheckRow(label: String, ok: Boolean) {
             fontSize = 12.sp,
             color = if (ok) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
         )
+    }
+}
+
+@Composable
+private fun ThemeOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        onClick = onClick,
+        showIndication = true,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, fontSize = 15.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
+            if (selected) {
+                Icon(
+                    Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WelcomeFeature(icon: ImageVector, title: String, summary: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = colorScheme.primary,
+            modifier = Modifier.size(20.dp).padding(top = 1.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colorScheme.onSurface)
+            Text(summary, fontSize = 12.sp, lineHeight = 17.sp, color = colorScheme.onSurfaceVariantSummary)
+        }
     }
 }

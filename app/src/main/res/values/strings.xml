@@ -326,4 +326,22 @@
     <string name="lock_home_week_sat">六</string>
     <string name="lock_home_week_sun">日</string>
     <string name="widget_todos_description">今日待办列表，点一条就能开始</string>
+    <string name="tabsettings_scrim_todo_title">待办卡片背景遮罩</string>
+    <string name="tabsettings_scrim_todo_summary">卡片有背景图时压一层暗色，文字更清楚</string>
+    <string name="tabsettings_scrim_countdown_title">倒数日卡片背景遮罩</string>
+    <string name="tabsettings_scrim_countdown_summary">倒数日有背景图时压一层暗色，文字更清楚</string>
+    <string name="setup_wizard_theme_title">选个主题</string>
+    <string name="setup_wizard_theme_summary">现在选好，之后也能在设置里改。</string>
+    <string name="setup_wizard_theme_system">跟随系统</string>
+    <string name="setup_wizard_theme_light">浅色</string>
+    <string name="setup_wizard_theme_dark">深色</string>
+    <string name="setup_wizard_feature_timer_title">专注计时</string>
+    <string name="setup_wizard_feature_timer_summary">圆环倒计时，可以换底色、放自己的照片和音乐</string>
+    <string name="setup_wizard_feature_todo_title">待办与习惯</string>
+    <string name="setup_wizard_feature_todo_summary">普通番茄钟、定目标、养习惯，还能按四象限分类</string>
+    <string name="setup_wizard_feature_lock_title">锁机</string>
+    <string name="setup_wizard_feature_lock_summary">管不住手的时候锁一会儿，退回桌面也会被拉回来</string>
+    <string name="setup_wizard_feature_stats_title">记录与统计</string>
+    <string name="setup_wizard_feature_stats_summary">日周月时长、年度热力图，还能看到本周比上周多了多少</string>
+    <string name="setup_wizard_welcome_hint">接下来几步都是权限设置，都可以跳过，之后在「我的 → 权限」里补</string>
 </resources>

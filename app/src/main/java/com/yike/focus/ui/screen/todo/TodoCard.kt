@@ -119,13 +119,15 @@ internal fun TodoCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
-                // 自定义背景图上必须压一层遮罩，否则文字读不清
-                Box(
+                // 自定义背景图上压一层遮罩，否则文字读不清；可在显示设置里关掉
+                val scrimOn = com.yike.focus.data.ScrimPrefs.version.intValue >= 0 &&
+                    com.yike.focus.data.ScrimPrefs.todoCard
+                if (scrimOn) Box(
                     modifier = Modifier
                         .matchParentSize()
                         .background(Color.Black.copy(alpha = 0.45f)),
                 )
-                Box(
+                if (scrimOn) Box(
                     modifier = Modifier
                         .matchParentSize()
                         .background(

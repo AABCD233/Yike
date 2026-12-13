@@ -274,4 +274,22 @@
 
     <string name="widget_description">Today\'s focus time and todo count, tap to start</string>
     <string name="widget_todos_description">Today list, tap to start focusing</string>
+    <string name="tabsettings_scrim_todo_title">Todo card scrim</string>
+    <string name="tabsettings_scrim_todo_summary">Darken cards with a background photo so text stays readable</string>
+    <string name="tabsettings_scrim_countdown_title">Countdown card scrim</string>
+    <string name="tabsettings_scrim_countdown_summary">Darken countdown cards with a background photo</string>
+    <string name="setup_wizard_theme_title">Pick a theme</string>
+    <string name="setup_wizard_theme_summary">You can change it later in Settings.</string>
+    <string name="setup_wizard_theme_system">Follow system</string>
+    <string name="setup_wizard_theme_light">Light</string>
+    <string name="setup_wizard_theme_dark">Dark</string>
+    <string name="setup_wizard_feature_timer_title">Focus timer</string>
+    <string name="setup_wizard_feature_timer_summary">Ring countdown with custom colours, photos and music</string>
+    <string name="setup_wizard_feature_todo_title">Todos and habits</string>
+    <string name="setup_wizard_feature_todo_summary">Pomodoro, goal and habit types, plus a quadrant view</string>
+    <string name="setup_wizard_feature_lock_title">App lock</string>
+    <string name="setup_wizard_feature_lock_summary">Lock yourself out for a while; going home will not escape it</string>
+    <string name="setup_wizard_feature_stats_title">Records and stats</string>
+    <string name="setup_wizard_feature_stats_summary">Daily, weekly and monthly totals, yearly heatmap, week-over-week</string>
+    <string name="setup_wizard_welcome_hint">The next few steps are permissions. You can skip them and add later in Me -> Permissions</string>
 </resources>
