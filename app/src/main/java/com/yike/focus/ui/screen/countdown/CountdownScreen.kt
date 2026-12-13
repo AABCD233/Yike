@@ -294,21 +294,17 @@ private fun CountdownCard(item: Countdown, onClick: () -> Unit, onLongPress: () 
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
-                // v1.8.0 原样：15% → 55% 渐变；显示设置里关掉就完全不压
-                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 &&
-                    com.yike.focus.data.ScrimPrefs.countdown
-                ) {
-                    Box(
-                        modifier = Modifier.matchParentSize().background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(
-                                    androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.15f),
-                                    androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
-                                )
+                // 15% → 55% 渐变，和 v1.8.0 一致
+                Box(
+                    modifier = Modifier.matchParentSize().background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.15f),
+                                androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
                             )
                         )
                     )
-                }
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),

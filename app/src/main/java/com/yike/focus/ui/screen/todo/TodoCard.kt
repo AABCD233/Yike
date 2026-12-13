@@ -98,8 +98,7 @@ internal fun TodoCard(
         todo.totalRounds > 0 && count >= todo.totalRounds
     }
     val bitmap = rememberBitmap(todo.bgPath)
-    val scrimOn = com.yike.focus.data.ScrimPrefs.todoCard
-    // 有背景图就白字，跟加遮罩之前一样
+    // 有背景图就白字，和 v1.8.0 一致
     val onImageText = Color.White
 
     Card(
@@ -122,16 +121,14 @@ internal fun TodoCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
-                // v1.8.0 原样：10% → 45% 渐变；显示设置里关掉就完全不压
-                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 && scrimOn) {
-                    Box(
-                        modifier = Modifier.matchParentSize().background(
-                            Brush.verticalGradient(
-                                listOf(Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.45f))
-                            )
+                // 10% → 45% 渐变，和 v1.8.0 完全一致
+                Box(
+                    modifier = Modifier.matchParentSize().background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.45f))
                         )
                     )
-                }
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),

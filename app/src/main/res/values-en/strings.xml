@@ -274,10 +274,6 @@
 
     <string name="widget_description">Today\'s focus time and todo count, tap to start</string>
     <string name="widget_todos_description">Today list, tap to start focusing</string>
-    <string name="tabsettings_scrim_todo_title">Todo card scrim</string>
-    <string name="tabsettings_scrim_todo_summary">Off shows the raw photo, text may be unreadable</string>
-    <string name="tabsettings_scrim_countdown_title">Countdown card scrim</string>
-    <string name="tabsettings_scrim_countdown_summary">Off shows the raw photo, text may be unreadable</string>
     <string name="setup_wizard_theme_title">Pick a theme</string>
     <string name="setup_wizard_theme_summary">You can change it later in Settings.</string>
     <string name="setup_wizard_theme_system">Follow system</string>

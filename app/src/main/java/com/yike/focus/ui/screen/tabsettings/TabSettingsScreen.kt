@@ -48,8 +48,6 @@ fun TabSettingsScreen(navController: Navigator) {
     var hidden by remember { mutableStateOf(TabPrefs.hidden()) }
     var hideHabits by remember { mutableStateOf(Repeat.hideUnscheduled) }
     var hideFuture by remember { mutableStateOf(Countdowns.hideFuture) }
-    var scrimTodo by remember { mutableStateOf(com.yike.focus.data.ScrimPrefs.todoCard) }
-    var scrimCountdown by remember { mutableStateOf(com.yike.focus.data.ScrimPrefs.countdown) }
 
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
         Row(
@@ -195,48 +193,6 @@ fun TabSettingsScreen(navController: Navigator) {
                             hideFuture = it
                             Countdowns.hideFuture = it
                         })
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.tabsettings_scrim_todo_title), fontSize = 15.sp, color = colorScheme.onSurface)
-                            Text(
-                                stringResource(R.string.tabsettings_scrim_todo_summary),
-                                fontSize = 11.sp,
-                                color = colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                        Switch(
-                            checked = scrimTodo,
-                            onCheckedChange = {
-                                scrimTodo = it
-                                com.yike.focus.data.ScrimPrefs.todoCard = it
-                                com.yike.focus.data.ScrimPrefs.version.intValue++
-                            },
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.tabsettings_scrim_countdown_title), fontSize = 15.sp, color = colorScheme.onSurface)
-                            Text(
-                                stringResource(R.string.tabsettings_scrim_countdown_summary),
-                                fontSize = 11.sp,
-                                color = colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                        Switch(
-                            checked = scrimCountdown,
-                            onCheckedChange = {
-                                scrimCountdown = it
-                                com.yike.focus.data.ScrimPrefs.countdown = it
-                                com.yike.focus.data.ScrimPrefs.version.intValue++
-                            },
-                        )
                     }
                 }
             }
