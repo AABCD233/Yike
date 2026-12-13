@@ -70,7 +70,7 @@ class YikeWidgetProvider : AppWidgetProvider() {
             barIds.forEachIndexed { i, id ->
                 val sec = week.getOrNull(i)?.second ?: 0
                 val h = if (sec <= 0) 4 else (4 + 38 * sec / maxSec).coerceIn(6, 42)
-                views.setViewLayoutHeight(id, h, android.view.ViewGroup.LayoutParams.DP)
+                views.setViewLayoutHeight(id, h.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
             }
             val weekTotal = week.sumOf { it.second }
             views.setTextViewText(

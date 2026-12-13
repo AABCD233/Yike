@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yike.focus.R
 import com.yike.focus.data.Countdowns
 import com.yike.focus.data.Repeat
 import com.yike.focus.ui.component.bottombar.BottomBarDestination
@@ -54,13 +55,13 @@ fun TabSettingsScreen(navController: Navigator) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { navController.pop() }) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
+                Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = colorScheme.onBackground)
             }
-            Text("显示设置", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+            Text(stringResource(R.string.me_row_display), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
         }
 
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            Text("底栏", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+            Text(stringResource(R.string.tabsettings_section_bottom_bar), fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column {
@@ -71,8 +72,14 @@ fun TabSettingsScreen(navController: Navigator) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                stringResource(destination.label) +
-                                    if (destination == BottomBarDestination.Me) "（固定）" else "",
+                                if (destination == BottomBarDestination.Me) {
+                                    stringResource(
+                                        R.string.tabsettings_fixed_label,
+                                        stringResource(destination.label),
+                                    )
+                                } else {
+                                    stringResource(destination.label)
+                                },
                                 fontSize = 15.sp,
                                 color = colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
@@ -86,12 +93,12 @@ fun TabSettingsScreen(navController: Navigator) {
                                             it == BottomBarDestination.Me || it.name !in next
                                         } < 2
                                     ) {
-                                        Toast.makeText(context, "至少保留两页", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, context.getString(R.string.tabsettings_keep_two), Toast.LENGTH_SHORT).show()
                                     } else {
                                         hidden = next
                                         TabPrefs.setHidden(next)
                                         Toast.makeText(
-                                            context, "已保存，重启 App 后生效", Toast.LENGTH_SHORT
+                                            context, context.getString(R.string.tabsettings_saved_restart), Toast.LENGTH_SHORT
                                         ).show()
                                     }
                                 },
@@ -102,19 +109,19 @@ fun TabSettingsScreen(navController: Navigator) {
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("启动", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+            Text(stringResource(R.string.tabsettings_section_startup), fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
             Card(modifier = Modifier.fillMaxWidth()) {
                 var showPicker by remember { mutableStateOf(false) }
                 ArrowPreference(
-                    title = "开屏进入",
+                    title = stringResource(R.string.tabsettings_start_page),
                     summary = stringResource(TabPrefs.startDestination().label),
                     onClick = { showPicker = true },
                 )
                 if (showPicker) {
                     top.yukonga.miuix.kmp.overlay.OverlayDialog(
                         show = true,
-                        title = "开屏进入哪一页",
+                        title = stringResource(R.string.tabsettings_start_page_dialog),
                         onDismissRequest = { showPicker = false },
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -126,7 +133,7 @@ fun TabSettingsScreen(navController: Navigator) {
                                         .clickable {
                                             TabPrefs.setStart(destination)
                                             showPicker = false
-                                            Toast.makeText(context, "已设置，重启 App 后生效", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(R.string.tabsettings_start_set_restart), Toast.LENGTH_SHORT).show()
                                         }
                                         .padding(horizontal = 8.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -148,7 +155,7 @@ fun TabSettingsScreen(navController: Navigator) {
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("显示", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
+            Text(stringResource(R.string.tabsettings_section_display), fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column {
@@ -157,9 +164,9 @@ fun TabSettingsScreen(navController: Navigator) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("隐藏今天不用做的习惯", fontSize = 15.sp, color = colorScheme.onSurface)
+                            Text(stringResource(R.string.tabsettings_hide_habits_title), fontSize = 15.sp, color = colorScheme.onSurface)
                             Text(
-                                "关掉后这些待办会置灰排在列表最后",
+                                stringResource(R.string.tabsettings_hide_habits_summary),
                                 fontSize = 11.sp,
                                 color = colorScheme.onSurfaceVariantSummary,
                             )
@@ -175,9 +182,9 @@ fun TabSettingsScreen(navController: Navigator) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("隐藏未到显示日期的倒数日", fontSize = 15.sp, color = colorScheme.onSurface)
+                            Text(stringResource(R.string.tabsettings_hide_future_title), fontSize = 15.sp, color = colorScheme.onSurface)
                             Text(
-                                "关掉后这些倒数日会置灰置底，不会消失",
+                                stringResource(R.string.tabsettings_hide_future_summary),
                                 fontSize = 11.sp,
                                 color = colorScheme.onSurfaceVariantSummary,
                             )

@@ -40,10 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
+import com.yike.focus.R
 import com.yike.focus.data.AppGuard
 import com.yike.focus.ui.navigation3.LocalNavigator
 import top.yukonga.miuix.kmp.basic.Card
@@ -82,9 +84,9 @@ fun PermissionScreen() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { navigator.pop() }) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
+                Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = colorScheme.onBackground)
             }
-            Text("权限", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+            Text(stringResource(R.string.permission_page_title), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
         }
 
         LazyColumn(
@@ -94,20 +96,20 @@ fun PermissionScreen() {
             item {
                 PermissionRow(
                     icon = Icons.Rounded.Layers,
-                    title = "应用列表",
-                    summary = "读取「正在使用哪个 App」，硬核模式靠它判断要不要拦",
+                    title = stringResource(R.string.setup_wizard_permission_usage_title),
+                    summary = stringResource(R.string.permission_page_usage_summary),
                     granted = appList,
-                    actionText = "去开启",
+                    actionText = stringResource(R.string.setup_wizard_action_enable),
                     onAction = { AppGuard.openUsageAccessSettings(context) },
                 )
             }
             item {
                 PermissionRow(
                     icon = Icons.Rounded.PictureInPicture,
-                    title = "显示在其他应用上层",
-                    summary = "拦截页要盖在其他应用之上",
+                    title = stringResource(R.string.permission_page_overlay_title),
+                    summary = stringResource(R.string.setup_wizard_permission_overlay_summary),
                     granted = overlay,
-                    actionText = "去开启",
+                    actionText = stringResource(R.string.setup_wizard_action_enable),
                     onAction = { AppGuard.openOverlaySettings(context) },
                 )
             }
@@ -115,10 +117,10 @@ fun PermissionScreen() {
                 val shizukuState = remember(tick) { com.yike.focus.data.AppPause.state() }
                 PermissionRow(
                     icon = Icons.Rounded.Bolt,
-                    title = "Shizuku（可选）",
-                    summary = "专注时暂停分心应用需要它；不装也能正常计时",
+                    title = stringResource(R.string.setup_wizard_permission_shizuku_title),
+                    summary = stringResource(R.string.permission_page_shizuku_summary),
                     granted = shizukuState == com.yike.focus.data.AppPause.State.READY,
-                    actionText = "申请授权",
+                    actionText = stringResource(R.string.setup_wizard_action_grant),
                     onAction = {
                         when (com.yike.focus.data.AppPause.state()) {
                             com.yike.focus.data.AppPause.State.READY -> Unit
@@ -126,7 +128,7 @@ fun PermissionScreen() {
                                 com.yike.focus.data.AppPause.requestPermission()
                             else -> android.widget.Toast.makeText(
                                 context,
-                                "未安装 Shizuku：可先安装 Shizuku 再回来授权（可选）",
+                                context.getString(R.string.permission_page_shizuku_not_installed),
                                 android.widget.Toast.LENGTH_LONG,
                             ).show()
                         }
@@ -136,10 +138,10 @@ fun PermissionScreen() {
             item {
                 PermissionRow(
                     icon = Icons.Rounded.Notifications,
-                    title = "通知",
-                    summary = "番茄结束、离开计时页的提醒",
+                    title = stringResource(R.string.permission_notification),
+                    summary = stringResource(R.string.permission_page_notification_summary),
                     granted = notification,
-                    actionText = "去开启",
+                    actionText = stringResource(R.string.setup_wizard_action_enable),
                     onAction = {
                         val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -151,20 +153,20 @@ fun PermissionScreen() {
             item {
                 PermissionRow(
                     icon = Icons.Rounded.Accessibility,
-                    title = "无障碍（锁机用）",
-                    summary = "锁机时拦住返回/主页键，并把锁机页拉回前台",
+                    title = stringResource(R.string.permission_page_accessibility_title),
+                    summary = stringResource(R.string.permission_page_accessibility_summary),
                     granted = com.yike.focus.service.LockAccessibility.enabled(context),
-                    actionText = "去开启",
+                    actionText = stringResource(R.string.setup_wizard_action_enable),
                     onAction = { com.yike.focus.service.LockAccessibility.openSettings(context) },
                 )
             }
             item {
                 PermissionRow(
                     icon = Icons.Rounded.NotificationsPaused,
-                    title = "勿扰访问",
-                    summary = "计时开始自动开勿扰、结束自动关",
+                    title = stringResource(R.string.setup_wizard_permission_dnd_title),
+                    summary = stringResource(R.string.permission_page_dnd_summary),
                     granted = com.yike.focus.data.Dnd.granted(),
-                    actionText = "去开启",
+                    actionText = stringResource(R.string.setup_wizard_action_enable),
                     onAction = {
                         runCatching {
                             context.startActivity(
@@ -178,10 +180,10 @@ fun PermissionScreen() {
             item {
                 PermissionRow(
                     icon = Icons.Rounded.FolderOpen,
-                    title = "所有文件访问",
-                    summary = "选音乐目录、读取本地音频要用",
+                    title = stringResource(R.string.setup_wizard_permission_all_files_title),
+                    summary = stringResource(R.string.permission_page_all_files_summary),
                     granted = android.os.Environment.isExternalStorageManager(),
-                    actionText = "去开启",
+                    actionText = stringResource(R.string.setup_wizard_action_enable),
                     onAction = {
                         runCatching {
                             context.startActivity(
@@ -200,10 +202,10 @@ fun PermissionScreen() {
                 var showGuide by remember { mutableStateOf(false) }
                 PermissionRow(
                     icon = Icons.Rounded.Bolt,
-                    title = "后台保活设置",
-                    summary = "关闭电池优化 + 允许自启动 / 锁定后台",
+                    title = stringResource(R.string.permission_page_keepalive_title),
+                    summary = stringResource(R.string.permission_page_keepalive_summary),
                     granted = com.yike.focus.data.OemPowerGuide.isIgnoringBattery(context),
-                    actionText = "去设置",
+                    actionText = stringResource(R.string.setup_wizard_action_settings),
                     onAction = { showGuide = true },
                 )
                 if (showGuide) {
@@ -214,10 +216,10 @@ fun PermissionScreen() {
             item {
                 PermissionRow(
                     icon = Icons.Rounded.BatterySaver,
-                    title = "忽略电池优化",
-                    summary = "后台计时和守护不被系统清理",
+                    title = stringResource(R.string.permission_page_battery_title),
+                    summary = stringResource(R.string.permission_page_battery_summary),
                     granted = battery,
-                    actionText = "去设置",
+                    actionText = stringResource(R.string.setup_wizard_action_settings),
                     onAction = {
                         runCatching {
                             context.startActivity(
@@ -258,7 +260,7 @@ private fun PermissionRow(
                     Spacer(Modifier.padding(start = 6.dp))
                     if (granted != null) {
                         Text(
-                            if (granted) "已开启" else "未开启",
+                            if (granted) stringResource(R.string.setup_wizard_status_on) else stringResource(R.string.setup_wizard_status_off),
                             fontSize = 11.sp,
                             color = if (granted) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
                         )

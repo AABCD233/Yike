@@ -174,4 +174,102 @@
     <string name="me_export_zip_done">Exported archive with %1$d card backgrounds</string>
     <string name="me_restore_done">Restore complete: %1$d lists, %2$d todos, %3$d sessions, %4$d images</string>
 
+    <!-- ============================================================
+         Batch 2 — Settings / Enhancements / Display / Permissions / App lock home
+         (settings_page_* avoids the pre-existing settings_* keys, which stay untouched)
+         ============================================================ -->
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save">Save</string>
+
+    <string name="settings_page_auto_check">Check for updates automatically</string>
+    <string name="settings_page_auto_check_summary">Checks GitHub Releases for a new version when the app opens</string>
+    <string name="settings_page_check_now">Check now</string>
+    <string name="settings_page_current_version">Version %1$s</string>
+    <string name="settings_page_accel_title">Use GitHub mirrors</string>
+    <string name="settings_page_accel_summary">Download updates through a mirror</string>
+    <string name="settings_page_wizard_title">Replay setup</string>
+    <string name="settings_page_wizard_summary">Walk through the first-run wizard again</string>
+
+    <string name="boost_title">Enhancements</string>
+    <string name="boost_hardcore_title">Hardcore mode</string>
+    <string name="boost_hardcore_summary">Opening any app outside the whitelist while timing brings the block screen back</string>
+    <string name="boost_strict_title">Strict mode</string>
+    <string name="boost_strict_summary">No pausing, no finishing early, and the back gesture cannot leave the timer</string>
+    <string name="boost_block_desktop_title">Block Home and Recents</string>
+    <string name="boost_block_desktop_summary">Switching to Home or Recents during focus pulls you back to the timer (no accessibility needed)</string>
+    <string name="boost_block_desktop_needs_permission">Needs Usage access and Overlay. Turn them on in Me → Permissions.</string>
+    <string name="boost_hide_recents_title">Hide from Recents</string>
+    <string name="boost_hide_recents_summary">The app stays out of the Recents list while you focus</string>
+    <string name="boost_dnd_title">Do Not Disturb</string>
+    <string name="boost_dnd_summary">Turns Do Not Disturb on when timing starts and restores it afterwards</string>
+    <string name="boost_dnd_needs_permission">Needs Do Not Disturb access. Turn it on in Me → Permissions.</string>
+
+    <string name="app_sets_title">App sets</string>
+    <string name="app_sets_summary">Manage the sets of apps allowed or blocked during focus</string>
+
+    <string name="tabsettings_section_bottom_bar">Bottom bar</string>
+    <string name="tabsettings_fixed_label">%1$s (fixed)</string>
+    <string name="tabsettings_keep_two">Keep at least two pages</string>
+    <string name="tabsettings_saved_restart">Saved. Restart the app to apply.</string>
+    <string name="tabsettings_section_startup">Startup</string>
+    <string name="tabsettings_start_page">Open on start</string>
+    <string name="tabsettings_start_page_dialog">Open which page on start</string>
+    <string name="tabsettings_start_set_restart">Set. Restart the app to apply.</string>
+    <string name="tabsettings_section_display">Show</string>
+    <string name="tabsettings_hide_habits_title">Hide habits not due today</string>
+    <string name="tabsettings_hide_habits_summary">When off, those todos are greyed out at the end of the list</string>
+    <string name="tabsettings_hide_future_title">Hide countdowns that have not started</string>
+    <string name="tabsettings_hide_future_summary">When off, they are greyed out at the bottom instead of disappearing</string>
+
+    <string name="permission_page_title">Permissions</string>
+    <string name="permission_page_usage_summary">Reads which app is in front; hardcore mode uses it to decide what to block</string>
+    <string name="permission_page_overlay_title">Display over other apps</string>
+    <string name="permission_page_shizuku_summary">Needed to pause distracting apps during focus; timers work without it</string>
+    <string name="permission_page_shizuku_not_installed">Shizuku is not installed. Install it first, then come back to grant access (optional).</string>
+    <string name="permission_page_notification_summary">Reminders when a pomodoro ends or you leave the timer</string>
+    <string name="permission_page_accessibility_title">Accessibility (for app lock)</string>
+    <string name="permission_page_accessibility_summary">Catches Back and Home during app lock and brings the lock screen back to the front</string>
+    <string name="permission_page_dnd_summary">Turns Do Not Disturb on when timing starts and off when it ends</string>
+    <string name="permission_page_all_files_summary">Needed to pick a music folder and read local audio</string>
+    <string name="permission_page_keepalive_title">Background keep-alive</string>
+    <string name="permission_page_keepalive_summary">Turn off battery optimization, allow autostart and lock the app in Recents</string>
+    <string name="permission_page_battery_title">Ignore battery optimization</string>
+    <string name="permission_page_battery_summary">Keeps background timing and guarding from being killed</string>
+
+    <string name="lock_home_title">App lock</string>
+    <string name="lock_home_breathe_title">Take a breather</string>
+    <string name="lock_home_breathe_subtitle">A 90-second breathing exercise to bring your attention back to your body</string>
+    <string name="lock_home_quick_lock_title">Start a quick lock</string>
+    <string name="lock_home_quick_lock_subtitle">Pick how long to lock, then start right away</string>
+    <string name="lock_home_add_period_title">Add a scheduled lock period</string>
+    <string name="lock_home_add_period_subtitle">Add as many as you need, for example 22:30-23:30 or 01:00-06:00</string>
+    <string name="lock_home_periods_title">Scheduled lock periods</string>
+    <string name="lock_home_periods_empty">No periods yet. Tap a card above to add one.</string>
+    <string name="lock_home_periods_count">%1$d periods — locking starts automatically</string>
+    <string name="lock_home_period_disabled">%1$s · off</string>
+    <string name="lock_home_periods_warning">⚠️ Locking starts automatically and cannot be exited until it ends</string>
+    <string name="lock_home_no_accessibility">Accessibility is off. Grant Yike accessibility access to use app lock.</string>
+    <string name="lock_home_duration_title">Lock duration</string>
+    <string name="lock_home_duration_summary">The screen stays on, Back and swipe-up do nothing, and the lock ends on time.</string>
+    <string name="lock_home_minutes">%1$d min</string>
+    <string name="lock_home_custom_minutes">Custom minutes</string>
+    <string name="lock_home_start">Start</string>
+    <string name="lock_home_confirm_title">Starting app lock</string>
+    <string name="lock_home_confirm_counting">Starting in %1$d s. Then the phone locks for %2$d min; swiping home pulls you back.</string>
+    <string name="lock_home_confirm_ready">Locks for %1$d min. You cannot exit early.</string>
+    <string name="lock_home_confirm_wait">Please wait %1$d</string>
+    <string name="lock_home_confirm_start">Lock now</string>
+    <string name="lock_home_editor_title">Edit lock period</string>
+    <string name="lock_home_editor_start">Start time</string>
+    <string name="lock_home_editor_end">End time</string>
+    <string name="lock_home_editor_repeat">Repeat</string>
+    <string name="lock_home_editor_overnight_hint">An end time earlier than the start time means overnight (for example 22:30 - 06:00)</string>
+    <string name="lock_home_week_mon">Mo</string>
+    <string name="lock_home_week_tue">Tu</string>
+    <string name="lock_home_week_wed">We</string>
+    <string name="lock_home_week_thu">Th</string>
+    <string name="lock_home_week_fri">Fr</string>
+    <string name="lock_home_week_sat">Sa</string>
+    <string name="lock_home_week_sun">Su</string>
+
 </resources>

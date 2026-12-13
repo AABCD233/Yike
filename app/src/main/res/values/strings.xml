@@ -230,4 +230,99 @@
     <string name="me_export_zip_done">已导出压缩包，包含 %1$d 张卡片背景</string>
     <string name="me_restore_done">恢复完成：清单 %1$d 个，待办 %2$d 条，记录 %3$d 条，图片 %4$d 张</string>
     <string name="widget_description">今日专注时长与待办数，点一下就能开始</string>
+
+    <!-- ===== 第二批（设置 / 功能增强 / 显示设置 / 权限 / 锁机首页）默认中文，values-en 提供英文 ===== -->
+    <string name="common_cancel">取消</string>
+    <string name="common_save">保存</string>
+
+    <string name="settings_page_auto_check">自动检查更新</string>
+    <string name="settings_page_auto_check_summary">打开 App 时检查 GitHub Releases 是否有新版本</string>
+    <string name="settings_page_check_now">立即检查更新</string>
+    <string name="settings_page_current_version">当前版本 %1$s</string>
+    <string name="settings_page_accel_title">使用 GitHub 加速下载</string>
+    <string name="settings_page_accel_summary">下载新版本时走国内镜像</string>
+    <string name="settings_page_wizard_title">重新查看引导</string>
+    <string name="settings_page_wizard_summary">再走一遍首次设置向导</string>
+
+    <string name="boost_title">功能增强</string>
+    <string name="boost_hardcore_title">硬核模式</string>
+    <string name="boost_hardcore_summary">计时期间跳到白名单以外的应用，就弹拦截页把你拉回来</string>
+    <string name="boost_strict_title">严格模式</string>
+    <string name="boost_strict_summary">计时中不能暂停、不能提前结束，返回手势也退不出去</string>
+    <string name="boost_block_desktop_title">禁止桌面和多任务</string>
+    <string name="boost_block_desktop_summary">专注时切到桌面或最近任务会被拉回计时页（不需要无障碍）</string>
+    <string name="boost_block_desktop_needs_permission">需要「应用列表」和「显示在其他应用上层」两个权限，去「我的 → 权限」开启</string>
+    <string name="boost_hide_recents_title">在最近任务里隐藏</string>
+    <string name="boost_hide_recents_summary">专注时本应用不出现在多任务列表里</string>
+    <string name="boost_dnd_title">勿扰模式</string>
+    <string name="boost_dnd_summary">计时开始时自动开启勿扰，结束恢复原状</string>
+    <string name="boost_dnd_needs_permission">需要「勿扰访问」权限，去「我的 → 权限」开启</string>
+
+    <string name="app_sets_title">应用集</string>
+    <string name="app_sets_summary">管理专注白名单与专注屏蔽的应用集合</string>
+
+    <string name="tabsettings_section_bottom_bar">底栏</string>
+    <string name="tabsettings_fixed_label">%1$s（固定）</string>
+    <string name="tabsettings_keep_two">至少保留两页</string>
+    <string name="tabsettings_saved_restart">已保存，重启 App 后生效</string>
+    <string name="tabsettings_section_startup">启动</string>
+    <string name="tabsettings_start_page">开屏进入</string>
+    <string name="tabsettings_start_page_dialog">开屏进入哪一页</string>
+    <string name="tabsettings_start_set_restart">已设置，重启 App 后生效</string>
+    <string name="tabsettings_section_display">显示</string>
+    <string name="tabsettings_hide_habits_title">隐藏今天不用做的习惯</string>
+    <string name="tabsettings_hide_habits_summary">关掉后这些待办会置灰排在列表最后</string>
+    <string name="tabsettings_hide_future_title">隐藏未到显示日期的倒数日</string>
+    <string name="tabsettings_hide_future_summary">关掉后这些倒数日会置灰置底，不会消失</string>
+
+    <string name="permission_page_title">权限</string>
+    <string name="permission_page_usage_summary">读取「正在使用哪个 App」，硬核模式靠它判断要不要拦</string>
+    <string name="permission_page_overlay_title">显示在其他应用上层</string>
+    <string name="permission_page_shizuku_summary">专注时暂停分心应用需要它；不装也能正常计时</string>
+    <string name="permission_page_shizuku_not_installed">未安装 Shizuku：可先安装 Shizuku 再回来授权（可选）</string>
+    <string name="permission_page_notification_summary">番茄结束、离开计时页的提醒</string>
+    <string name="permission_page_accessibility_title">无障碍（锁机用）</string>
+    <string name="permission_page_accessibility_summary">锁机时拦住返回/主页键，并把锁机页拉回前台</string>
+    <string name="permission_page_dnd_summary">计时开始自动开勿扰、结束自动关</string>
+    <string name="permission_page_all_files_summary">选音乐目录、读取本地音频要用</string>
+    <string name="permission_page_keepalive_title">后台保活设置</string>
+    <string name="permission_page_keepalive_summary">关闭电池优化 + 允许自启动 / 锁定后台</string>
+    <string name="permission_page_battery_title">忽略电池优化</string>
+    <string name="permission_page_battery_summary">后台计时和守护不被系统清理</string>
+
+    <string name="lock_home_title">锁机</string>
+    <string name="lock_home_breathe_title">小憩</string>
+    <string name="lock_home_breathe_subtitle">90 秒呼吸练习，把注意力拉回身体</string>
+    <string name="lock_home_quick_lock_title">立刻开始快速锁机</string>
+    <string name="lock_home_quick_lock_subtitle">选择锁机时长，并立刻开始锁机</string>
+    <string name="lock_home_add_period_title">添加自定义锁机时间段</string>
+    <string name="lock_home_add_period_subtitle">可以设置多个时段，比如 22:30-23:30、01:00-06:00</string>
+    <string name="lock_home_periods_title">定时锁机时段</string>
+    <string name="lock_home_periods_empty">还没有时段，点上面的卡片添加</string>
+    <string name="lock_home_periods_count">共 %1$d 个时段，到点自动进入锁机</string>
+    <string name="lock_home_period_disabled">%1$s · 已关闭</string>
+    <string name="lock_home_periods_warning">⚠️ 到点会自动跳到锁机页，不完成后无法退出</string>
+    <string name="lock_home_no_accessibility">没有无障碍权限，请授予一刻的无障碍权限</string>
+    <string name="lock_home_duration_title">锁机时长</string>
+    <string name="lock_home_duration_summary">锁机期间屏幕常亮，返回和上滑都不生效，到时间自动结束。</string>
+    <string name="lock_home_minutes">%1$d 分钟</string>
+    <string name="lock_home_custom_minutes">自定义分钟</string>
+    <string name="lock_home_start">开始</string>
+    <string name="lock_home_confirm_title">即将开始锁机</string>
+    <string name="lock_home_confirm_counting">还有 %1$d 秒。倒计时结束后会锁机 %2$d 分钟，期间上滑回桌面也会被拉回来。</string>
+    <string name="lock_home_confirm_ready">锁机 %1$d 分钟，期间不能提前退出。</string>
+    <string name="lock_home_confirm_wait">请稍等 %1$d</string>
+    <string name="lock_home_confirm_start">开始锁机</string>
+    <string name="lock_home_editor_title">设置定时锁机时段</string>
+    <string name="lock_home_editor_start">开始时间</string>
+    <string name="lock_home_editor_end">结束时间</string>
+    <string name="lock_home_editor_repeat">重复</string>
+    <string name="lock_home_editor_overnight_hint">结束时间早于开始时间时，表示跨夜（比如 22:30 - 06:00）</string>
+    <string name="lock_home_week_mon">一</string>
+    <string name="lock_home_week_tue">二</string>
+    <string name="lock_home_week_wed">三</string>
+    <string name="lock_home_week_thu">四</string>
+    <string name="lock_home_week_fri">五</string>
+    <string name="lock_home_week_sat">六</string>
+    <string name="lock_home_week_sun">日</string>
 </resources>

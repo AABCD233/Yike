@@ -107,8 +107,8 @@ fun SettingPagerMiuix(
                             .fillMaxWidth(),
                     ) {
                         SwitchPreference(
-                            title = "自动检查更新",
-                            summary = "打开 App 时检查 GitHub Releases 是否有新版本",
+                            title = stringResource(R.string.settings_page_auto_check),
+                            summary = stringResource(R.string.settings_page_auto_check_summary),
                             startAction = {
                                 Icon(
                                     Icons.Rounded.Update,
@@ -124,14 +124,17 @@ fun SettingPagerMiuix(
                             }
                         )
                         ArrowPreference(
-                            title = "立即检查更新",
+                            title = stringResource(R.string.settings_page_check_now),
                             summary = com.yike.focus.data.UpdateChecker.lastResult.value
-                                ?: "当前版本 ${com.yike.focus.data.UpdateChecker.currentVersion()}",
+                                ?: stringResource(
+                                    R.string.settings_page_current_version,
+                                    com.yike.focus.data.UpdateChecker.currentVersion(),
+                                ),
                             startAction = {
                                 Icon(
                                     Icons.Rounded.Update,
                                     modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = "检查更新",
+                                    contentDescription = stringResource(id = R.string.settings_check_update),
                                     tint = colorScheme.onBackground
                                 )
                             },
@@ -142,8 +145,8 @@ fun SettingPagerMiuix(
                             }
                         )
                         SwitchPreference(
-                            title = "使用 GitHub 加速下载",
-                            summary = "下载新版本时走国内镜像",
+                            title = stringResource(R.string.settings_page_accel_title),
+                            summary = stringResource(R.string.settings_page_accel_summary),
                             checked = useAccel,
                             onCheckedChange = { on ->
                                 useAccel = on
@@ -171,13 +174,13 @@ fun SettingPagerMiuix(
                             onClick = actions.onOpenTheme
                         )
                         ArrowPreference(
-                            title = "重新查看引导",
-                            summary = "再走一遍首次设置向导",
+                            title = stringResource(R.string.settings_page_wizard_title),
+                            summary = stringResource(R.string.settings_page_wizard_summary),
                             startAction = {
                                 Icon(
                                     Icons.Rounded.RestartAlt,
                                     modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = "重新查看引导",
+                                    contentDescription = stringResource(R.string.settings_page_wizard_title),
                                     tint = colorScheme.onBackground
                                 )
                             },

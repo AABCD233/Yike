@@ -25,9 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yike.focus.R
 import com.yike.focus.data.AppGuard
 import com.yike.focus.data.BoostSettings
 import com.yike.focus.ui.navigation3.LocalNavigator
@@ -54,9 +56,9 @@ fun BoostScreen() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { navigator.pop() }) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
+                Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = colorScheme.onBackground)
             }
-            Text("功能增强", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+            Text(stringResource(R.string.boost_title), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
         }
 
         LazyColumn(
@@ -66,8 +68,8 @@ fun BoostScreen() {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     SwitchPreference(
-                        title = "硬核模式",
-                        summary = "计时期间跳到白名单以外的应用，就弹拦截页把你拉回来",
+                        title = stringResource(R.string.boost_hardcore_title),
+                        summary = stringResource(R.string.boost_hardcore_summary),
                         startAction = { BoostIcon(Icons.Rounded.Block) },
                         checked = hardcore,
                         onCheckedChange = {
@@ -79,18 +81,18 @@ fun BoostScreen() {
                         },
                     )
                     SwitchPreference(
-                        title = "严格模式",
-                        summary = "计时中不能暂停、不能提前结束，返回手势也退不出去",
+                        title = stringResource(R.string.boost_strict_title),
+                        summary = stringResource(R.string.boost_strict_summary),
                         startAction = { BoostIcon(Icons.Rounded.Lock) },
                         checked = strict,
                         onCheckedChange = { strict = it; BoostSettings.strict = it },
                     )
                     SwitchPreference(
-                        title = "禁止桌面和多任务",
+                        title = stringResource(R.string.boost_block_desktop_title),
                         summary = if (!AppGuard.hasUsageAccess() || !AppGuard.hasOverlayAccess()) {
-                            "需要「应用列表」和「显示在其他应用上层」两个权限，去「我的 → 权限」开启"
+                            stringResource(R.string.boost_block_desktop_needs_permission)
                         } else {
-                            "专注时切到桌面或最近任务会被拉回计时页（不需要无障碍）"
+                            stringResource(R.string.boost_block_desktop_summary)
                         },
                         startAction = { BoostIcon(Icons.Rounded.Block) },
                         checked = blockDesktop,
@@ -103,18 +105,18 @@ fun BoostScreen() {
                         },
                     )
                     SwitchPreference(
-                        title = "在最近任务里隐藏",
-                        summary = "专注时本应用不出现在多任务列表里",
+                        title = stringResource(R.string.boost_hide_recents_title),
+                        summary = stringResource(R.string.boost_hide_recents_summary),
                         startAction = { BoostIcon(Icons.Rounded.Apps) },
                         checked = hideRecents,
                         onCheckedChange = { hideRecents = it; BoostSettings.hideRecents = it },
                     )
                     SwitchPreference(
-                        title = "勿扰模式",
+                        title = stringResource(R.string.boost_dnd_title),
                         summary = if (com.yike.focus.data.Dnd.granted()) {
-                            "计时开始时自动开启勿扰，结束恢复原状"
+                            stringResource(R.string.boost_dnd_summary)
                         } else {
-                            "需要「勿扰访问」权限，去「我的 → 权限」开启"
+                            stringResource(R.string.boost_dnd_needs_permission)
                         },
                         startAction = { BoostIcon(Icons.Rounded.NotificationsOff) },
                         checked = dnd,
@@ -125,8 +127,8 @@ fun BoostScreen() {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     ArrowPreference(
-                        title = "应用集",
-                        summary = "管理专注白名单与专注屏蔽的应用集合",
+                        title = stringResource(R.string.app_sets_title),
+                        summary = stringResource(R.string.app_sets_summary),
                         startAction = { BoostIcon(Icons.Rounded.Apps) },
                         onClick = { navigator.push(Route.AppSets) },
                     )

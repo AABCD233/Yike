@@ -33,10 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yike.focus.R
 import com.yike.focus.data.FocusTimer
 import com.yike.focus.data.LockPeriod
 import com.yike.focus.data.ScheduledLock
@@ -51,7 +53,16 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import kotlinx.coroutines.delay
 
-private val WEEK = listOf("一", "二", "三", "四", "五", "六", "日")
+/** 周一…周日：中文是单字，英文用两位缩写，所以走资源而不是写死 */
+private val WEEK = listOf(
+    R.string.lock_home_week_mon,
+    R.string.lock_home_week_tue,
+    R.string.lock_home_week_wed,
+    R.string.lock_home_week_thu,
+    R.string.lock_home_week_fri,
+    R.string.lock_home_week_sat,
+    R.string.lock_home_week_sun,
+)
 
 @Composable
 fun LockScreen(navController: Navigator, bottomPadding: Dp) {
@@ -65,7 +76,7 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
 
     fun startLockOrAskPermission(minutes: Int) {
         if (!LockAccessibility.enabled(context)) {
-            Toast.makeText(context, "没有无障碍权限，请授予一刻的无障碍权限", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.lock_home_no_accessibility), Toast.LENGTH_LONG).show()
             runCatching {
                 context.startActivity(
                     android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -87,7 +98,7 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                 .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("锁机", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+            Text(stringResource(R.string.lock_home_title), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
         }
 
         LazyColumn(
@@ -97,8 +108,8 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
         ) {
             item {
                 BannerCard(
-                    title = "小憩",
-                    subtitle = "90 秒呼吸练习，把注意力拉回身体",
+                    title = stringResource(R.string.lock_home_breathe_title),
+                    subtitle = stringResource(R.string.lock_home_breathe_subtitle),
                     container = colorScheme.primaryContainer,
                     titleColor = colorScheme.onPrimaryContainer,
                     subtitleColor = colorScheme.onSurfaceVariantSummary,
@@ -107,14 +118,14 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
             }
             item {
                 BannerCard(
-                    title = "立刻开始快速锁机",
-                    subtitle = "选择锁机时长，并立刻开始锁机",
+                    title = stringResource(R.string.lock_home_quick_lock_title),
+                    subtitle = stringResource(R.string.lock_home_quick_lock_subtitle),
                     container = colorScheme.secondaryContainer,
                     titleColor = colorScheme.onSecondaryContainer,
                     subtitleColor = colorScheme.onSurfaceVariantSummary,
                     onClick = {
                         if (!LockAccessibility.enabled(context)) {
-                            Toast.makeText(context, "没有无障碍权限，请授予一刻的无障碍权限", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.lock_home_no_accessibility), Toast.LENGTH_LONG).show()
                             runCatching {
                                 context.startActivity(
                                     android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -129,8 +140,8 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
             }
             item {
                 BannerCard(
-                    title = "添加自定义锁机时间段",
-                    subtitle = "可以设置多个时段，比如 22:30-23:30、01:00-06:00",
+                    title = stringResource(R.string.lock_home_add_period_title),
+                    subtitle = stringResource(R.string.lock_home_add_period_subtitle),
                     container = colorScheme.tertiaryContainer,
                     titleColor = colorScheme.onTertiaryContainer,
                     subtitleColor = colorScheme.onSurfaceVariantSummary,
@@ -141,11 +152,14 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                 val periods = remember(refresh) { ScheduledLock.periods() }
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text("定时锁机时段", fontSize = 16.sp, color = colorScheme.onSurface)
+                        Text(stringResource(R.string.lock_home_periods_title), fontSize = 16.sp, color = colorScheme.onSurface)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            if (periods.isEmpty()) "还没有时段，点上面的卡片添加"
-                            else "共 ${periods.size} 个时段，到点自动进入锁机",
+                            if (periods.isEmpty()) {
+                                stringResource(R.string.lock_home_periods_empty)
+                            } else {
+                                stringResource(R.string.lock_home_periods_count, periods.size)
+                            },
                             fontSize = 12.sp,
                             color = colorScheme.onSurfaceVariantSummary,
                         )
@@ -167,7 +181,11 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                                         color = colorScheme.onSurface,
                                     )
                                     Text(
-                                        "${p.daysLabel()}${if (p.enabled) "" else " · 已关闭"}",
+                                        if (p.enabled) {
+                                            p.daysLabel()
+                                        } else {
+                                            stringResource(R.string.lock_home_period_disabled, p.daysLabel())
+                                        },
                                         fontSize = 12.sp,
                                         color = colorScheme.onSurfaceVariantSummary,
                                     )
@@ -186,7 +204,7 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                         if (periods.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "⚠️ 到点会自动跳到锁机页，不完成后无法退出",
+                                stringResource(R.string.lock_home_periods_warning),
                                 fontSize = 11.sp,
                                 color = colorScheme.onSurfaceVariantSummary,
                             )
@@ -200,8 +218,8 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
     if (pickDuration) {
         OverlayDialog(
             show = true,
-            title = "锁机时长",
-            summary = "锁机期间屏幕常亮，返回和上滑都不生效，到时间自动结束。",
+            title = stringResource(R.string.lock_home_duration_title),
+            summary = stringResource(R.string.lock_home_duration_summary),
             onDismissRequest = { pickDuration = false },
         ) {
             Column {
@@ -219,7 +237,7 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                             showIndication = true,
                         ) {
                             Text(
-                                "$min 分钟",
+                                stringResource(R.string.lock_home_minutes, min),
                                 fontSize = 13.sp,
                                 maxLines = 1,
                                 softWrap = false,
@@ -238,12 +256,12 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
                         ),
-                        placeholder = { androidx.compose.material3.Text("自定义分钟") },
+                        placeholder = { androidx.compose.material3.Text(stringResource(R.string.lock_home_custom_minutes)) },
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
                     TextButton(
-                        text = "开始",
+                        text = stringResource(R.string.lock_home_start),
                         onClick = {
                             val min = customMinutes.toIntOrNull() ?: return@TextButton
                             if (min in 1..600) {
@@ -291,14 +309,18 @@ fun LockScreen(navController: Navigator, bottomPadding: Dp) {
         }
         com.yike.focus.ui.component.miuix.ConfirmDialog(
             show = true,
-            title = "即将开始锁机",
+            title = stringResource(R.string.lock_home_confirm_title),
             summary = if (countdown > 0) {
-                "还有 $countdown 秒。倒计时结束后会锁机 $minutes 分钟，期间上滑回桌面也会被拉回来。"
+                stringResource(R.string.lock_home_confirm_counting, countdown, minutes)
             } else {
-                "锁机 $minutes 分钟，期间不能提前退出。"
+                stringResource(R.string.lock_home_confirm_ready, minutes)
             },
-            confirmText = if (countdown > 0) "请稍等 $countdown" else "开始锁机",
-            dismissText = "取消",
+            confirmText = if (countdown > 0) {
+                stringResource(R.string.lock_home_confirm_wait, countdown)
+            } else {
+                stringResource(R.string.lock_home_confirm_start)
+            },
+            dismissText = stringResource(R.string.common_cancel),
             onConfirm = {
                 if (countdown == 0) {
                     pendingMinutes = null
@@ -330,23 +352,23 @@ private fun PeriodEditorDialog(
 
     OverlayDialog(
         show = true,
-        title = "设置定时锁机时段",
+        title = stringResource(R.string.lock_home_editor_title),
         onDismissRequest = onDismiss,
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("开始时间", fontSize = 13.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.lock_home_editor_start), fontSize = 13.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
                 TextButton(text = "%02d:%02d".format(sh, sm), onClick = { pickTime(sh, sm) { h, m -> sh = h; sm = m } })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("结束时间", fontSize = 13.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.lock_home_editor_end), fontSize = 13.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
                 TextButton(text = "%02d:%02d".format(eh, em), onClick = { pickTime(eh, em) { h, m -> eh = h; em = m } })
             }
             Spacer(Modifier.height(6.dp))
-            Text("重复", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+            Text(stringResource(R.string.lock_home_editor_repeat), fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                WEEK.forEachIndexed { index, label ->
+                WEEK.forEachIndexed { index, labelRes ->
                     val day = index + 1
                     val selected = day in days
                     Box(
@@ -359,12 +381,12 @@ private fun PeriodEditorDialog(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(label, fontSize = 12.sp, color = colorScheme.onSurface)
+                        Text(stringResource(labelRes), fontSize = 12.sp, color = colorScheme.onSurface)
                     }
                 }
             }
             Text(
-                "结束时间早于开始时间时，表示跨夜（比如 22:30 - 06:00）",
+                stringResource(R.string.lock_home_editor_overnight_hint),
                 fontSize = 11.sp,
                 color = colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(top = 6.dp),
@@ -372,13 +394,13 @@ private fun PeriodEditorDialog(
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 if (onDelete != null) {
-                    TextButton(text = "删除", onClick = onDelete, modifier = Modifier.weight(1f))
+                    TextButton(text = stringResource(R.string.common_delete), onClick = onDelete, modifier = Modifier.weight(1f))
                 } else {
-                    TextButton(text = "取消", onClick = onDismiss, modifier = Modifier.weight(1f))
+                    TextButton(text = stringResource(R.string.common_cancel), onClick = onDismiss, modifier = Modifier.weight(1f))
                 }
                 Spacer(Modifier.width(12.dp))
                 TextButton(
-                    text = "保存",
+                    text = stringResource(R.string.common_save),
                     onClick = {
                         if (days.isNotEmpty()) {
                             onSave(
