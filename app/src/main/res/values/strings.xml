@@ -325,4 +325,5 @@
     <string name="lock_home_week_fri">五</string>
     <string name="lock_home_week_sat">六</string>
     <string name="lock_home_week_sun">日</string>
+    <string name="widget_todos_description">今日待办列表，点一条就能开始</string>
 </resources>

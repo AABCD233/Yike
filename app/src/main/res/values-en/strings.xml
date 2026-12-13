@@ -273,4 +273,5 @@
     <string name="lock_home_week_sun">Su</string>
 
     <string name="widget_description">Today\'s focus time and todo count, tap to start</string>
+    <string name="widget_todos_description">Today list, tap to start focusing</string>
 </resources>

@@ -34,6 +34,7 @@ class YikeWidgetProvider : AppWidgetProvider() {
                 if (ids.isEmpty()) return
                 val views = build(context)
                 ids.forEach { manager.updateAppWidget(it, views) }
+                YikeTodoWidgetProvider.refresh(context)
             }
         }
 
