@@ -775,11 +775,12 @@ fun FocusScreen(navController: Navigator) {
                         TextAction("跳过", onBackground) { skipConfirm = true }
                         Spacer(Modifier.width(10.dp))
                     }
+                    // 正计时没有结束时间，严格模式下也必须留「停止」能退出去
                     TextAction(
-                        if (strictLocked) "严格模式中" else "停止",
+                        if (strictLocked && remaining > 0) "严格模式中" else "停止",
                         onBackground,
                     ) {
-                        if (!strictLocked) {
+                        if (!strictLocked || remaining <= 0) {
                             MusicPlayer.stop()
                             MusicPlaylist.release()
                             FocusTimer.stop(abandoned = false)
