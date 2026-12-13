@@ -237,6 +237,11 @@ object FocusTimer {
     }
 
     /** 结束并写库 */
+    /** 最近一次写入的专注记录 id（备注弹窗用） */
+    @Volatile
+    var lastSessionId: Long = 0L
+        private set
+
     fun stop(abandoned: Boolean): FocusSession? {
         val s = _state.value ?: return null
         val used = elapsedSeconds(s)
@@ -261,7 +266,7 @@ object FocusTimer {
             abandoned = abandoned,
             manual = s.backfillDate != null,
         )
-        TodoStore.insertSession(session)
+        lastSessionId = TodoStore.insertSession(session)
         return session
     }
 

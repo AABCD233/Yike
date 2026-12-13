@@ -10,7 +10,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private const val DB_NAME = "yike.db"
-private const val DB_VERSION = 12
+private const val DB_VERSION = 13
 private val DAY_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
 class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
@@ -76,7 +76,8 @@ class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VER
                 seconds INTEGER NOT NULL,
                 kind TEXT NOT NULL DEFAULT 'focus',
                 abandoned INTEGER NOT NULL DEFAULT 0,
-                manual INTEGER NOT NULL DEFAULT 0
+                manual INTEGER NOT NULL DEFAULT 0,
+                note TEXT NOT NULL DEFAULT ''
             )
             """.trimIndent()
         )
@@ -103,6 +104,9 @@ class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VER
         }
         if (oldVersion < 10) {
             runCatching { db.execSQL("ALTER TABLE session ADD COLUMN manual INTEGER NOT NULL DEFAULT 0") }
+        }
+        if (oldVersion < 13) {
+            runCatching { db.execSQL("ALTER TABLE session ADD COLUMN note TEXT NOT NULL DEFAULT ''") }
         }
         // 只做加列，不重建表：重建会把用户已有的待办和记录全清掉
         if (oldVersion < 2) {
@@ -429,8 +433,14 @@ object TodoStore {
             put("kind", session.kind)
             put("abandoned", if (session.abandoned) 1 else 0)
             put("manual", if (session.manual) 1 else 0)
+            put("note", session.note)
         }
         return db.insert("session", null, values)
+    }
+
+    /** 给最近一次记录补一句备注 */
+    fun updateSessionNote(id: Long, note: String) {
+        db.update("session", ContentValues().apply { put("note", note) }, "id = ?", arrayOf(id.toString()))
     }
 
     fun deleteSession(id: Long) {
@@ -460,6 +470,7 @@ object TodoStore {
                     kind = c.getString(c.getColumnIndexOrThrow("kind")),
                     abandoned = c.getInt(c.getColumnIndexOrThrow("abandoned")) != 0,
                     manual = c.getInt(c.getColumnIndexOrThrow("manual")) != 0,
+                    note = c.getString(c.getColumnIndex("note")) ?: "",
                 )
             }
         }

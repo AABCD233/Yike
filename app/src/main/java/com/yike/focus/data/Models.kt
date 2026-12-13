@@ -84,4 +84,6 @@ data class FocusSession(
     val abandoned: Boolean = false,
     /** 手动补录的记录 */
     val manual: Boolean = false,
+    /** 这一次专注的备注（结束时可写一句） */
+    val note: String = "",
 )

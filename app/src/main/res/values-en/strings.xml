@@ -1,0 +1,177 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+  English resources — batch 1.
+  Scope: only the strings extracted from
+    ui/screen/setup/SetupWizardScreen.kt
+    ui/screen/setup/DisclaimerScreen.kt
+    ui/screen/backup/BackupScreen.kt
+    ui/screen/licenses/LicensesScreen.kt
+    ui/screen/me/MeScreen.kt
+  values/strings.xml is intentionally left untouched. Keys reused from it
+  (permission_notification, permission_overlay, app_name) are listed in
+  docs/i18n/mapping.md instead of being duplicated here.
+  Naming: <module>_<component>_<role>; common_* = shared by several screens.
+-->
+<resources>
+
+    <!-- ============================================================
+         Shared across screens in this batch
+         ============================================================ -->
+    <string name="common_back">Back</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_decrease">Decrease</string>
+    <string name="common_increase">Increase</string>
+    <string name="common_ok">OK</string>
+    <string name="common_got_it">Got it</string>
+    <string name="common_notice">Notice</string>
+
+    <!-- ============================================================
+         First-run setup wizard (SetupWizardScreen.kt)
+         ============================================================ -->
+    <string name="setup_wizard_skip">Skip</string>
+    <string name="setup_wizard_welcome_body">Pomodoro, todos and app lock — all data stays on this phone.\nBefore you start, take a minute to go through these settings.</string>
+    <string name="setup_wizard_step_notification_title">Notifications</string>
+    <string name="setup_wizard_step_notification_summary">Focus endings and daily reminders depend on them. Turn them off and you will miss both.</string>
+    <string name="setup_wizard_permission_notification_summary">Allow Yike to send notifications</string>
+    <string name="setup_wizard_step_permissions_title">Required permissions</string>
+    <string name="setup_wizard_step_permissions_summary">These are what make app lock and blocking work. You can also grant them later in Me → Permissions.</string>
+    <string name="setup_wizard_permission_accessibility_title">Accessibility</string>
+    <string name="setup_wizard_permission_accessibility_summary">Catches Back and Home while the phone is locked</string>
+    <string name="setup_wizard_permission_usage_title">Usage access</string>
+    <string name="setup_wizard_permission_usage_summary">Tells which app you are in (hardcore mode)</string>
+    <string name="setup_wizard_permission_overlay_summary">The block screen has to sit on top of other apps</string>
+    <string name="setup_wizard_permission_dnd_title">Do Not Disturb access</string>
+    <string name="setup_wizard_permission_dnd_summary">Turns Do Not Disturb on while timing (optional)</string>
+    <string name="setup_wizard_permission_all_files_title">All files access</string>
+    <string name="setup_wizard_permission_all_files_summary">Pick a music folder and back up locally (optional)</string>
+    <string name="setup_wizard_permission_shizuku_title">Shizuku (optional)</string>
+    <string name="setup_wizard_permission_shizuku_summary">Only needed to pause distracting apps during focus. Timers work fine without it.</string>
+    <string name="setup_wizard_shizuku_state_ready">Granted — choose the apps to pause in App sets</string>
+    <string name="setup_wizard_shizuku_state_no_permission">Installed — tap to grant access</string>
+    <string name="setup_wizard_shizuku_state_missing">Not installed or not running (optional, safe to skip)</string>
+    <string name="setup_wizard_shizuku_not_installed">Shizuku is not installed. Install it, start it, then come back to grant access.</string>
+    <string name="setup_wizard_step_power_title">Battery and autostart</string>
+    <string name="setup_wizard_step_power_summary">Deep sleep delays reminders unless Yike is exempt. Set it to Unrestricted.</string>
+    <string name="setup_wizard_battery_title">Battery optimization</string>
+    <string name="setup_wizard_battery_summary">Keeps running in the background so reminders stay on time</string>
+    <string name="setup_wizard_autostart_title">Autostart</string>
+    <string name="setup_wizard_autostart_summary">Android gives no way to read this back — confirm it in system settings</string>
+    <string name="setup_wizard_ready_title">All set</string>
+    <string name="setup_wizard_ready_summary">Check the status below. Everything here can be changed in Settings later.</string>
+    <string name="setup_wizard_status_on">On</string>
+    <string name="setup_wizard_status_off">Off</string>
+    <string name="setup_wizard_check_done">Done</string>
+    <string name="setup_wizard_check_pending">Not done</string>
+    <string name="setup_wizard_action_enable">Turn on</string>
+    <string name="setup_wizard_action_settings">Open settings</string>
+    <string name="setup_wizard_action_grant">Request access</string>
+    <string name="setup_wizard_prev">Previous</string>
+    <string name="setup_wizard_next">Next</string>
+    <string name="setup_wizard_start">Start</string>
+    <string name="setup_wizard_start_anyway">Start anyway</string>
+
+    <!-- ============================================================
+         First-run disclaimer (DisclaimerScreen.kt)
+         ============================================================ -->
+    <string name="disclaimer_title">Before you begin</string>
+    <string name="disclaimer_about">Yike is an independently built productivity tool. Its features follow the classic Pomodoro technique and the interaction patterns common to similar apps.</string>
+    <string name="disclaimer_ai_generated">The code (except clearly marked third-party open source libraries), the interface and the icons were produced with AI assistance.</string>
+    <string name="disclaimer_contact">If anything about this design bothers you, reach the developer through an Issue.</string>
+    <string name="disclaimer_reject">Decline</string>
+    <string name="disclaimer_accept">Agree and continue</string>
+
+    <!-- ============================================================
+         Backup and restore (BackupScreen.kt — also used by MeScreen)
+         ============================================================ -->
+    <string name="backup_title">Backup &amp; Restore</string>
+    <string name="backup_local_section_title">Local backup</string>
+    <string name="backup_local_section_summary">Saved to Download/%1$s — survives uninstalling the app</string>
+    <string name="backup_auto_backup_label">Auto backup</string>
+    <string name="backup_auto_interval_days">Back up every %1$d days</string>
+    <string name="backup_local_keep_count">Keep %1$d backups</string>
+    <string name="backup_local_backup_now">Back up now</string>
+    <string name="backup_local_backing_up">Backing up…</string>
+    <string name="backup_local_done">Backed up to %1$s</string>
+    <string name="backup_local_failed">Backup failed: %1$s</string>
+    <string name="backup_local_last_time">Last auto backup: %1$s</string>
+    <string name="backup_local_files_title">Local backups (%1$d)</string>
+    <string name="backup_local_deleted">Deleted %1$s</string>
+    <string name="backup_local_empty">No local backups yet</string>
+    <string name="backup_dav_section_title">WebDAV backup</string>
+    <string name="backup_dav_section_summary">Store it on your own cloud drive (Nutstore, Nextcloud, etc.)</string>
+    <string name="backup_dav_url_label">Server address (incl. folder)</string>
+    <string name="backup_dav_user_label">Username</string>
+    <string name="backup_dav_password_label">Password / app password</string>
+    <string name="backup_dav_filename_label">Backup file name</string>
+    <string name="backup_dav_test">Test connection</string>
+    <string name="backup_dav_upload">Upload now</string>
+    <string name="backup_dav_restore">Restore from server</string>
+    <string name="backup_dav_test_failed">Connection failed</string>
+    <string name="backup_dav_upload_failed">Upload failed</string>
+    <string name="backup_dav_restore_failed">Restore failed</string>
+    <string name="backup_dav_restored">Restored %1$d todos, %2$d sessions and %3$d lists</string>
+    <string name="backup_dav_hint">Nutstore: https://dav.jianguoyun.com/dav/&lt;folder&gt;, use an app password.\nNextcloud: https://&lt;domain&gt;/remote.php/dav/files/&lt;username&gt;/&lt;folder&gt;.</string>
+    <string name="backup_manual_section_title">Manual import and export</string>
+    <string name="backup_manual_section_summary">For keeping a copy somewhere else</string>
+    <string name="backup_manual_restore_title">Restore from file</string>
+    <string name="backup_manual_restore_summary">Pick a zip or an older JSON backup</string>
+    <string name="backup_manual_csv_title">Export CSV</string>
+    <string name="backup_manual_csv_summary">Export focus sessions as a spreadsheet</string>
+    <string name="backup_manual_todotxt_export_title">Export todo.txt</string>
+    <string name="backup_manual_todotxt_export_summary">Export every todo into todo.txt</string>
+    <string name="backup_manual_todotxt_import_title">Import todo.txt</string>
+    <string name="backup_manual_todotxt_import_summary">Batch import from todo.txt, preview and pick first</string>
+    <string name="backup_manual_run">Run</string>
+    <string name="backup_import_read_failed">Unable to read the file</string>
+    <string name="backup_import_nothing_parsed">No tasks found. Check the file format.</string>
+    <string name="backup_import_done">Imported %1$d todos. Please review the durations, rounds and quadrants yourself.</string>
+    <string name="backup_import_restored">Restored %1$d todos and %2$d sessions</string>
+    <string name="backup_restore_failed">Restore failed: %1$s</string>
+    <string name="backup_export_csv_done">CSV exported</string>
+    <string name="backup_export_todotxt_done">todo.txt exported</string>
+    <string name="backup_export_failed">Export failed: %1$s</string>
+
+    <!-- ============================================================
+         Open source licenses (LicensesScreen.kt)
+         ============================================================ -->
+    <string name="licenses_title">Open source licenses</string>
+    <string name="licenses_section_credits">Credits</string>
+    <string name="licenses_section_data">Data sources</string>
+    <string name="licenses_credit_frosthush">Onboarding flow and interface inspiration</string>
+    <string name="licenses_credit_tomato">Interface and timer interaction reference</string>
+    <string name="licenses_hitokoto_source">Daily quotes come from the public v1.hitokoto.cn API</string>
+
+    <!-- ============================================================
+         Me / settings hub (MeScreen.kt)
+         ============================================================ -->
+    <string name="me_page_title">Settings</string>
+    <string name="me_stat_total_focus">Total focus</string>
+    <string name="me_stat_hours">%1$d h</string>
+    <string name="me_stat_focus_days">Focus days</string>
+    <string name="me_stat_days">%1$d days</string>
+    <string name="me_row_focus_settings">Focus settings</string>
+    <string name="me_row_focus_settings_summary">Auto breaks, resume after a break</string>
+    <string name="me_row_lock_settings">App lock settings</string>
+    <string name="me_row_lock_settings_summary">Whitelist entry, lock background and music</string>
+    <string name="me_row_history">Focus history</string>
+    <string name="me_row_history_summary">Every focus session is saved</string>
+    <string name="me_row_backup_summary">Local auto backup, WebDAV, manual import and export</string>
+    <string name="me_row_storage">Storage</string>
+    <string name="me_row_storage_summary">Using %1$s</string>
+    <string name="me_row_display">Display</string>
+    <string name="me_row_display_summary">Bottom bar pages, habits and countdown days</string>
+    <string name="me_row_settings">Settings</string>
+    <string name="me_row_settings_summary">Interface, theme, update checks</string>
+    <string name="me_row_permissions">Permissions</string>
+    <string name="me_row_permissions_summary">Notifications, overlay, battery optimization</string>
+    <string name="me_row_about">About</string>
+    <string name="me_row_about_summary">Version info and open source licenses</string>
+    <string name="me_storage_dialog_summary">Counted here: %1$s. The number in system settings also includes ART compiled code and system cache.</string>
+    <string name="me_storage_clean_images">Clean unused images</string>
+    <string name="me_storage_clean_cache">Clear cache</string>
+    <string name="me_storage_images_freed">Freed %1$s of unused images</string>
+    <string name="me_storage_cache_freed">Freed %1$s</string>
+    <string name="me_export_zip_done">Exported archive with %1$d card backgrounds</string>
+    <string name="me_restore_done">Restore complete: %1$d lists, %2$d todos, %3$d sessions, %4$d images</string>
+
+</resources>

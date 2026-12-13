@@ -48,6 +48,7 @@ import java.time.ZoneId
 @Composable
 fun HistoryScreen(navController: Navigator) {
     var refresh by remember { mutableStateOf(0) }
+    var noteTarget by remember { mutableStateOf<FocusSession?>(null) }
     val sessions = remember(refresh) {
         TodoStore.sessionsBetween(0L, Long.MAX_VALUE / 2).sortedByDescending { it.startTs }
     }
@@ -83,12 +84,68 @@ fun HistoryScreen(navController: Navigator) {
                         DayHeader(day, list)
                     }
                     items(list) { session ->
-                        SessionRow(session) {
-                            TodoStore.deleteSession(session.id)
-                            refresh++
-                        }
+                        SessionRow(
+                            session = session,
+                            onDelete = {
+                                TodoStore.deleteSession(session.id)
+                                refresh++
+                            },
+                            onEditNote = { noteTarget = session },
+                        )
                     }
                 }
+            }
+        }
+    }
+
+    noteTarget?.let { target ->
+        NoteDialog(
+            session = target,
+            onDismiss = { noteTarget = null },
+            onSave = { note ->
+                TodoStore.updateSessionNote(target.id, note)
+                noteTarget = null
+                refresh++
+            },
+        )
+    }
+}
+
+@Composable
+private fun NoteDialog(session: FocusSession, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by remember(session.id) { mutableStateOf(session.note) }
+    top.yukonga.miuix.kmp.overlay.OverlayDialog(
+        show = true,
+        title = "记一句",
+        onDismissRequest = onDismiss,
+    ) {
+        Column {
+            Text(
+                "给这次专注留个备注，以后回看时知道当时在干什么。",
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+            )
+            Spacer(Modifier.height(10.dp))
+            top.yukonga.miuix.kmp.basic.TextField(
+                value = text,
+                onValueChange = { text = it },
+                label = "备注（可留空）",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "取消",
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                )
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "保存",
+                    onClick = { onSave(text.trim()) },
+                    modifier = Modifier.weight(1f),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
             }
         }
     }
@@ -106,7 +163,7 @@ private fun DayHeader(day: LocalDate, list: List<FocusSession>) {
 }
 
 @Composable
-private fun SessionRow(session: FocusSession, onDelete: () -> Unit) {
+private fun SessionRow(session: FocusSession, onDelete: () -> Unit, onEditNote: () -> Unit) {
     val start = Instant.ofEpochMilli(session.startTs).atZone(ZoneId.systemDefault())
     val end = Instant.ofEpochMilli(session.endTs).atZone(ZoneId.systemDefault())
     val kindLabel = when (session.kind) {
@@ -114,7 +171,7 @@ private fun SessionRow(session: FocusSession, onDelete: () -> Unit) {
         "relax" -> "休息"
         else -> "专注"
     }
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth(), onClick = onEditNote, showIndication = true) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -135,6 +192,15 @@ private fun SessionRow(session: FocusSession, onDelete: () -> Unit) {
                     fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariantSummary,
                 )
+                if (session.note.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        session.note,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        color = colorScheme.onSurface.copy(alpha = 0.8f),
+                    )
+                }
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Rounded.DeleteOutline, contentDescription = "删除记录", tint = colorScheme.onSurfaceVariantSummary)
