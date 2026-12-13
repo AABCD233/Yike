@@ -99,6 +99,10 @@ internal fun TodoCard(
         todo.totalRounds > 0 && count >= todo.totalRounds
     }
     val bitmap = rememberBitmap(todo.bgPath)
+    val brightness = rememberBrightness(todo.bgPath)
+    val scrimOn = com.yike.focus.data.ScrimPrefs.todoCard
+    // 关掉遮罩时按背景明暗自动选黑字/白字，别让白字糊在亮图上看不见
+    val onImageText = if (scrimOn) Color.White else com.yike.focus.ui.component.textColorFor(brightness)
 
     Card(
         modifier = Modifier
@@ -121,9 +125,7 @@ internal fun TodoCard(
                     modifier = Modifier.matchParentSize(),
                 )
                 // 自定义背景图上压一层遮罩，可在显示设置里关掉
-                val scrimOn = com.yike.focus.data.ScrimPrefs.version.intValue >= 0 &&
-                    com.yike.focus.data.ScrimPrefs.todoCard
-                if (scrimOn) {
+                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 && scrimOn) {
                     CardScrim(com.yike.focus.data.ScrimPrefs.strength)
                 }
             }
@@ -132,7 +134,7 @@ internal fun TodoCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    val titleColor = if (bitmap != null) Color.White else colorScheme.onSurface
+                    val titleColor = if (bitmap != null) onImageText else colorScheme.onSurface
                     Text(
                         todo.title,
                         fontSize = 18.sp,
@@ -171,7 +173,7 @@ internal fun TodoCard(
                             else -> subtitleOf(todo, todaySec, totalSec, count) + repeatHint
                         },
                         fontSize = 13.sp,
-                        color = if (bitmap != null) Color.White.copy(alpha = 0.85f)
+                        color = if (bitmap != null) onImageText.copy(alpha = 0.85f)
                         else colorScheme.onSurfaceVariantSummary,
                     )
                 }
@@ -182,7 +184,7 @@ internal fun TodoCard(
                             .padding(end = 8.dp)
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                             .background(
-                                if (bitmap != null) Color.White.copy(alpha = 0.22f) else colorScheme.primary
+                                if (bitmap != null) onImageText.copy(alpha = 0.18f) else colorScheme.primary
                             )
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
@@ -190,7 +192,7 @@ internal fun TodoCard(
                             if (running) "进行中" else "开始",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
-                            color = if (bitmap != null) Color.White else colorScheme.onPrimary,
+                            color = if (bitmap != null) onImageText else colorScheme.onPrimary,
                         )
                     }
                     val rightInfo = when {
@@ -203,7 +205,7 @@ internal fun TodoCard(
                     if (rightInfo != null) Text(
                         rightInfo,
                         fontSize = 12.sp,
-                        color = if (bitmap != null) Color.White.copy(alpha = 0.8f)
+                        color = if (bitmap != null) onImageText.copy(alpha = 0.8f)
                         else colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(end = 12.dp, top = 2.dp),
                     )
@@ -213,7 +215,7 @@ internal fun TodoCard(
                         Icon(
                             Icons.Rounded.MoreVert,
                             contentDescription = "更多操作",
-                            tint = if (bitmap != null) Color.White else colorScheme.onSurfaceVariantSummary,
+                            tint = if (bitmap != null) onImageText else colorScheme.onSurfaceVariantSummary,
                         )
                     }
                 }
@@ -226,6 +228,26 @@ internal fun TodoCard(
 internal fun cardRatio(context: android.content.Context): Float {
     val screenW = context.resources.configuration.screenWidthDp.toFloat()
     return ((screenW - 32f) / 100f).coerceIn(1.2f, 40f)
+}
+
+@Composable
+private fun rememberBrightness(path: String?): Float {
+    return remember(path) {
+        if (path == null) 0.5f else runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(path, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > 256) sample *= 2
+            BitmapFactory.decodeFile(
+                path,
+                BitmapFactory.Options().apply { inSampleSize = sample },
+            )?.let { bmp ->
+                val b = com.yike.focus.ui.component.brightnessOf(bmp)
+                bmp.recycle()
+                b
+            } ?: 0.5f
+        }.getOrDefault(0.5f)
+    }
 }
 
 @Composable

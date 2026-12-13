@@ -271,7 +271,24 @@ fun CountdownScreen(navController: Navigator) {
 private fun CountdownCard(item: Countdown, onClick: () -> Unit, onLongPress: () -> Unit) {
     val days = item.daysLeft()
     val bg = rememberCountdownBitmap(item.imagePath)
-    val onColor = if (bg != null) androidx.compose.ui.graphics.Color.White else colorScheme.onSurface
+    // 关掉遮罩时按背景明暗自动选黑字/白字
+    val cdBrightness = remember(item.imagePath) {
+        item.imagePath?.let { path ->
+            runCatching {
+                val bmp = android.graphics.BitmapFactory.decodeFile(path)
+                if (bmp == null) 0.5f else {
+                    val b = com.yike.focus.ui.component.brightnessOf(bmp)
+                    bmp.recycle()
+                    b
+                }
+            }.getOrDefault(0.5f)
+        } ?: 0.5f
+    }
+    val cdScrimOn = com.yike.focus.data.ScrimPrefs.countdown
+    val onColor = if (bg != null) {
+        if (cdScrimOn) androidx.compose.ui.graphics.Color.White
+        else com.yike.focus.ui.component.textColorFor(cdBrightness)
+    } else colorScheme.onSurface
     val subColor = if (bg != null) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)
     else colorScheme.onSurfaceVariantSummary
 
@@ -295,9 +312,7 @@ private fun CountdownCard(item: Countdown, onClick: () -> Unit, onLongPress: () 
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
-                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 &&
-                    com.yike.focus.data.ScrimPrefs.countdown
-                ) {
+                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 && cdScrimOn) {
                     CardScrim(com.yike.focus.data.ScrimPrefs.strength)
                 }
             }
