@@ -491,13 +491,11 @@ fun FocusScreen(navController: Navigator) {
                         com.yike.focus.data.Repeat.markDone(t)
                     }
                 }
-                finishedTitle = s.title
-                finishedSeconds = done?.seconds ?: (s.totalSeconds - 1)
                 val activeTodo = TodoStore.todo(PomodoroSettings.lastTodoId)
-                val doneCount = if (activeTodo != null) TodoStore.todayCount(activeTodo.id) else 0
                 val justFinished = activeTodo != null &&
                     com.yike.focus.data.FocusFlow.isDone(activeTodo)
                 if (justFinished) {
+                    // 待办已完成：不弹「继续还是休息」，直接恭喜并回主界面
                     // 这条待办轮数跑满：如果清单开了连续执行，直接接下一个子待办
                     val set = com.yike.focus.data.FocusFlow.setOf(activeTodo)
                     val next = set?.let { com.yike.focus.data.FocusFlow.nextIn(activeTodo, it) }
@@ -514,7 +512,12 @@ fun FocusScreen(navController: Navigator) {
                         }
                         navController.replaceAll(listOf(com.yike.focus.ui.navigation3.Route.Main))
                     }
-                } else if (PomodoroSettings.autoBreak) {
+                } else {
+                    // 还没完成这一条：弹「完成一个番茄，继续还是休息」
+                    finishedTitle = s.title
+                    finishedSeconds = done?.seconds ?: (s.totalSeconds - 1)
+                }
+                if (!justFinished && PomodoroSettings.autoBreak) {
                     // 开了自动休息：直接进休息倒计时
                     val rounds = activeTodo?.rounds ?: PomodoroSettings.roundsBeforeLong
                     val doneThisRun = activeTodo?.let { PomodoroSettings.runRounds(it.id) } ?: 0
