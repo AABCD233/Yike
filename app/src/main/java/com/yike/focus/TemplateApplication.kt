@@ -49,6 +49,9 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
         runCatching { com.yike.focus.data.StorageStats.cleanOrphanImages(this) }
         runCatching { com.yike.focus.data.AppSets.migrateIfNeeded() }
         // 自动备份：每天一次，后台线程跑，失败不影响启动
+        runCatching {
+            com.yike.focus.receiver.YikeWidgetProvider.refresh(this)
+        }
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             runCatching { com.yike.focus.data.AutoBackup.runIfDue(this@TemplateApplication) }
         }

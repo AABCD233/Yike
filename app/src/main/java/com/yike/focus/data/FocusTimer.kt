@@ -267,6 +267,7 @@ object FocusTimer {
             manual = s.backfillDate != null,
         )
         lastSessionId = TodoStore.insertSession(session)
+        runCatching { com.yike.focus.receiver.YikeWidgetProvider.refresh(templateApp) }
         return session
     }
 

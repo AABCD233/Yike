@@ -229,4 +229,5 @@
     <string name="me_storage_cache_freed">已清理 ${format(freed)}</string>
     <string name="me_export_zip_done">已导出压缩包，包含 $it 张卡片背景</string>
     <string name="me_restore_done">恢复完成：待办集 ${r.sets}，待办 ${r.todos}，记录 ${r.sessions}，图片 ${r.images}</string>
+    <string name="widget_description">今日专注时长与待办数，点一下就能开始</string>
 </resources>
