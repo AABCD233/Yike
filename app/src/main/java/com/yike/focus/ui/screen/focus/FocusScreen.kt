@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.PictureInPicture
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -574,6 +575,22 @@ fun FocusScreen(navController: Navigator) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End,
             ) {
+                // 明确的返回入口：正计时没有结束时间，光靠「停止」不好发现
+                if (!strictLocked) {
+                    IconButton(onClick = {
+                        MusicPlayer.stop()
+                        MusicPlaylist.release()
+                        FocusTimer.stop(abandoned = false)
+                        navController.pop()
+                    }) {
+                        Icon(
+                            Icons.Rounded.ArrowBack,
+                            contentDescription = "返回",
+                            tint = onBackground.copy(alpha = 0.9f),
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                }
                 Text(
                     java.time.LocalTime.now()
                         .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
@@ -774,7 +791,16 @@ fun FocusScreen(navController: Navigator) {
         }
     }
 
-    celebrate?.let { name ->
+    // 从别的应用切回时的返回动画还没结束就弹窗会被卡住，延后 600ms
+    var celebrateDelay by remember { mutableStateOf(false) }
+    LaunchedEffect(celebrate) {
+        celebrateDelay = false
+        if (celebrate != null) {
+            kotlinx.coroutines.delay(600)
+            celebrateDelay = true
+        }
+    }
+    if (celebrateDelay) celebrate?.let { name ->
         ConfirmDialog(
             show = true,
             title = "恭喜完成本次专注",

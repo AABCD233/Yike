@@ -198,6 +198,18 @@ class MainActivity : ComponentActivity() {
             }
 
             val navigator = rememberNavigator(Route.Main)
+            // 从别的应用切回来时，返回动画还没走完就弹窗会把动画卡住，所以延后一拍再弹
+            var celebrateReady by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+            val celebratePending = com.yike.focus.data.RoundEvent.celebrateTitle
+            androidx.compose.runtime.LaunchedEffect(celebratePending) {
+                if (celebratePending == null) {
+                    celebrateReady = null
+                } else {
+                    celebrateReady = null
+                    kotlinx.coroutines.delay(600)
+                    celebrateReady = celebratePending
+                }
+            }
             val openFocus = intent?.getBooleanExtra(EXTRA_OPEN_FOCUS, false) == true
             LaunchedEffect(openFocus) {
                 if (openFocus) navigator.push(Route.Focus)
@@ -351,8 +363,8 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             com.yike.focus.ui.component.ShareCardDialog()
-                            // 完成待办/清单的恭喜弹窗：全局渲染，不依赖当前落在哪一页
-                            com.yike.focus.data.RoundEvent.celebrateTitle?.let { name ->
+                            // 完成待办/清单的恭喜弹窗：等页面切换动画结束再显示，避免把返回动画卡住
+                            celebrateReady?.let { name ->
                                 com.yike.focus.ui.component.miuix.ConfirmDialog(
                                     show = true,
                                     title = "恭喜完成本次专注",
@@ -400,8 +412,8 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             com.yike.focus.ui.component.ShareCardDialog()
-                            // 完成待办/清单的恭喜弹窗：全局渲染，不依赖当前落在哪一页
-                            com.yike.focus.data.RoundEvent.celebrateTitle?.let { name ->
+                            // 完成待办/清单的恭喜弹窗：等页面切换动画结束再显示，避免把返回动画卡住
+                            celebrateReady?.let { name ->
                                 com.yike.focus.ui.component.miuix.ConfirmDialog(
                                     show = true,
                                     title = "恭喜完成本次专注",
