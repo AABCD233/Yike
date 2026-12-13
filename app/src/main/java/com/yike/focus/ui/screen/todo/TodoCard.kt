@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yike.focus.ui.component.CardScrim
 import com.yike.focus.data.FocusTimer
 import com.yike.focus.data.Reminders
 import com.yike.focus.data.TimerMode
@@ -123,7 +124,7 @@ internal fun TodoCard(
                 val scrimOn = com.yike.focus.data.ScrimPrefs.version.intValue >= 0 &&
                     com.yike.focus.data.ScrimPrefs.todoCard
                 if (scrimOn) {
-                    com.yike.focus.ui.component.CardScrim(com.yike.focus.data.ScrimPrefs.strength)
+                    CardScrim(com.yike.focus.data.ScrimPrefs.strength)
                 }
             }
             Row(
