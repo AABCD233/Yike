@@ -108,6 +108,22 @@ object Backup {
             )
         }
         root.put("appSets", appSetsArray)
+        // 计时页背景图（全局 + 按待办），存的是 filesDir 下的绝对路径
+        val focusArray = JSONArray()
+        val focusPrefs = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        focusPrefs.all.forEach { (key, value) ->
+            val isBgKey = key.startsWith("focus_bg_image") || key == "lock_bg_image"
+            if (isBgKey && value is String && value.isNotBlank()) {
+                val file = File(value)
+                if (file.exists()) {
+                    focusArray.put(JSONObject().apply {
+                        put("key", key)
+                        put("image", value)
+                    })
+                }
+            }
+        }
+        root.put("focusBgs", focusArray)
         return root.toString(2)
     }
 
@@ -141,6 +157,30 @@ object Backup {
 
         // 注意：必须先把所有图片路径改写成 images/xxx，再写 backup.json，
         // 否则备份里留下的是本机绝对路径，换设备恢复后图片加载不出来。
+        root.optJSONArray("focusBgs")?.let { arr ->
+            val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+            val editor = prefs.edit()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val key = o.optString("key")
+                if (key.isBlank()) continue
+                val name = o.optString("image")
+                val src = extracted[name.removePrefix("images/")]
+                if (src != null) {
+                    val target = File(
+                        context.filesDir,
+                        "focus_bg_restore_${System.currentTimeMillis()}_${File(src).name}",
+                    )
+                    if (runCatching { File(src).copyTo(target, overwrite = true) }.isSuccess) {
+                        editor.putString(key, target.absolutePath)
+                    }
+                } else {
+                    editor.remove(key)
+                }
+            }
+            editor.apply()
+        }
+
         val todos = root.optJSONArray("todos")
         if (todos != null) {
             for (i in 0 until todos.length()) {
@@ -165,6 +205,18 @@ object Backup {
             }
         }
 
+        val focusBgs = root.optJSONArray("focusBgs")
+        if (focusBgs != null) {
+            for (i in 0 until focusBgs.length()) {
+                val o = focusBgs.getJSONObject(i)
+                val raw = o.optString("image")
+                if (raw.isBlank()) continue
+                val file = File(raw)
+                if (!file.exists()) continue
+                o.put("image", "images/fg_" + file.name)
+            }
+        }
+
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry("backup.json"))
             zip.write(root.toString(2).toByteArray())
@@ -175,6 +227,19 @@ object Backup {
                     val name = todos.getJSONObject(i).optString("bgPath")
                     if (!name.startsWith("images/")) continue
                     val src = File(context.filesDir, "todo_bg/" + name.removePrefix("images/"))
+                    if (!src.exists()) continue
+                    zip.putNextEntry(ZipEntry(name))
+                    src.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                    images++
+                }
+            }
+            if (focusBgs != null) {
+                for (i in 0 until focusBgs.length()) {
+                    val o = focusBgs.getJSONObject(i)
+                    val name = o.optString("image")
+                    if (!name.startsWith("images/fg_")) continue
+                    val src = File(context.filesDir, name.removePrefix("images/"))
                     if (!src.exists()) continue
                     zip.putNextEntry(ZipEntry(name))
                     src.inputStream().use { it.copyTo(zip) }
@@ -248,6 +313,30 @@ object Backup {
                 }
             }
         }
+        root.optJSONArray("focusBgs")?.let { arr ->
+            val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+            val editor = prefs.edit()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val key = o.optString("key")
+                if (key.isBlank()) continue
+                val name = o.optString("image")
+                val src = extracted[name.removePrefix("images/")]
+                if (src != null) {
+                    val target = File(
+                        context.filesDir,
+                        "focus_bg_restore_${System.currentTimeMillis()}_${File(src).name}",
+                    )
+                    if (runCatching { File(src).copyTo(target, overwrite = true) }.isSuccess) {
+                        editor.putString(key, target.absolutePath)
+                    }
+                } else {
+                    editor.remove(key)
+                }
+            }
+            editor.apply()
+        }
+
         val todos = root.optJSONArray("todos")
         if (todos != null) {
             for (i in 0 until todos.length()) {
