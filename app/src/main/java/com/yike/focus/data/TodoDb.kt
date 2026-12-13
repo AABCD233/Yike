@@ -242,7 +242,7 @@ object TodoStore {
             put("daily_min", todo.dailyMin)
             put("note", todo.note)
             // 新建待办排到同组末尾，避免大量 0 导致排序不稳定
-            put("sort_order", if (todo.sortOrder != 0) todo.sortOrder else (nextSortOrder(todo.setId)))
+            put("sort_order", if (todo.sortOrder != 0) todo.sortOrder else nextSortOrder(todo.setId))
             put("quadrant", todo.quadrant)
             put("created_at", todo.createdAt)
             if (todo.bgPath != null) put("bg_path", todo.bgPath) else putNull("bg_path")
@@ -277,8 +277,8 @@ object TodoStore {
             put("end_date", todo.endDate)
             put("daily_min", todo.dailyMin)
             put("note", todo.note)
-            // 新建待办排到同组末尾，避免大量 0 导致排序不稳定
-            put("sort_order", if (todo.sortOrder != 0) todo.sortOrder else (nextSortOrder(todo.setId)))
+            // 注意：这里不能像新建那样补末尾序号，否则编辑一条 sort_order=0 的待办会把它排到最后
+            if (todo.sortOrder != 0) put("sort_order", todo.sortOrder)
             put("quadrant", todo.quadrant)
             if (todo.bgPath != null) put("bg_path", todo.bgPath) else putNull("bg_path")
             put("break_min", todo.breakMin)

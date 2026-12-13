@@ -213,6 +213,18 @@ fun FocusScreen(navController: Navigator) {
     val s = state
     val inSet = s?.fromSet == true && activeTodoId != 0L
 
+    // 这一屏滑入/返回动画没结束就弹窗会看着像卡住，等停稳再弹
+    var finishDialogReady by remember { mutableStateOf(false) }
+    LaunchedEffect(finishedTitle) {
+        finishDialogReady = false
+        if (finishedTitle != null) {
+            kotlinx.coroutines.delay(650)
+            finishDialogReady = true
+        }
+    }
+
+
+
     if (s == null) {
         if (finishedTitle == null) {
             LaunchedEffect(Unit) { navController.pop() }
@@ -241,7 +253,7 @@ fun FocusScreen(navController: Navigator) {
                     },
                     onDismiss = { navController.pop() },
                 )
-            } else {
+            } else if (finishDialogReady) {
                 FinishDialog(
                     title = finishedTitle ?: "",
                     seconds = finishedSeconds,
