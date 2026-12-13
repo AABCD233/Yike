@@ -49,7 +49,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yike.focus.ui.component.CardScrim
 import com.yike.focus.data.Countdown
 import com.yike.focus.data.Countdowns
 import com.yike.focus.ui.navigation3.Navigator
@@ -295,22 +294,20 @@ private fun CountdownCard(item: Countdown, onClick: () -> Unit, onLongPress: () 
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
-                // 关掉开关时也保留旧版那层渐变（15%→55%）
-                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0) {
-                    if (com.yike.focus.data.ScrimPrefs.countdown) {
-                        CardScrim(com.yike.focus.data.ScrimPrefs.strength)
-                    } else {
-                        Box(
-                            modifier = Modifier.matchParentSize().background(
-                                androidx.compose.ui.graphics.Brush.verticalGradient(
-                                    listOf(
-                                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.15f),
-                                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
-                                    )
+                // v1.8.0 原样：15% → 55% 渐变；显示设置里关掉就完全不压
+                if (com.yike.focus.data.ScrimPrefs.version.intValue >= 0 &&
+                    com.yike.focus.data.ScrimPrefs.countdown
+                ) {
+                    Box(
+                        modifier = Modifier.matchParentSize().background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(
+                                    androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.15f),
+                                    androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
                                 )
                             )
                         )
-                    }
+                    )
                 }
             }
             Row(
