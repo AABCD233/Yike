@@ -11,7 +11,30 @@ object TabPrefs {
 
     private fun prefs() = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    /** 新用户默认关掉的页：锁机、待办清单（用不到的人多，底栏更清爽） */
+    fun defaultHidden(): Set<String> = setOf(
+        BottomBarDestination.Lock.name,
+        BottomBarDestination.TodoSet.name,
+    )
+
     fun hidden(): Set<String> = prefs().getStringSet("hidden_tabs", emptySet()) ?: emptySet()
+
+    /**
+     * 一次性把默认隐藏项落地。
+     * 老用户（走过引导或已经改过底栏）保持原样，绝不能因为更新就把他的底栏改了。
+     */
+    fun migrateDefaults() {
+        val p = prefs()
+        if (p.getBoolean("tabs_defaults_v2", false)) return
+        val isOldUser = p.getBoolean("onboarded", false) ||
+            p.contains("start_tab") ||
+            p.contains("hidden_tabs")
+        if (!isOldUser) {
+            p.edit().putStringSet("hidden_tabs", defaultHidden()).apply()
+        }
+        p.edit().putBoolean("tabs_defaults_v2", true).apply()
+        cached = null
+    }
 
     fun setHidden(value: Set<String>) {
         prefs().edit().putStringSet("hidden_tabs", value).apply()

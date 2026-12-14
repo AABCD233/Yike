@@ -48,6 +48,8 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
         runCatching { com.yike.focus.data.ReminderJob.schedule(this) }
         runCatching { com.yike.focus.data.StorageStats.cleanOrphanImages(this) }
         runCatching { com.yike.focus.data.AppSets.migrateIfNeeded() }
+        // 底栏默认值：只对第一次装的新用户生效，老用户保持原样
+        runCatching { com.yike.focus.ui.component.bottombar.TabPrefs.migrateDefaults() }
         // 自动备份：每天一次，后台线程跑，失败不影响启动
         runCatching {
             com.yike.focus.receiver.YikeWidgetProvider.refresh(this)
