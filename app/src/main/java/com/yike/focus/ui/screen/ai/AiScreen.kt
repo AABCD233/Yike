@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.data.AiClient
 import com.yike.focus.data.AiSettings
+import com.yike.focus.data.AiTodo
 import com.yike.focus.data.TodoTxt
 import com.yike.focus.ui.component.TodoTxtImportDialog
 import kotlinx.coroutines.launch
@@ -108,7 +109,7 @@ fun AiScreen() {
 
     // 从 AI 回复里解析出可导入的待办
     fun tryImport(reply: String) {
-        val items = TodoTxt.parse(reply)
+        val items = AiTodo.extract(reply)
         if (items.isNotEmpty()) importItems = items
     }
 
@@ -284,7 +285,7 @@ private fun Bubble(msg: Msg, onImport: (() -> Unit)?) {
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                         )
                         if (onImport != null) {
-                            val n = TodoTxt.parse(msg.content).size
+                            val n = AiTodo.extract(msg.content).size
                             if (n > 0) {
                                 Spacer(Modifier.height(6.dp))
                                 TextButton(
