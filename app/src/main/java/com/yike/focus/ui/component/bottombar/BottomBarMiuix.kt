@@ -15,6 +15,8 @@ import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.FolderCopy
@@ -131,6 +133,7 @@ enum class BottomBarDestination(
 ) {
     Lock(R.string.tab_lock, Icons.Rounded.Lock, Icons.Outlined.Lock),
     Todo(R.string.tab_todo, Icons.Rounded.Checklist, Icons.Outlined.Checklist),
+    Calendar(R.string.tab_calendar, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
     TodoSet(R.string.tab_todoset, Icons.Rounded.FolderCopy, Icons.Outlined.FolderCopy),
     Stats(R.string.tab_stats, Icons.Rounded.PieChart, Icons.Outlined.PieChart),
     Countdown(R.string.tab_countdown, Icons.Rounded.Event, Icons.Outlined.Event),

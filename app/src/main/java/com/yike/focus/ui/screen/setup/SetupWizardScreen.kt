@@ -233,6 +233,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                         listOf(
                             com.yike.focus.ui.component.bottombar.BottomBarDestination.Lock,
                             com.yike.focus.ui.component.bottombar.BottomBarDestination.Todo,
+                            com.yike.focus.ui.component.bottombar.BottomBarDestination.Calendar,
                             com.yike.focus.ui.component.bottombar.BottomBarDestination.TodoSet,
                             com.yike.focus.ui.component.bottombar.BottomBarDestination.Stats,
                             com.yike.focus.ui.component.bottombar.BottomBarDestination.Countdown,

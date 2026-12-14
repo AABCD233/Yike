@@ -733,6 +733,12 @@ fun MainScreen(
                             if (isCurrentPage || contentReady) LockScreen(navController, bottomInnerPadding)
                         com.yike.focus.ui.component.bottombar.BottomBarDestination.Todo ->
                             if (isCurrentPage || contentReady) TodoScreen(navController, bottomInnerPadding)
+                        com.yike.focus.ui.component.bottombar.BottomBarDestination.Calendar ->
+                            if (isCurrentPage || contentReady) {
+                                com.yike.focus.ui.screen.calendar.CalendarScreen(
+                                    onStartFocus = { navController.push(Route.Focus) },
+                                )
+                            }
                         com.yike.focus.ui.component.bottombar.BottomBarDestination.TodoSet ->
                             if (isCurrentPage || contentReady) TodoSetScreen(navController, bottomInnerPadding)
                         com.yike.focus.ui.component.bottombar.BottomBarDestination.Stats ->
