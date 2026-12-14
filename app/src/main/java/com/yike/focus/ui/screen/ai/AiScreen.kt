@@ -192,9 +192,11 @@ fun AiScreen() {
                 TextField(
                     value = input,
                     onValueChange = { input = it },
-                    placeholder = "随便问点什么",
+                    label = "随便问点什么",
+                    useLabelAsPlaceholder = true,
                     modifier = Modifier.weight(1f),
                     singleLine = false,
+                    maxLines = 4,
                 )
                 Spacer(Modifier.width(8.dp))
                 IconButton(

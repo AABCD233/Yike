@@ -139,9 +139,10 @@ private fun Field(
         TextField(
             value = value,
             onValueChange = onChange,
-            placeholder = placeholder,
+            label = if (value.isBlank()) placeholder else label,
+            useLabelAsPlaceholder = true,
             singleLine = true,
-            visualTransformation = if (secret) PasswordVisualTransformation() else null,
+            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             modifier = Modifier.fillMaxWidth(),
         )
     }
