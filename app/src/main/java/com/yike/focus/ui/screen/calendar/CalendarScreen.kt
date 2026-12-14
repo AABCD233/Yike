@@ -160,9 +160,16 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
                 .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val weekDays = remember(selected) { CalendarLogic.weekOf(selected) }
             Text(
-                if (expanded) "${selected.year} 年 ${selected.monthValue} 月"
-                else "${selected.year} 年 ${selected.monthValue} 月",
+                if (expanded) {
+                    "${selected.year} 年 ${selected.monthValue} 月"
+                } else {
+                    val a = weekDays.first()
+                    val b = weekDays.last()
+                    if (a.monthValue == b.monthValue) "${a.monthValue} 月 ${a.dayOfMonth}–${b.dayOfMonth} 日"
+                    else "${a.monthValue}/${a.dayOfMonth} – ${b.monthValue}/${b.dayOfMonth}"
+                },
                 fontSize = 24.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onBackground,
