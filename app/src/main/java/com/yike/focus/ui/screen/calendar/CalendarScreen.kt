@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -217,23 +219,20 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(gridHeight)
-                    .pointerInput(expanded) {
-                        androidx.compose.foundation.gestures.detectHorizontalDragGestures(
-                            onDragStart = { dragAccum = 0f },
-                            onDragEnd = {
-                                if (dragAccum <= -swipeThreshold) {
-                                    swipeScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                                } else if (dragAccum >= swipeThreshold) {
-                                    swipeScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
-                                }
-                                dragAccum = 0f
-                            },
-                            onDragCancel = { dragAccum = 0f },
-                        ) { change, amount ->
-                            change.consume()
-                            dragAccum += amount
-                        }
-                    },
+                    .draggable(
+                        orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                        state = rememberDraggableState { delta -> dragAccum += delta },
+                        onDragStarted = { dragAccum = 0f },
+                        onDragStopped = {
+                            if (dragAccum <= -swipeThreshold) {
+                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                            } else if (dragAccum >= swipeThreshold) {
+                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                            }
+                            dragAccum = 0f
+                        },
+                    ),
+
                 pageSpacing = 0.dp,
             ) { page ->
                 val rows = if (expanded) {
