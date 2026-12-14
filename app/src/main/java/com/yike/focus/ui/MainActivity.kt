@@ -754,7 +754,7 @@ fun MainScreen(
                             if (isCurrentPage || contentReady) StatsScreen(navController, bottomInnerPadding)
                         com.yike.focus.ui.component.bottombar.BottomBarDestination.Ai ->
                             if (isCurrentPage || contentReady) {
-                                com.yike.focus.ui.screen.ai.AiScreen()
+                                com.yike.focus.ui.screen.ai.AiScreen(bottomInnerPadding)
                             }
                         com.yike.focus.ui.component.bottombar.BottomBarDestination.Countdown ->
                             if (isCurrentPage || contentReady) com.yike.focus.ui.screen.countdown.CountdownScreen(navController)

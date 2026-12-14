@@ -67,7 +67,7 @@ private data class Msg(val role: String, val content: String, val pending: Boole
 
 /** AI 聊天页：聊天 + 一键把 AI 生成的 todo.txt 导成待办 */
 @Composable
-fun AiScreen() {
+fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
     val scope = rememberCoroutineScope()
     val messages = remember { mutableStateListOf<Msg>() }
     var input by remember { mutableStateOf("") }
@@ -113,7 +113,12 @@ fun AiScreen() {
         if (items.isNotEmpty()) importItems = items
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(com.yike.focus.ui.theme.tpPageBg())
+            .padding(bottom = bottomPadding),   // 别让输入框被底栏盖住
+    ) {
         // 顶栏
         Row(
             modifier = Modifier
