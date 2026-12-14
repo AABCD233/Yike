@@ -688,6 +688,11 @@ fun MainScreen(
     }
 
     val settledPage = mainPagerState.pagerState.settledPage
+    // 日历页自己要用左右滑翻月/翻周，所以这一页让外层 pager 走原生手势：
+    // Miuix 的 CrossAxisInterceptor 会在 Initial pass 先消费水平拖动，日历里的子节点永远抢不到
+    val onCalendarPage = visibleDestinations.getOrNull(settledPage) ==
+        com.yike.focus.ui.component.bottombar.BottomBarDestination.Calendar
+
     LaunchedEffect(settledPage) {
         onPageChanged(settledPage)
     }
@@ -707,13 +712,17 @@ fun MainScreen(
             Box(modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
                 HorizontalPager(
                     modifier = Modifier
-                        .pagerGestureOverride(pagerState = mainPagerState.pagerState, mode = pagerMode)
+                        .pagerGestureOverride(
+                            pagerState = mainPagerState.pagerState,
+                            mode = pagerMode,
+                            enabled = !onCalendarPage,
+                        )
                         .then(if (enableFloatingBottomBar && enableFloatingBottomBarBlur) Modifier.layerBackdrop(backdrop) else Modifier),
                     state = mainPagerState.pagerState,
                     beyondViewportPageCount = if (contentReady) 1 else 0,
                     overscrollEffect = null,
-                    userScrollEnabled = !interceptPagerGestures,
-                    pageNestedScrollConnection = if (interceptPagerGestures) {
+                    userScrollEnabled = !interceptPagerGestures || onCalendarPage,
+                    pageNestedScrollConnection = if (interceptPagerGestures && !onCalendarPage) {
                         PagerGestureNestedScrollConnection
                     } else {
                         pageNestedScrollConnection(
