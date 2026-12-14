@@ -1,6 +1,8 @@
 package com.yike.focus.ui.screen.calendar
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,17 +97,25 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
     val scope = rememberCoroutineScope()
     var refreshKey by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf(LocalDate.now()) }
-    var expanded by remember { mutableStateOf(true) }
+    var expanded by remember { mutableStateOf(false) }
     var showAdd by remember { mutableStateOf(false) }
     var checkIn by remember { mutableStateOf<Todo?>(null) }
 
+    // 日历自己左右翻月，进页面时把底栏翻页手势关掉，免得两层抢
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        com.yike.focus.ui.component.bottombar.MainSwipe.blocked = true
+        onDispose { com.yike.focus.ui.component.bottombar.MainSwipe.blocked = false }
+    }
+
     val todos = remember(refreshKey) { TodoStore.todos() }
-    val doneOf: (Todo) -> Boolean = remember(refreshKey) {
-        { t: Todo ->
+    // 只查一次库，把「已完成」的待办 id 记下来，避免每个格子都去查 SQLite
+    val doneIds: Set<Long> = remember(refreshKey) {
+        todos.filter { t ->
             FocusFlow.isDone(t) ||
                 TodoListLogic.isHabitDone(t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id))
-        }
+        }.map { it.id }.toSet()
     }
+    val doneOf: (Todo) -> Boolean = remember(doneIds) { { t: Todo -> t.id in doneIds } }
 
     // 月份范围里的专注记录，用于格子上的小点
     val recordedDays = remember(refreshKey, selected.year, selected.monthValue) {
@@ -117,21 +127,18 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
         days.filter { it.second > 0 }.map { it.first }.toSet()
     }
 
-    val dayTodos = remember(refreshKey, selected) { CalendarLogic.todosOn(todos, selected) }
+    val prepared = remember(refreshKey) { CalendarLogic.prepare(todos) }
+    val dayTodos = remember(prepared, selected) { CalendarLogic.todosOn(prepared, selected) }
 
     // 展开时按「月」翻页，折叠时按「周」翻页
     val pagerCount = if (expanded) 600 else 600 * 4
     val initialPage = if (expanded) monthIndexOf(YearMonth.from(selected)) else weekIndexOf(selected)
     val pagerState = rememberPagerState(initialPage = initialPage) { pagerCount }
 
-    // 展开/折叠时 pager 的「一页」含义变了，重新对齐到当前选中日期所在页
-    LaunchedEffect(expanded) {
+    // 展开/折叠会改变「一页」的含义：先对齐到当前选中日期所在页，再监听翻页
+    LaunchedEffect(pagerState, expanded) {
         val target = if (expanded) monthIndexOf(YearMonth.from(selected)) else weekIndexOf(selected)
         if (target != pagerState.currentPage) pagerState.scrollToPage(target)
-    }
-
-    // 翻页后把选中日期挪到新页：整月页落到该月 1 号（本月则落今天），整周页落到周一（本周则落今天）
-    LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
             val today = LocalDate.now()
             selected = if (expanded) {
@@ -187,40 +194,50 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
         WeekdayHeader()
 
         // 日历本体：展开=整月，折叠=一周，左右滑动翻页
-        val cellSize = ((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 20.dp) / 7)
-        val gridHeight = cellSize * (if (expanded) 6 else 1)
-        val animatedHeight by animateFloatAsState(
-            targetValue = gridHeight.value,
-            animationSpec = tween(220),
-            label = "gridHeight",
-        )
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxWidth().height(animatedHeight.dp),
-            pageSpacing = 0.dp,
-        ) { page ->
-            val rows = if (expanded) {
-                CalendarLogic.monthGrid(monthAt(page)).chunked(7)
-            } else {
-                listOf(CalendarLogic.weekOf(weekAt(page)))
-            }
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
-                rows.forEach { week ->
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        week.forEach { date ->
-                            Box(
-                                modifier = Modifier.weight(1f).aspectRatio(1f),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (date != null) {
-                                    DayCell(
-                                        date = date,
-                                        isSelected = date == selected,
-                                        isToday = date == LocalDate.now(),
-                                        mark = CalendarLogic.marksOf(todos, date, doneOf),
-                                        hasRecord = date in recordedDays,
-                                        onClick = { selected = date },
-                                    )
+        // 每行高度取「格子宽度」和 52dp 的较小值：平板上按宽度算会高得离谱，日期会被挤到屏幕外
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val cellW = (maxWidth - 20.dp) / 7
+            val rowH = minOf(cellW, 52.dp)
+            val gridHeight by animateDpAsState(
+                targetValue = rowH * (if (expanded) 6 else 1),
+                animationSpec = tween(200),
+                label = "gridHeight",
+            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxWidth().height(gridHeight),
+                pageSpacing = 0.dp,
+            ) { page ->
+                val rows = if (expanded) {
+                    CalendarLogic.monthGrid(monthAt(page)).chunked(7)
+                } else {
+                    listOf(CalendarLogic.weekOf(weekAt(page)))
+                }
+                // 这一页所有日期的待办数/完成数，一次算完，格子只查 map
+                val pageMarks = remember(prepared, doneIds, page, expanded) {
+                    rows.flatten().filterNotNull().associateWith { d ->
+                        val list = CalendarLogic.todosOn(prepared, d)
+                        CalendarLogic.DayMark(list.size, list.count { it.id in doneIds })
+                    }
+                }
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+                    rows.forEach { week ->
+                        Row(modifier = Modifier.fillMaxWidth().height(rowH)) {
+                            week.forEach { date ->
+                                Box(
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (date != null) {
+                                        DayCell(
+                                            date = date,
+                                            isSelected = date == selected,
+                                            isToday = date == LocalDate.now(),
+                                            mark = pageMarks[date] ?: CalendarLogic.DayMark(0, 0),
+                                            hasRecord = date in recordedDays,
+                                            onClick = { selected = date },
+                                        )
+                                    }
                                 }
                             }
                         }

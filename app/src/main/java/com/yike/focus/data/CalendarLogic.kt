@@ -36,6 +36,32 @@ object CalendarLogic {
     fun todosOn(todos: List<Todo>, date: LocalDate): List<Todo> =
         todos.filter { appearsOn(it, date) }
 
+    /**
+     * 预解析过的待办：把 startDate/endDate 的字符串解析提到一次，
+     * 渲染一个月的格子时不必每格都解析一遍（这是之前卡顿的主因）。
+     */
+    class Prepared(val todo: Todo, val start: LocalDate?, val end: LocalDate?) {
+        val repeating: Boolean = todo.repeatType != RepeatType.NONE
+    }
+
+    fun prepare(todos: List<Todo>): List<Prepared> = todos.map {
+        Prepared(
+            todo = it,
+            start = it.startDate?.let { d -> runCatching { LocalDate.parse(d) }.getOrNull() },
+            end = it.endDate?.let { d -> runCatching { LocalDate.parse(d) }.getOrNull() },
+        )
+    }
+
+    fun appearsOn(p: Prepared, date: LocalDate): Boolean {
+        if (p.repeating) return Repeat.scheduledOn(p.todo, date)
+        if (p.start != null && date.isBefore(p.start)) return false
+        if (p.end != null && date.isAfter(p.end)) return false
+        return true
+    }
+
+    fun todosOn(prepared: List<Prepared>, date: LocalDate): List<Todo> =
+        prepared.filter { appearsOn(it, date) }.map { it.todo }
+
     fun appearsOn(todo: Todo, date: LocalDate): Boolean {
         if (todo.repeatType != RepeatType.NONE) return Repeat.scheduledOn(todo, date)
         val start = todo.startDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }

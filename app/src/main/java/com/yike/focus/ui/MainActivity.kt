@@ -712,7 +712,8 @@ fun MainScreen(
                     state = mainPagerState.pagerState,
                     beyondViewportPageCount = if (contentReady) 1 else 0,
                     overscrollEffect = null,
-                    userScrollEnabled = !interceptPagerGestures,
+                    userScrollEnabled = !interceptPagerGestures &&
+                        !com.yike.focus.ui.component.bottombar.MainSwipe.blocked,
                     pageNestedScrollConnection = if (interceptPagerGestures) {
                         PagerGestureNestedScrollConnection
                     } else {
