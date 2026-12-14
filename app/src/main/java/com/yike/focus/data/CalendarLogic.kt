@@ -45,6 +45,14 @@ object CalendarLogic {
         return true
     }
 
+    /** 某天有几条待办、几条已完成，用于格子上的小圆点 */
+    data class DayMark(val total: Int, val done: Int)
+
+    fun marksOf(todos: List<Todo>, date: LocalDate, isDone: (Todo) -> Boolean): DayMark {
+        val list = todosOn(todos, date)
+        return DayMark(list.size, list.count { isDone(it) })
+    }
+
     /** 日历格子上要标点：那天有专注记录 */
     fun hasRecord(secondsByDay: Map<LocalDate, Int>, date: LocalDate): Boolean =
         (secondsByDay[date] ?: 0) > 0

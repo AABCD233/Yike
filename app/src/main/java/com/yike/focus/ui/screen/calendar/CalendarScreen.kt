@@ -1,5 +1,7 @@
 package com.yike.focus.ui.screen.calendar
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,156 +21,235 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.data.CalendarLogic
+import com.yike.focus.data.FocusFlow
+import com.yike.focus.data.FocusSession
+import com.yike.focus.data.Repeat
 import com.yike.focus.data.StartTodo
+import com.yike.focus.data.TimerMode
 import com.yike.focus.data.Todo
 import com.yike.focus.data.TodoKind
+import com.yike.focus.data.TodoListLogic
 import com.yike.focus.data.TodoStore
-import com.yike.focus.data.TimerMode
-import com.yike.focus.data.Reminders
 import com.yike.focus.ui.screen.todo.AddTodoDialog
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
-/** 日历：月视图 / 周视图，点某天看当天待办，右下角新建 */
+private val WEEKDAY_LABELS = listOf("一", "二", "三", "四", "五", "六", "日")
+
+/** 月份 -> pager index，用固定基准月避免负数 */
+private val BASE_MONTH = YearMonth.of(2000, 1)
+private val BASE_MONDAY = LocalDate.of(2000, 1, 3) // 周一
+
+private fun monthIndexOf(m: YearMonth) =
+    ((m.year - BASE_MONTH.year) * 12 + (m.monthValue - BASE_MONTH.monthValue))
+
+private fun monthAt(index: Int) = BASE_MONTH.plusMonths(index.toLong())
+
+private fun weekIndexOf(d: LocalDate) =
+    ((d.toEpochDay() - BASE_MONDAY.toEpochDay()) / 7).toInt()
+
+private fun weekAt(index: Int) = BASE_MONDAY.plusDays(index.toLong() * 7)
+
+/** 日历：同一套格子，可折叠成周视图，支持左右滑动翻页 */
 @Composable
 fun CalendarScreen(onStartFocus: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var refreshKey by remember { mutableIntStateOf(0) }
-    var month by remember { mutableStateOf(YearMonth.now()) }
     var selected by remember { mutableStateOf(LocalDate.now()) }
-    var weekMode by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(true) }
     var showAdd by remember { mutableStateOf(false) }
+    var checkIn by remember { mutableStateOf<Todo?>(null) }
 
     val todos = remember(refreshKey) { TodoStore.todos() }
-    val secondsByDay = remember(refreshKey, month) {
-        // 取当前月份范围内的每日专注秒数，用来在格子上打点
-        val start = month.atDay(1)
-        val end = month.atEndOfMonth().plusDays(1)
-        val out = mutableMapOf<LocalDate, Int>()
-        TodoStore.dailySeconds(
-            (end.toEpochDay() - start.toEpochDay()).toInt(),
+    val doneOf: (Todo) -> Boolean = remember(refreshKey) { t ->
+        FocusFlow.isDone(t) ||
+            TodoListLogic.isHabitDone(t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id))
+    }
+
+    // 月份范围里的专注记录，用于格子上的小点
+    val recordedDays = remember(refreshKey, selected.year, selected.monthValue) {
+        val month = YearMonth.from(selected)
+        val days = TodoStore.dailySeconds(
+            month.lengthOfMonth(),
             endDate = month.atEndOfMonth(),
-        ).forEach { (d, s) -> out[d] = s }
-        out
+        )
+        days.filter { it.second > 0 }.map { it.first }.toSet()
     }
 
     val dayTodos = remember(refreshKey, selected) { CalendarLogic.todosOn(todos, selected) }
 
+    // 展开时按「月」翻页，折叠时按「周」翻页
+    val pagerCount = if (expanded) 600 else 600 * 4
+    val initialPage = if (expanded) monthIndexOf(YearMonth.from(selected)) else weekIndexOf(selected)
+    val pagerState = rememberPagerState(initialPage = initialPage) { pagerCount }
+
+    // 展开/折叠时 pager 的「一页」含义变了，重新对齐到当前选中日期所在页
+    LaunchedEffect(expanded) {
+        val target = if (expanded) monthIndexOf(YearMonth.from(selected)) else weekIndexOf(selected)
+        if (target != pagerState.currentPage) pagerState.scrollToPage(target)
+    }
+
+    // 翻页后把选中日期挪到新页：整月页落到该月 1 号（本月则落今天），整周页落到周一（本周则落今天）
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }.collect { page ->
+            val today = LocalDate.now()
+            selected = if (expanded) {
+                val m = monthAt(page)
+                if (YearMonth.from(today) == m) today else m.atDay(1)
+            } else {
+                val monday = weekAt(page)
+                if (!today.isBefore(monday) && !today.isAfter(monday.plusDays(6))) today else monday
+            }
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
-        // 标题栏
+        // 顶栏
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("日历", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
-            Spacer(Modifier.weight(1f))
-            TextButton(
-                text = if (weekMode) "月视图" else "周视图",
-                onClick = { weekMode = !weekMode },
-            )
-        }
-
-        // 月份切换
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { month = month.minusMonths(1) }) {
-                Icon(Icons.Rounded.ChevronLeft, contentDescription = "上个月", tint = colorScheme.onSurfaceVariantSummary)
-            }
             Text(
-                "${month.year} 年 ${month.monthValue} 月",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = colorScheme.onSurface,
+                if (expanded) "${selected.year} 年 ${selected.monthValue} 月"
+                else "${selected.year} 年 ${selected.monthValue} 月",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onBackground,
             )
-            IconButton(onClick = { month = month.plusMonths(1) }) {
-                Icon(Icons.Rounded.ChevronRight, contentDescription = "下个月", tint = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.width(4.dp))
+            IconButton(onClick = {
+                expanded = !expanded
+            }) {
+                Icon(
+                    if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = if (expanded) "收起到周" else "展开整月",
+                    tint = colorScheme.onSurfaceVariantSummary,
+                )
             }
             Spacer(Modifier.weight(1f))
             TextButton(
                 text = "今天",
                 onClick = {
-                    month = YearMonth.now()
-                    selected = LocalDate.now()
+                    val today = LocalDate.now()
+                    selected = today
+                    scope.launch {
+                        val target = if (expanded) monthIndexOf(YearMonth.from(today)) else weekIndexOf(today)
+                        pagerState.animateScrollToPage(target)
+                    }
                 },
             )
         }
 
-        if (!weekMode) {
-            WeekdayHeader()
-            MonthGrid(
-                month = month,
-                selected = selected,
-                secondsByDay = secondsByDay,
-                onSelect = { selected = it },
-            )
-        } else {
-            WeekStrip(
-                selected = selected,
-                secondsByDay = secondsByDay,
-                onSelect = { selected = it },
-            )
+        WeekdayHeader()
+
+        // 日历本体：展开=整月，折叠=一周，左右滑动翻页
+        val cellSize = ((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 20.dp) / 7)
+        val gridHeight = cellSize * (if (expanded) 6 else 1)
+        val animatedHeight by animateFloatAsState(
+            targetValue = gridHeight.value,
+            animationSpec = tween(220),
+            label = "gridHeight",
+        )
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth().height(animatedHeight.dp),
+            pageSpacing = 0.dp,
+        ) { page ->
+            val rows = if (expanded) {
+                CalendarLogic.monthGrid(monthAt(page)).chunked(7)
+            } else {
+                listOf(CalendarLogic.weekOf(weekAt(page)))
+            }
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+                rows.forEach { week ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        week.forEach { date ->
+                            Box(
+                                modifier = Modifier.weight(1f).aspectRatio(1f),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (date != null) {
+                                    DayCell(
+                                        date = date,
+                                        isSelected = date == selected,
+                                        isToday = date == LocalDate.now(),
+                                        mark = CalendarLogic.marksOf(todos, date, doneOf),
+                                        hasRecord = date in recordedDays,
+                                        onClick = { selected = date },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // 当天待办
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "${selected.monthValue} 月 ${selected.dayOfMonth} 日",
+                "今天".takeIf { selected == LocalDate.now() }
+                    ?: "${selected.monthValue} 月 ${selected.dayOfMonth} 日",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
                 color = colorScheme.onSurface,
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                if (dayTodos.isEmpty()) "没有待办" else "${dayTodos.size} 项",
+                when {
+                    dayTodos.isEmpty() -> "没有安排"
+                    else -> "${dayTodos.count { !doneOf(it) }}/${dayTodos.size} 待完成"
+                },
                 fontSize = 12.sp,
                 color = colorScheme.onSurfaceVariantSummary,
             )
             Spacer(Modifier.weight(1f))
-            val sec = secondsByDay[selected] ?: 0
-            if (sec > 0) {
-                Text(
-                    "专注 ${sec / 60} 分钟",
-                    fontSize = 12.sp,
-                    color = colorScheme.primary,
-                )
-            }
+            TextButton(text = "添加", onClick = { showAdd = true })
         }
 
         LazyColumn(
@@ -178,9 +259,9 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
         ) {
             if (dayTodos.isEmpty()) {
                 item {
-                    Box(modifier = Modifier.fillMaxWidth().padding(top = 30.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(top = 36.dp), contentAlignment = Alignment.Center) {
                         Text(
-                            "这天没有安排，点右下角 + 加一条",
+                            "这天没有待办",
                             fontSize = 13.sp,
                             color = colorScheme.onSurfaceVariantSummary,
                         )
@@ -188,28 +269,20 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
                 }
             }
             items(dayTodos, key = { it.id }) { todo ->
-                DayTodoRow(todo) {
-                    StartTodo.start(todo)
-                    onStartFocus()
-                }
+                DayTodoRow(
+                    todo = todo,
+                    done = doneOf(todo),
+                    onClick = {
+                        when {
+                            todo.timerMode == TimerMode.NONE -> checkIn = todo
+                            else -> {
+                                StartTodo.start(todo, fromSet = false)
+                                onStartFocus()
+                            }
+                        }
+                    },
+                )
             }
-        }
-    }
-
-    // 右下角新建
-    Box(
-        modifier = Modifier.fillMaxSize().padding(20.dp),
-        contentAlignment = Alignment.BottomEnd,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(colorScheme.primary)
-                .clickable { showAdd = true },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Add, contentDescription = "新建待办", tint = colorScheme.onPrimary)
         }
     }
 
@@ -219,23 +292,59 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
             onCreate = { todo ->
                 val id = TodoStore.insertTodo(todo)
                 if (id <= 0) {
-                    android.widget.Toast.makeText(
-                        context, "保存失败，请重试", android.widget.Toast.LENGTH_LONG
-                    ).show()
+                    android.widget.Toast.makeText(context, "保存失败，请重试", android.widget.Toast.LENGTH_LONG).show()
                 } else {
-                    TodoStore.todos().firstOrNull { it.id == id }?.let { Reminders.schedule(context, it) }
+                    TodoStore.todos().firstOrNull { it.id == id }
+                        ?.let { com.yike.focus.data.Reminders.schedule(context, it) }
                     showAdd = false
                     refreshKey++
                 }
             },
         )
     }
+
+    // 不计时的待办：点一下就是打卡，不进计时页
+    checkIn?.let { todo ->
+        OverlayDialog(
+            show = true,
+            title = "打卡",
+            summary = "「${todo.title}」是不计时的待办，确认即算完成一次。",
+            onDismissRequest = { checkIn = null },
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                TextButton(text = "取消", onClick = { checkIn = null }, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
+                TextButton(
+                    text = "确定",
+                    onClick = {
+                        val now = System.currentTimeMillis()
+                        TodoStore.insertSession(
+                            FocusSession(
+                                todoId = todo.id,
+                                title = todo.title,
+                                startTs = now,
+                                endTs = now,
+                                seconds = 0,
+                                kind = "focus",
+                                abandoned = false,
+                            )
+                        )
+                        Repeat.markDone(todo)
+                        checkIn = null
+                        refreshKey++
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
+    }
 }
 
 @Composable
 private fun WeekdayHeader() {
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        listOf("一", "二", "三", "四", "五", "六", "日").forEach { label ->
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp)) {
+        WEEKDAY_LABELS.forEach { label ->
             Text(
                 label,
                 fontSize = 11.sp,
@@ -248,119 +357,65 @@ private fun WeekdayHeader() {
 }
 
 @Composable
-private fun MonthGrid(
-    month: YearMonth,
-    selected: LocalDate,
-    secondsByDay: Map<LocalDate, Int>,
-    onSelect: (LocalDate) -> Unit,
-) {
-    val cells = remember(month) { CalendarLogic.monthGrid(month) }
-    val today = LocalDate.now()
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        cells.chunked(7).forEach { week ->
-            Row(modifier = Modifier.fillMaxWidth()) {
-                week.forEach { date ->
-                    Box(modifier = Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                        if (date != null) {
-                            DayCell(
-                                date = date,
-                                isSelected = date == selected,
-                                isToday = date == today,
-                                hasRecord = CalendarLogic.hasRecord(secondsByDay, date),
-                                onClick = { onSelect(date) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun DayCell(
     date: LocalDate,
     isSelected: Boolean,
     isToday: Boolean,
+    mark: CalendarLogic.DayMark,
     hasRecord: Boolean,
     onClick: () -> Unit,
 ) {
+    val allDone = mark.total > 0 && mark.done == mark.total
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(40.dp)
             .clip(CircleShape)
             .background(if (isSelected) colorScheme.primary else Color.Transparent)
             .then(
-                if (isToday && !isSelected) {
-                    Modifier.border(1.dp, colorScheme.primary, CircleShape)
-                } else Modifier
+                if (isToday && !isSelected) Modifier.border(1.dp, colorScheme.primary, CircleShape)
+                else Modifier
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            "${date.dayOfMonth}",
-            fontSize = 14.sp,
-            color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurface,
-        )
-        if (hasRecord) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 5.dp)
-                    .size(3.dp)
-                    .clip(CircleShape)
-                    .background(if (isSelected) colorScheme.onPrimary else colorScheme.primary),
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "${date.dayOfMonth}",
+                fontSize = 14.sp,
+                color = when {
+                    isSelected -> colorScheme.onPrimary
+                    date.dayOfWeek.value >= 6 -> colorScheme.onSurface.copy(alpha = 0.55f)
+                    else -> colorScheme.onSurface
+                },
             )
-        }
-    }
-}
-
-@Composable
-private fun WeekStrip(
-    selected: LocalDate,
-    secondsByDay: Map<LocalDate, Int>,
-    onSelect: (LocalDate) -> Unit,
-) {
-    val days = remember(selected) { CalendarLogic.weekOf(selected) }
-    val today = LocalDate.now()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        days.forEach { date ->
-            val isSelected = date == selected
-            Card(
-                modifier = Modifier.weight(1f),
-                onClick = { onSelect(date) },
-                showIndication = true,
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        listOf("一", "二", "三", "四", "五", "六", "日")[date.dayOfWeek.value - 1],
-                        fontSize = 11.sp,
-                        color = if (isSelected) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "${date.dayOfMonth}",
-                        fontSize = 16.sp,
-                        fontWeight = if (isSelected || date == today) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isSelected) colorScheme.primary
-                        else if (date == today) colorScheme.onSurface
-                        else colorScheme.onSurface.copy(alpha = 0.85f),
-                    )
-                    Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                // 有待办就显示小点（最多 3 个）；全部完成则变淡
+                if (mark.total > 0) {
+                    val dots = mark.total.coerceAtMost(3)
+                    repeat(dots) { i ->
+                        val done = i < mark.done
+                        Box(
+                            modifier = Modifier
+                                .size(3.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        isSelected -> colorScheme.onPrimary.copy(alpha = if (done) 0.4f else 0.95f)
+                                        allDone -> colorScheme.primary.copy(alpha = 0.35f)
+                                        else -> colorScheme.primary
+                                    }
+                                ),
+                        )
+                    }
+                } else if (hasRecord) {
                     Box(
                         modifier = Modifier
-                            .size(4.dp)
+                            .size(3.dp)
                             .clip(CircleShape)
                             .background(
-                                if (CalendarLogic.hasRecord(secondsByDay, date)) colorScheme.primary
-                                else Color.Transparent
+                                if (isSelected) colorScheme.onPrimary.copy(alpha = 0.5f)
+                                else colorScheme.primary.copy(alpha = 0.5f)
                             ),
                     )
                 }
@@ -370,14 +425,32 @@ private fun WeekStrip(
 }
 
 @Composable
-private fun DayTodoRow(todo: Todo, onStart: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), onClick = onStart, showIndication = true) {
+private fun DayTodoRow(todo: Todo, done: Boolean, onClick: () -> Unit) {
+    val titleColor = if (done) colorScheme.onSurface.copy(alpha = 0.45f) else colorScheme.onSurface
+    Card(modifier = Modifier.fillMaxWidth(), onClick = onClick, showIndication = true) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(todo.title, fontSize = 15.sp, color = colorScheme.onSurface)
+                Text(
+                    todo.title,
+                    fontSize = 15.sp,
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.drawWithContent {
+                        drawContent()
+                        if (done) {
+                            drawLine(
+                                color = titleColor,
+                                start = androidx.compose.ui.geometry.Offset(0f, size.height * 0.55f),
+                                end = androidx.compose.ui.geometry.Offset(size.width, size.height * 0.55f),
+                                strokeWidth = 1.4.dp.toPx(),
+                            )
+                        }
+                    },
+                )
                 Spacer(Modifier.height(3.dp))
                 Text(
                     when (todo.kind) {
@@ -385,18 +458,19 @@ private fun DayTodoRow(todo: Todo, onStart: () -> Unit) {
                         TodoKind.HABIT -> "养习惯 · 每天 ${todo.dailyMin} 分钟"
                         else -> when (todo.timerMode) {
                             TimerMode.COUNTUP -> "正向计时"
-                            TimerMode.NONE -> "不计时"
+                            TimerMode.NONE -> "不计时 · 点一下打卡"
                             else -> "${todo.durationMin} 分钟 · ${todo.totalRounds} 轮"
                         }
                     },
                     fontSize = 12.sp,
-                    color = colorScheme.onSurfaceVariantSummary,
+                    color = if (done) colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f)
+                    else colorScheme.onSurfaceVariantSummary,
                 )
             }
             Icon(
-                Icons.Rounded.PlayArrow,
-                contentDescription = "开始",
-                tint = colorScheme.primary,
+                if (done) Icons.Rounded.Check else Icons.Rounded.PlayArrow,
+                contentDescription = if (done) "已完成" else "开始",
+                tint = if (done) colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f) else colorScheme.primary,
                 modifier = Modifier.size(22.dp),
             )
         }
