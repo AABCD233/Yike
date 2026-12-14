@@ -100,9 +100,11 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
     var checkIn by remember { mutableStateOf<Todo?>(null) }
 
     val todos = remember(refreshKey) { TodoStore.todos() }
-    val doneOf: (Todo) -> Boolean = remember(refreshKey) { t ->
-        FocusFlow.isDone(t) ||
-            TodoListLogic.isHabitDone(t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id))
+    val doneOf: (Todo) -> Boolean = remember(refreshKey) {
+        { t: Todo ->
+            FocusFlow.isDone(t) ||
+                TodoListLogic.isHabitDone(t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id))
+        }
     }
 
     // 月份范围里的专注记录，用于格子上的小点
