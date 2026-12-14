@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -100,12 +102,6 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     var showAdd by remember { mutableStateOf(false) }
     var checkIn by remember { mutableStateOf<Todo?>(null) }
-
-    // 日历自己左右翻月，进页面时把底栏翻页手势关掉，免得两层抢
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        com.yike.focus.ui.component.bottombar.MainSwipe.blocked = true
-        onDispose { com.yike.focus.ui.component.bottombar.MainSwipe.blocked = false }
-    }
 
     val todos = remember(refreshKey) { TodoStore.todos() }
     // 只查一次库，把「已完成」的待办 id 记下来，避免每个格子都去查 SQLite
@@ -210,9 +206,34 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
                 animationSpec = tween(200),
                 label = "gridHeight",
             )
+            // 只有日历这块区域响应左右滑：消费掉手势，外层底栏翻页就收不到
+            val swipeScope = rememberCoroutineScope()
+            val swipeThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+            var dragAccum by remember { mutableStateOf(0f) }
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxWidth().height(gridHeight),
+                // 手势由下面的 pointerInput 接管：只有日历这块区域吞掉滑动，别处照常翻底栏
+                userScrollEnabled = false,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(gridHeight)
+                    .pointerInput(expanded) {
+                        androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                            onDragStart = { dragAccum = 0f },
+                            onDragEnd = {
+                                if (dragAccum <= -swipeThreshold) {
+                                    swipeScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                                } else if (dragAccum >= swipeThreshold) {
+                                    swipeScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                                }
+                                dragAccum = 0f
+                            },
+                            onDragCancel = { dragAccum = 0f },
+                        ) { change, amount ->
+                            change.consume()
+                            dragAccum += amount
+                        }
+                    },
                 pageSpacing = 0.dp,
             ) { page ->
                 val rows = if (expanded) {
