@@ -128,7 +128,7 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
     }
 
     val prepared = remember(refreshKey) { CalendarLogic.prepare(todos) }
-    val dayTodos = remember(prepared, selected) { CalendarLogic.todosOn(prepared, selected) }
+    val dayTodos = remember(prepared, selected) { CalendarLogic.todosOnPrepared(prepared, selected) }
 
     // 展开时按「月」翻页，折叠时按「周」翻页
     val pagerCount = if (expanded) 600 else 600 * 4
@@ -216,7 +216,7 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
                 // 这一页所有日期的待办数/完成数，一次算完，格子只查 map
                 val pageMarks = remember(prepared, doneIds, page, expanded) {
                     rows.flatten().filterNotNull().associateWith { d ->
-                        val list = CalendarLogic.todosOn(prepared, d)
+                        val list = CalendarLogic.todosOnPrepared(prepared, d)
                         CalendarLogic.DayMark(list.size, list.count { it.id in doneIds })
                     }
                 }

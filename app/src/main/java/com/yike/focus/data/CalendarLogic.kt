@@ -59,7 +59,7 @@ object CalendarLogic {
         return true
     }
 
-    fun todosOn(prepared: List<Prepared>, date: LocalDate): List<Todo> =
+    fun todosOnPrepared(prepared: List<Prepared>, date: LocalDate): List<Todo> =
         prepared.filter { appearsOn(it, date) }.map { it.todo }
 
     fun appearsOn(todo: Todo, date: LocalDate): Boolean {
