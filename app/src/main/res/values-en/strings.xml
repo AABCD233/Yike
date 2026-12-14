@@ -292,4 +292,5 @@
     <string name="setup_wizard_tabs_summary">Turn off what you do not use. Me is always shown.</string>
     <string name="setup_wizard_tabs_hint">Restart the app to apply. You can re-enable them later in Me - Display</string>
     <string name="tab_calendar">Calendar</string>
+    <string name="tab_ai">AI</string>
 </resources>

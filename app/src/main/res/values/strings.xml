@@ -344,4 +344,5 @@
     <string name="setup_wizard_tabs_summary">用不到的可以关掉，底栏更清爽；「设置」一直在。</string>
     <string name="setup_wizard_tabs_hint">改动要重启 App 才生效；关掉的页面之后还能在 我的 → 显示设置 里打开</string>
     <string name="tab_calendar">日历</string>
+    <string name="tab_ai">AI</string>
 </resources>

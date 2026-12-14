@@ -237,6 +237,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                             com.yike.focus.ui.component.bottombar.BottomBarDestination.TodoSet,
                             com.yike.focus.ui.component.bottombar.BottomBarDestination.Stats,
                             com.yike.focus.ui.component.bottombar.BottomBarDestination.Countdown,
+                            com.yike.focus.ui.component.bottombar.BottomBarDestination.Ai,
                         ).forEach { dest ->
                             val shown = dest.name !in hiddenTabs
                             Card(
