@@ -15,6 +15,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -39,6 +44,9 @@ fun AiSettingsDialog(onDismiss: () -> Unit) {
     var testing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     var resultError by remember { mutableStateOf(false) }
+    var models by remember { mutableStateOf<List<String>?>(null) }
+    var fetching by remember { mutableStateOf(false) }
+    var modelMsg by remember { mutableStateOf<String?>(null) }
 
     fun persist() {
         AiSettings.baseUrl = baseUrl
@@ -63,12 +71,81 @@ fun AiSettingsDialog(onDismiss: () -> Unit) {
                 placeholder = "https://api.deepseek.com/v1",
                 onChange = { baseUrl = it },
             )
-            Field(
-                label = "模型名称",
-                value = model,
-                placeholder = "deepseek-chat",
-                onChange = { model = it },
-            )
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                Text("模型名称", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextField(
+                        value = model,
+                        onValueChange = { model = it },
+                        label = if (model.isBlank()) "deepseek-chat" else "模型名称",
+                        useLabelAsPlaceholder = model.isBlank(),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(
+                        text = if (fetching) "获取中…" else "获取模型",
+                        enabled = !fetching && baseUrl.isNotBlank() && apiKey.isNotBlank(),
+                        onClick = {
+                            AiSettings.baseUrl = baseUrl
+                            AiSettings.apiKey = apiKey
+                            fetching = true
+                            modelMsg = null
+                            scope.launch {
+                                val r = runCatching { AiClient.listModels() }
+                                fetching = false
+                                r.onSuccess { list ->
+                                    models = list
+                                    modelMsg = null
+                                }.onFailure { e ->
+                                    models = null
+                                    modelMsg = e.message ?: "获取失败"
+                                }
+                            }
+                        },
+                    )
+                }
+                modelMsg?.let {
+                    Spacer(Modifier.height(4.dp))
+                    Text(it, fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFFC8432B))
+                }
+                models?.let { list ->
+                    Spacer(Modifier.height(6.dp))
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            "点一个填入（共 ${list.size} 个）",
+                            fontSize = 11.sp,
+                            color = colorScheme.onSurfaceVariantSummary,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        list.take(40).forEach { id ->
+                            val picked = id == model
+                            Text(
+                                id,
+                                fontSize = 13.sp,
+                                color = if (picked) colorScheme.primary else colorScheme.onSurface,
+                                fontWeight = if (picked) FontWeight.Medium else FontWeight.Normal,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        model = id
+                                        models = null
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                            )
+                        }
+                        if (list.size > 40) {
+                            Text(
+                                "还有 ${list.size - 40} 个没显示，直接手填也行",
+                                fontSize = 11.sp,
+                                color = colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    }
+                }
+            }
             Field(
                 label = "API Key",
                 value = apiKey,
