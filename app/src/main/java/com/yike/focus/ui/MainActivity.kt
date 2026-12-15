@@ -695,8 +695,12 @@ fun MainScreen(
     // Miuix 的 CrossAxisInterceptor 会在 Initial pass 先消费水平拖动，日历里的子节点永远抢不到
     val onCalendarPage = visibleDestinations.getOrNull(settledPage) ==
         com.yike.focus.ui.component.bottombar.BottomBarDestination.Calendar
-    // 四象限里长按拖卡片时，临时也别让底栏翻页抢手势
-    val pagerLocked = com.yike.focus.ui.component.bottombar.PagerSwipeLock.blocked
+    // 四象限里要横拖卡片，这一页同样走原生手势（PagerSwipeLock 由 TodoScreen 按是否四象限设置）。
+    // 注意：不能在拖动过程中去改这个状态，改外层 pager 的参数会让重组把手势取消掉，卡片反而拖不动。
+    val onTodoPage = visibleDestinations.getOrNull(settledPage) ==
+        com.yike.focus.ui.component.bottombar.BottomBarDestination.Todo
+    val rawGesturePage = onCalendarPage ||
+        (onTodoPage && com.yike.focus.ui.component.bottombar.PagerSwipeLock.blocked)
 
     LaunchedEffect(settledPage) {
         onPageChanged(settledPage)
@@ -720,14 +724,14 @@ fun MainScreen(
                         .pagerGestureOverride(
                             pagerState = mainPagerState.pagerState,
                             mode = pagerMode,
-                            enabled = !onCalendarPage && !pagerLocked,
+                            enabled = !rawGesturePage,
                         )
                         .then(if (enableFloatingBottomBar && enableFloatingBottomBarBlur) Modifier.layerBackdrop(backdrop) else Modifier),
                     state = mainPagerState.pagerState,
                     beyondViewportPageCount = if (contentReady) 1 else 0,
                     overscrollEffect = null,
-                    userScrollEnabled = (!interceptPagerGestures || onCalendarPage) && !pagerLocked,
-                    pageNestedScrollConnection = if (interceptPagerGestures && !onCalendarPage) {
+                    userScrollEnabled = !interceptPagerGestures || rawGesturePage,
+                    pageNestedScrollConnection = if (interceptPagerGestures && !rawGesturePage) {
                         PagerGestureNestedScrollConnection
                     } else {
                         pageNestedScrollConnection(

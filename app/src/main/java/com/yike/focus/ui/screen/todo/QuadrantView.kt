@@ -60,10 +60,6 @@ fun QuadrantView(
     isDone: (Todo) -> Boolean = { false },
 ) {
     val rootOrigin = remember { mutableStateOf(Offset.Zero) }
-    // 万一拖动被系统打断没走到 onDragEnd，离开页面时也把底栏手势放开
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        onDispose { com.yike.focus.ui.component.bottombar.PagerSwipeLock.blocked = false }
-    }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val ghostHalfW = with(density) { 75.dp.toPx() }
     val ghostHalfH = with(density) { 24.dp.toPx() }
@@ -200,23 +196,13 @@ private fun QuadrantCell(
                         .background(colorScheme.surface)
                         .pointerInput(todo.id, todo.quadrant) {
                             detectDragGesturesAfterLongPress(
-                                onDragStart = {
-                                    // 拖动期间把底栏翻页手势关掉，免得横拖时被当成翻页
-                                    com.yike.focus.ui.component.bottombar.PagerSwipeLock.blocked = true
-                                    onDragStart(todo, it)
-                                },
+                                onDragStart = { onDragStart(todo, it) },
                                 onDrag = { change, amount ->
                                     change.consume()
                                     onDragMove(amount)
                                 },
-                                onDragEnd = {
-                                    com.yike.focus.ui.component.bottombar.PagerSwipeLock.blocked = false
-                                    onDragEnd(todo)
-                                },
-                                onDragCancel = {
-                                    com.yike.focus.ui.component.bottombar.PagerSwipeLock.blocked = false
-                                    onDragEnd(todo)
-                                },
+                                onDragEnd = { onDragEnd(todo) },
+                                onDragCancel = { onDragEnd(todo) },
                             )
                         }
                         .clickable { onStart(todo) }

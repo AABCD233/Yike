@@ -94,6 +94,14 @@ fun TodoScreen(
     var quadrantMode by remember {
         mutableStateOf(com.yike.focus.ui.component.bottombar.TabPrefs.quadrantView())
     }
+    // 四象限要横拖卡片：告诉外层 pager 这一页别用手势拦截（走原生手势），
+    // 否则横向拖动会被底栏翻页先抢走
+    androidx.compose.runtime.LaunchedEffect(quadrantMode) {
+        com.yike.focus.ui.component.bottombar.PagerSwipeLock.blocked = quadrantMode
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { com.yike.focus.ui.component.bottombar.PagerSwipeLock.blocked = false }
+    }
     var editing by remember { mutableStateOf<Todo?>(null) }
     var detailed by remember { mutableStateOf<Todo?>(null) }
     var deleting by remember { mutableStateOf<Todo?>(null) }
