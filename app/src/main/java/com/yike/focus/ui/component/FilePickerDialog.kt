@@ -60,11 +60,15 @@ fun FilePickerDialog(
             }
         )
     }
-    val entries = remember(dir) {
-        (dir.listFiles() ?: emptyArray())
-            .filter { it.isDirectory || it.name.lowercase().let { n -> AUDIO_ANY.any { n.endsWith(it) } } }
-            .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
+    // listFiles() 是 IO：目录里文件多的时候（下载、微信转发）在主线程列会卡一下
+    val entriesState by androidx.compose.runtime.produceState<List<java.io.File>>(emptyList(), dir) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            (dir.listFiles() ?: emptyArray())
+                .filter { it.isDirectory || it.name.lowercase().let { n -> AUDIO_ANY.any { n.endsWith(it) } } }
+                .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
+        }
     }
+    val entries = entriesState
 
     OverlayDialog(
         show = true,

@@ -42,11 +42,15 @@ fun FolderPickerDialog(
     onDismiss: () -> Unit,
 ) {
     var dir by remember { mutableStateOf(File(Environment.getExternalStorageDirectory().absolutePath)) }
-    val dirs = remember(dir) {
-        (dir.listFiles() ?: emptyArray())
-            .filter { it.isDirectory && !it.name.startsWith(".") }
-            .sortedBy { it.name.lowercase() }
+    // 列目录放 IO 线程，别在组合期同步读
+    val dirsState by androidx.compose.runtime.produceState<List<java.io.File>>(emptyList(), dir) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            (dir.listFiles() ?: emptyArray())
+                .filter { it.isDirectory && !it.name.startsWith(".") }
+                .sortedBy { it.name.lowercase() }
+        }
     }
+    val dirs = dirsState
 
     OverlayDialog(
         show = true,

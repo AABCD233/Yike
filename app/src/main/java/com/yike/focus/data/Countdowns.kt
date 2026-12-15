@@ -196,17 +196,25 @@ object Countdowns {
     fun dueNow(today: LocalDate = LocalDate.now()): List<Pair<Countdown, Int>> {
         val now = java.time.LocalTime.now()
         val result = mutableListOf<Pair<Countdown, Int>>()
-        all().forEach { c ->
-            val base = runCatching { LocalDate.parse(c.date) }.getOrNull() ?: return@forEach
-            c.reminders.forEach { offset ->
-                val fireDate = if (c.repeat == "NONE") base else c.nextDate(today)
-                if (fireDate.minusDays(offset.toLong()) != today) return@forEach
-                if (now.hour * 60 + now.minute < c.hour * 60 + c.minute) return@forEach
+        val firedKeys = mutableListOf<String>()
+        // 用显式循环：原来两层 forEach 里都写 return@forEach，很难看出跳的是哪一层
+        for (c in all()) {
+            val base = runCatching { LocalDate.parse(c.date) }.getOrNull() ?: continue
+            val fireDate = if (c.repeat == "NONE") base else c.nextDate(today)
+            for (offset in c.reminders) {
+                if (fireDate.minusDays(offset.toLong()) != today) continue
+                if (now.hour * 60 + now.minute < c.hour * 60 + c.minute) continue
                 val key = "cd_fired_${c.id}_${offset}_$today"
-                if (prefs.getBoolean(key, false)) return@forEach
-                prefs.edit().putBoolean(key, true).apply()
+                if (prefs.getBoolean(key, false)) continue
+                firedKeys += key
                 result += c to offset
             }
+        }
+        // 批量写一次，别每个提醒 edit().apply() 一次
+        if (firedKeys.isNotEmpty()) {
+            val e = prefs.edit()
+            firedKeys.forEach { e.putBoolean(it, true) }
+            e.apply()
         }
         return result
     }
