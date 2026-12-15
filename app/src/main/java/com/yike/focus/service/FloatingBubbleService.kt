@@ -137,13 +137,10 @@ class FloatingBubbleService : Service() {
         }
         val view = bubble ?: return
         view.text = timerText()
-        // 在自己 App 里不需要悬浮球，切出去才显示
-        val am = getSystemService(android.app.ActivityManager::class.java)
-        val myPid = android.os.Process.myPid()
-        val inForeground = am?.runningAppProcesses
-            ?.firstOrNull { it.pid == myPid }
-            ?.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-        val visible = !com.yike.focus.data.AppState.foreground && !inForeground
+        // 在自己 App 里不需要悬浮球，切出去才显示。
+        // 以前每秒还去问 ActivityManager 当前进程的 importance（binder 调用，而且多数机型拿不到），
+        // 直接用 AppState 记的前后台就够了
+        val visible = !com.yike.focus.data.AppState.foreground
         view.visibility = if (visible) View.VISIBLE else View.GONE
     }
 

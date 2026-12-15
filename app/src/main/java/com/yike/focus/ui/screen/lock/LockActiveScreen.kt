@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -78,16 +79,25 @@ fun LockActiveScreen(onExit: () -> Unit) {
     var confirmQuit by remember { mutableStateOf(false) }
     var bgIndex by remember { mutableIntStateOf(LockSettings.bgPreset) }
     var bgImage by remember { mutableStateOf(LockSettings.imagePath) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.GetContent(),
     ) { uri ->
         uri ?: return@rememberLauncherForActivityResult
-        runCatching {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching
-            val file = java.io.File(context.filesDir, "lock_bg_${System.currentTimeMillis()}.jpg")
-            file.writeBytes(bytes)
-            LockSettings.imagePath = file.absolutePath
-            bgImage = file.absolutePath
+        // 读写整张图放 IO 线程
+        scope.launch {
+            runCatching {
+                val path = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val file = java.io.File(context.filesDir, "lock_bg_${System.currentTimeMillis()}.jpg")
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        file.outputStream().use { out -> input.copyTo(out) }
+                    }
+                    LockSettings.imagePath = file.absolutePath
+                    file.absolutePath
+                }
+                bgImage = path
+                bgIndex = -1
+            }
         }
     }
 

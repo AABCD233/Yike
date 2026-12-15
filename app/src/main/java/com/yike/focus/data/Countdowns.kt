@@ -39,17 +39,33 @@ data class Countdown(
                 d
             }
             "MONTHLY" -> {
-                var d = base
-                while (d.isBefore(today)) d = d.plusMonths(1)
+                // 逐月 plusMonths 会在 31 号/2 月被截断后永久漂移（1/31→2/28→3/28），
+                // 改成直接按月份差算，并把日期夹到目标月的最后一天
+                val months = ChronoUnit.MONTHS.between(base, today).toInt()
+                var d = addMonthsKeepingDay(base, months)
+                if (d.isBefore(today)) d = addMonthsKeepingDay(base, months + 1)
                 d
             }
             "YEARLY" -> {
-                var d = base
-                while (d.isBefore(today)) d = d.plusYears(1)
+                val years = ChronoUnit.YEARS.between(base, today).toInt()
+                var d = addYearsKeepingDay(base, years)
+                if (d.isBefore(today)) d = addYearsKeepingDay(base, years + 1)
                 d
             }
             else -> base
         }
+    }
+
+    private fun addMonthsKeepingDay(base: LocalDate, months: Int): LocalDate {
+        val ym = java.time.YearMonth.from(base).plusMonths(months.toLong())
+        return ym.atDay(base.dayOfMonth.coerceAtMost(ym.lengthOfMonth()))
+    }
+
+    private fun addYearsKeepingDay(base: LocalDate, years: Int): LocalDate {
+        val y = base.year + years
+        val m = base.monthValue
+        val last = java.time.YearMonth.of(y, m).lengthOfMonth()
+        return LocalDate.of(y, m, base.dayOfMonth.coerceAtMost(last))
     }
 
     fun daysLeft(today: LocalDate = LocalDate.now()): Long =

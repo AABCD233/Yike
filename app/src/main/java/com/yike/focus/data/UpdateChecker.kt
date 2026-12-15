@@ -164,8 +164,12 @@ object UpdateChecker {
         conn.setRequestProperty("Accept", "application/vnd.github+json")
         conn.connectTimeout = 8000
         conn.readTimeout = 8000
-        if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
-        return conn.inputStream.bufferedReader().use { it.readText() }
+        try {
+            if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
+            return conn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
     }
 
     /** 下载到 cacheDir/update/app.apk，带进度 */
@@ -207,6 +211,8 @@ object UpdateChecker {
                 if (written < 1024) error("文件太小，可能不是安装包")
                 withContext(Dispatchers.Main) { install(context, dest) }
             } catch (e: Exception) {
+                // 下载中断别留半个 apk
+                runCatching { File(context.cacheDir, "update/app.apk").delete() }
                 error.value = e.message ?: "下载失败"
                 postToast(toast, "下载失败：${e.message ?: "网络错误"}")
             } finally {

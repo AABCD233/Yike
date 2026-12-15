@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.data.BoostSettings
@@ -120,17 +121,23 @@ fun FocusScreen(navController: Navigator) {
     var quote by remember { mutableStateOf(Quotes.cached()) }
     var quoteFrom by remember { mutableStateOf(Quotes.cachedFrom()) }
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pickBg = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) {
-            runCatching {
-                val file = java.io.File(context.filesDir, "focus_bg_${System.currentTimeMillis()}.jpg")
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    file.outputStream().use { out -> input.copyTo(out) }
+            // 拷贝图片放 IO 线程：相册 Uri 可能是云盘/大图，主线程拷贝会卡顿甚至 ANR
+            scope.launch {
+                runCatching {
+                    val file = java.io.File(context.filesDir, "focus_bg_${System.currentTimeMillis()}.jpg")
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            file.outputStream().use { out -> input.copyTo(out) }
+                        }
+                    }
+                    FocusLook.setImageOf(activeTodoId, file.absolutePath)
+                    FocusLook.setPresetOf(activeTodoId, 4)
+                    bgImage = file.absolutePath
+                    bgPreset = -1
                 }
-                FocusLook.setImageOf(activeTodoId, file.absolutePath)
-                FocusLook.setPresetOf(activeTodoId, 4)
-                bgImage = file.absolutePath
-                bgPreset = -1
             }
         }
     }

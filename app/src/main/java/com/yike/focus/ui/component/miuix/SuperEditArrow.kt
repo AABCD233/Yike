@@ -108,14 +108,14 @@ private fun EditDialog(
                     text = stringResource(R.string.confirm),
                     onClick = {
                         onDismissRequest()
-                        with(filter.getInputValue().text) {
-                            if (isEmpty()) {
-                                onValueChange(0)
-                                filter.setInputValue("0")
-                            } else {
-                                onValueChange(this@with.toInt())
-                            }
-
+                        val text = filter.getInputValue().text
+                        // 用户可能粘贴了非数字或超出 Int 范围的内容，toInt() 会直接崩
+                        val parsed = text.toIntOrNull()
+                        if (parsed == null) {
+                            onValueChange(0)
+                            filter.setInputValue("0")
+                        } else {
+                            onValueChange(parsed)
                         }
                     },
                     modifier = Modifier.weight(1f),

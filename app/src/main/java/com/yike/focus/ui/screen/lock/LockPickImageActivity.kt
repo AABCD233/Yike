@@ -26,15 +26,17 @@ class LockPickImageActivity : ComponentActivity() {
                     finish()
                     return@rememberLauncherForActivityResult
                 }
-                runCatching {
-                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    if (bytes != null) {
+                // 透明中转页：拷贝放后台线程，做完再 finish，别在主线程读大图
+                Thread {
+                    runCatching {
                         val file = java.io.File(filesDir, "lock_bg_${System.currentTimeMillis()}.jpg")
-                        file.writeBytes(bytes)
+                        contentResolver.openInputStream(uri)?.use { input ->
+                            file.outputStream().use { out -> input.copyTo(out) }
+                        }
                         LockSettings.imagePath = file.absolutePath
                     }
-                }
-                finish()
+                    runOnUiThread { finish() }
+                }.start()
             }
             LaunchedEffect(Unit) { launcher.launch("image/*") }
             Box(modifier = Modifier.fillMaxSize().background(Color.Transparent))

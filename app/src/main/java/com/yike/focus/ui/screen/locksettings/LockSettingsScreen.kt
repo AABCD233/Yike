@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.data.FocusLook
@@ -38,6 +39,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 fun LockSettingsScreen() {
     var allowWhite by remember { mutableStateOf(LockSettings.allowWhitelist) }
     var bg by remember { mutableIntStateOf(LockSettings.bgPreset) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var allowQuit by remember { mutableStateOf(LockSettings.allowQuit) }
 
     Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
@@ -79,11 +81,18 @@ fun LockSettingsScreen() {
                     contract = androidx.activity.result.contract.ActivityResultContracts.GetContent(),
                 ) { uri ->
                     uri ?: return@rememberLauncherForActivityResult
-                    runCatching {
-                        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching
-                        val file = java.io.File(ctx.filesDir, "lock_bg_${System.currentTimeMillis()}.jpg")
-                        file.writeBytes(bytes)
-                        LockSettings.imagePath = file.absolutePath
+                    // 读整张图写文件放 IO 线程，主线程会卡甚至 OOM
+                    scope.launch {
+                        runCatching {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                val file = java.io.File(ctx.filesDir, "lock_bg_${System.currentTimeMillis()}.jpg")
+                                ctx.contentResolver.openInputStream(uri)?.use { input ->
+                                    file.outputStream().use { out -> input.copyTo(out) }
+                                }
+                                LockSettings.imagePath = file.absolutePath
+                            }
+                            bg = -1
+                        }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

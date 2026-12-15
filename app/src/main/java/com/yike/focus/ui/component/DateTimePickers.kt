@@ -31,15 +31,18 @@ fun YikeDatePickerDialog(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
-                state.selectedDateMillis?.let { millis ->
-                    onPick(
-                        Instant.ofEpochMilli(millis)
-                            .atZone(ZoneId.systemDefault()).toLocalDate().toString()
-                    )
-                }
-                onDismiss()
-            }) { Text("确定") }
+            TextButton(
+                enabled = state.selectedDateMillis != null,   // 没选日期就别让点确定（以前点了会直接关掉，像没生效）
+                onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        onPick(
+                            Instant.ofEpochMilli(millis)
+                                .atZone(ZoneId.systemDefault()).toLocalDate().toString()
+                        )
+                    }
+                    onDismiss()
+                },
+            ) { Text("确定") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("取消") }

@@ -194,7 +194,7 @@ private fun QuadrantCell(
                         .onGloballyPositioned { onCardPositioned(todo, it.boundsInRoot().topLeft) }
                         .clip(RoundedCornerShape(10.dp))
                         .background(colorScheme.surface)
-                        .pointerInput(todo.id) {
+                        .pointerInput(todo.id, todo.quadrant) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { onDragStart(todo, it) },
                                 onDrag = { change, amount ->

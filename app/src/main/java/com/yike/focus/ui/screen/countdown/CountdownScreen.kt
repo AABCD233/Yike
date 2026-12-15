@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.data.Countdown
@@ -88,28 +89,34 @@ fun CountdownScreen(navController: Navigator) {
         bgFor = null
     }
 
+    val bgScope = androidx.compose.runtime.rememberCoroutineScope()
     val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
     ) { uri: android.net.Uri? ->
         val target = bgFor
         if (uri != null && target != null) {
-            runCatching {
-                val dir = java.io.File(context.filesDir, "countdown_bg").apply { mkdirs() }
-                val raw = java.io.File(context.cacheDir, "countdown_crop_input.jpg")
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    raw.outputStream().use { out -> input.copyTo(out) }
+            bgScope.launch {
+                runCatching {
+                    val dir = java.io.File(context.filesDir, "countdown_bg").apply { mkdirs() }
+                    val raw = java.io.File(context.cacheDir, "countdown_crop_input.jpg")
+                    // 拷贝相册图片放 IO 线程
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            raw.outputStream().use { out -> input.copyTo(out) }
+                        }
+                    }
+                    val outFile = java.io.File(dir, "cd_${target.id}_${System.currentTimeMillis()}.jpg")
+                    cropLauncher.launch(
+                        android.content.Intent(context, com.yike.focus.ui.screen.crop.CropImageActivity::class.java)
+                            .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_INPUT, raw.absolutePath)
+                            .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
+                            .putExtra(
+                                com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO,
+                                com.yike.focus.data.CardRatio.ofCountdown(target.id)
+                                    ?: ((context.resources.configuration.screenWidthDp - 32f) / 76f),
+                            )
+                    )
                 }
-                val outFile = java.io.File(dir, "cd_${target.id}_${System.currentTimeMillis()}.jpg")
-                cropLauncher.launch(
-                    android.content.Intent(context, com.yike.focus.ui.screen.crop.CropImageActivity::class.java)
-                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_INPUT, raw.absolutePath)
-                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
-                        .putExtra(
-                            com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO,
-                            com.yike.focus.data.CardRatio.ofCountdown(target.id)
-                                ?: ((context.resources.configuration.screenWidthDp - 32f) / 76f),
-                        )
-                )
             }
         } else {
             bgFor = null

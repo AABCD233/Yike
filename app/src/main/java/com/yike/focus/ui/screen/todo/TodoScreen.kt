@@ -65,6 +65,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.data.FocusTimer
@@ -118,26 +119,32 @@ fun TodoScreen(
         bgFor = null
     }
 
+    val bgScope = androidx.compose.runtime.rememberCoroutineScope()
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         val todo = bgFor
         if (uri != null && todo != null) {
-            runCatching {
-                val dir = File(context.filesDir, "todo_bg").apply { mkdirs() }
-                val raw = File(context.cacheDir, "crop_input.jpg")
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    raw.outputStream().use { output -> input.copyTo(output) }
+            bgScope.launch {
+                runCatching {
+                    val dir = File(context.filesDir, "todo_bg").apply { mkdirs() }
+                    val raw = File(context.cacheDir, "crop_input.jpg")
+                    // 拷贝相册图片放 IO 线程，大图在主线程拷贝会卡顿/ANR
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            raw.outputStream().use { output -> input.copyTo(output) }
+                        }
+                    }
+                    val outFile = File(dir, "todo_${todo.id}_${System.currentTimeMillis()}.jpg")
+                    cropLauncher.launch(
+                        android.content.Intent(context, com.yike.focus.ui.screen.crop.CropImageActivity::class.java)
+                            .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_INPUT, raw.absolutePath)
+                            .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
+                            .putExtra(
+                                com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO,
+                                com.yike.focus.data.CardRatio.of(todo.id)
+                                    ?: cardRatio(context),
+                            )
+                    )
                 }
-                val outFile = File(dir, "todo_${todo.id}_${System.currentTimeMillis()}.jpg")
-                cropLauncher.launch(
-                    android.content.Intent(context, com.yike.focus.ui.screen.crop.CropImageActivity::class.java)
-                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_INPUT, raw.absolutePath)
-                        .putExtra(com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_OUTPUT, outFile.absolutePath)
-                        .putExtra(
-                            com.yike.focus.ui.screen.crop.CropImageActivity.EXTRA_RATIO,
-                            com.yike.focus.data.CardRatio.of(todo.id)
-                                ?: cardRatio(context),
-                        )
-                )
             }
             return@rememberLauncherForActivityResult
         }

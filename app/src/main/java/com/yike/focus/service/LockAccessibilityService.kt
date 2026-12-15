@@ -22,11 +22,17 @@ class LockAccessibilityService : AccessibilityService() {
         instance = this
     }
 
+    private var lastActionAt = 0L
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
         ) return
+        // 事件很密（一次切应用能打好几个），不加节流会反复拉锁机页造成闪烁
+        val now = System.currentTimeMillis()
+        if (now - lastActionAt < 500) return
+        lastActionAt = now
 
         val locking = isLocking()
         val focusGuard = !locking &&

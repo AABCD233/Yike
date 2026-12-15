@@ -330,6 +330,8 @@ private fun MarkdownWebView(
                                 val charset = contentTypes.getOrNull(1)?.split(EQUALS_SPLIT)?.getOrNull(1) ?: "utf-8"
                                 WebResourceResponse(mimeType, charset, reply.body.byteStream())
                             } catch (e: IOException) {
+                                // 请求异常时把这次 call 取消掉，否则连接会一直挂着
+                                runCatching { call.cancel() }
                                 Log.e("GithubMarkdown", "Resource load failed", e)
                                 WebResourceResponse(
                                     "text/html", "utf-8",
