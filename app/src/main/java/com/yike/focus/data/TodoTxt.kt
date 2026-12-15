@@ -157,7 +157,7 @@ object TodoTxt {
 
     /** 真正写入数据库；已存在的清单按名称合并。返回导入条数 */
     fun import(items: List<Item>): Int {
-        val existingSets = TodoStore.todoSets().associateBy { it.name }
+        val existingSets = TodoStore.todoSets().associateBy { it.name }.toMutableMap()
         var count = 0
         items.forEach { item ->
             val setName = item.project
