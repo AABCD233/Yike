@@ -26,6 +26,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -314,11 +317,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                         2 -> "深度思考 中"
                         else -> "深度思考 高"
                     }
-                    Text(
-                        depthLabel,
-                        fontSize = 12.sp,
-                        fontWeight = if (depth > 0) FontWeight.Medium else FontWeight.Normal,
-                        color = if (depth > 0) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
+                    Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(14.dp))
                             .background(
@@ -330,7 +329,22 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                                 AiSettings.thinkingDepth = depth
                             }
                             .padding(horizontal = 12.dp, vertical = 7.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Psychology,
+                            contentDescription = null,
+                            tint = if (depth > 0) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            depthLabel,
+                            fontSize = 12.sp,
+                            fontWeight = if (depth > 0) FontWeight.Medium else FontWeight.Normal,
+                            color = if (depth > 0) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
                     val canSend = !sending && input.isNotBlank()
                     Box(
@@ -449,16 +463,29 @@ private fun Bubble(
                         }
                     }
                 }
-                // 底部操作：复制 / 重新生成
+                // 底部操作：复制 / 重新生成（图标，跟 DS 一样）
                 if (onCopy != null || onRegenerate != null) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (onCopy != null) {
-                            TextButton(text = "复制", onClick = onCopy)
+                            IconButton(onClick = onCopy, modifier = Modifier.size(34.dp)) {
+                                Icon(
+                                    Icons.Rounded.ContentCopy,
+                                    contentDescription = "复制",
+                                    tint = colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.size(17.dp),
+                                )
+                            }
                         }
                         if (onRegenerate != null) {
-                            Spacer(Modifier.width(4.dp))
-                            TextButton(text = "重新生成", onClick = onRegenerate)
+                            IconButton(onClick = onRegenerate, modifier = Modifier.size(34.dp)) {
+                                Icon(
+                                    Icons.Rounded.Refresh,
+                                    contentDescription = "重新生成",
+                                    tint = colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                         }
                     }
                 }

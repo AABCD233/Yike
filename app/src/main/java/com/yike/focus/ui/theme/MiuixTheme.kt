@@ -63,7 +63,9 @@ fun MiuixTemplateTheme(
     // 用 Colors.copy() 覆盖（setter 是 internal，copy 是官方给的覆盖入口），
     // 覆盖所有「压在深色/中性底上的文字」令牌，避免还有漏网的白字。
     val baseColors = controller.currentColors()
-    val tunedColors = remember(darkTheme) {
+    // 注意：这里必须把 appSettings 也当 key。只按 darkTheme 缓存的话，
+    // 切换 monet / 换主色 / 换配色风格时颜色不会重算，界面要等重启才变。
+    val tunedColors = remember(darkTheme, appSettings) {
         if (!darkTheme) {
             baseColors
         } else {

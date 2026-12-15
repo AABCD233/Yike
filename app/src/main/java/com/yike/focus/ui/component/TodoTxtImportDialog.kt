@@ -42,6 +42,10 @@ fun TodoTxtImportDialog(
         }
     }
     val count = selected.count { it }
+    // 对话框内容区在平板上会被裁到窗口 2/3 高，条目一多就把按钮挤出去了。
+    // 列表高度按屏幕比例封顶，按钮始终留在可见区域。
+    val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    val listMax = (screenH * 0.32f).coerceIn(180.dp, 360.dp)
 
     OverlayDialog(
         show = true,
@@ -50,7 +54,7 @@ fun TodoTxtImportDialog(
         onDismissRequest = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = listMax)) {
                 items(items.size) { index ->
                     val item = items[index]
                     Row(
