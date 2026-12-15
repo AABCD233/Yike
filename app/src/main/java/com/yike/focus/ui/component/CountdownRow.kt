@@ -106,8 +106,9 @@ private fun CountdownEditor(
     onSave: (Countdown) -> Unit,
     onDelete: () -> Unit,
 ) {
-    var title by remember { mutableStateOf(initial?.title ?: "") }
-    var date by remember {
+    // 必须按 initial.id 做 key：不然编辑下一条时会沿用上一条的标题/日期
+    var title by remember(initial?.id) { mutableStateOf(initial?.title ?: "") }
+    var date by remember(initial?.id) {
         mutableStateOf(initial?.date ?: java.time.LocalDate.now().plusDays(30).toString())
     }
 

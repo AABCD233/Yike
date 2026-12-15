@@ -211,7 +211,9 @@ fun FloatingBottomBar(
         }
     }
 
-    var currentIndex by remember(selectedIndex) { mutableIntStateOf(selectedIndex()) }
+    // 不要用 selectedIndex 做 remember key：它是 lambda，父级每次重组都是新实例，
+    // 会把 currentIndex 重置并重复触发 onSelected。同步交给下面的 snapshotFlow。
+    var currentIndex by remember { mutableIntStateOf(selectedIndex()) }
 
     class DampedDragAnimationHolder {
         var instance: DampedDragAnimation? = null

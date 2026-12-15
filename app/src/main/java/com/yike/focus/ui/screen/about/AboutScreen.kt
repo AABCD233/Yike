@@ -22,7 +22,8 @@ fun AboutScreen() {
         title = stringResource(R.string.about),
         appName = stringResource(R.string.app_name),
         versionName = BuildConfig.VERSION_NAME,
-        links = extractLinks(htmlString),
+        // Html.fromHtml 每次重组都解析一遍，结果不会变，缓存一下
+        links = androidx.compose.runtime.remember(htmlString) { extractLinks(htmlString) },
     )
     val actions = AboutScreenActions(
         onBack = dropUnlessResumed { navigator.pop() },

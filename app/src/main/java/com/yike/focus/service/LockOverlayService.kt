@@ -434,14 +434,22 @@ private fun OverlayIcon(
     }
 }
 
-private fun now(): String = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+// 这几个每秒都会被重组调用一次，别每次都 new 格式化器；
+// DateTimeFormatter 是不可变的，线程安全，可以当常量放着
+private val TIME_FMT = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")
+private val DATE_FMT = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd EEEE", java.util.Locale.CHINA)
+private val HHMM_FMT = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
 
-private fun dateText(): String = SimpleDateFormat("yyyy-MM-dd EEEE", Locale.CHINA).format(Date())
+private fun now(): String = java.time.LocalTime.now().format(TIME_FMT)
+
+private fun dateText(): String = java.time.LocalDate.now().format(DATE_FMT)
 
 private fun periodText(): String {
     val st = FocusTimer.state.value ?: return ""
-    val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
-    return "${fmt.format(Date(st.startWall))} - ${fmt.format(Date(st.startWall + st.totalSeconds * 1000L))}"
+    val zone = java.time.ZoneId.systemDefault()
+    val start = java.time.Instant.ofEpochMilli(st.startWall).atZone(zone)
+    val end = java.time.Instant.ofEpochMilli(st.startWall + st.totalSeconds * 1000L).atZone(zone)
+    return "${start.format(HHMM_FMT)} - ${end.format(HHMM_FMT)}"
 }
 
 private fun remainText(): String {

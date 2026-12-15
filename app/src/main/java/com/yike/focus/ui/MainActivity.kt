@@ -222,13 +222,19 @@ class MainActivity : ComponentActivity() {
                     celebrateReady = celebratePending
                 }
             }
-            val openFocus = intent?.getBooleanExtra(EXTRA_OPEN_FOCUS, false) == true
-            LaunchedEffect(openFocus) {
-                if (openFocus) navigator.push(Route.Focus)
-            }
-            val showFinish = intent?.getBooleanExtra(EXTRA_SHOW_FINISH, false) == true
-            LaunchedEffect(showFinish) {
-                if (showFinish) navigator.push(Route.Finish)
+            // 用 intentState 当 key：onNewIntent 里 setIntent 之后要重新读，
+            // 以前读的是普通变量，第二次通知点进来不会再跳转（而且 extra 没清会重复触发）
+            val intentTick by intentState.collectAsStateWithLifecycle()
+            LaunchedEffect(intentTick) {
+                val i = intent ?: return@LaunchedEffect
+                if (i.getBooleanExtra(EXTRA_OPEN_FOCUS, false)) {
+                    i.removeExtra(EXTRA_OPEN_FOCUS)
+                    navigator.push(Route.Focus)
+                }
+                if (i.getBooleanExtra(EXTRA_SHOW_FINISH, false)) {
+                    i.removeExtra(EXTRA_SHOW_FINISH)
+                    navigator.push(Route.Finish)
+                }
             }
             val runningFocus by FocusTimer.state.collectAsStateWithLifecycle()
             val context = LocalContext.current
@@ -578,13 +584,17 @@ private fun AppForegroundTracker() {
 private fun DesktopGuard() {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val handler = androidx.compose.runtime.remember {
+        android.os.Handler(android.os.Looper.getMainLooper())
+    }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event != Lifecycle.Event.ON_STOP) return@LifecycleEventObserver
             val running = FocusTimer.state.value ?: return@LifecycleEventObserver
             if (running.kind != "focus" || running.isPaused) return@LifecycleEventObserver
             if (!com.yike.focus.data.BoostSettings.blockDesktop) return@LifecycleEventObserver
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            handler.removeCallbacksAndMessages(null)   // 上一次的还没跑就丢掉，避免重复
+            handler.postDelayed({
                 val foreground = com.yike.focus.data.AppGuard.foregroundApp() ?: return@postDelayed
                 val pkg = foreground.first
                 val onHome = pkg == com.yike.focus.data.AppGuard.homePackage()
@@ -606,7 +616,10 @@ private fun DesktopGuard() {
             }, 800)
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            handler.removeCallbacksAndMessages(null)
+        }
     }
 }
 
@@ -615,13 +628,17 @@ private fun DesktopGuard() {
 private fun FocusLeavingReminder() {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val handler = androidx.compose.runtime.remember {
+        android.os.Handler(android.os.Looper.getMainLooper())
+    }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
                 val running = FocusTimer.state.value
                 if (running != null && running.kind == "focus" && !running.isPaused) {
                     // 20 秒后再看一眼前台应用：如果用户在白名单应用里，就别打扰
-                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    handler.removeCallbacksAndMessages(null)
+                    handler.postDelayed({
                         val pkg = com.yike.focus.data.AppGuard.foregroundPackage()
                         val allowed = pkg == null ||
                             com.yike.focus.data.AppGuard.isExempt(pkg) ||
@@ -632,7 +649,10 @@ private fun FocusLeavingReminder() {
             }
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            handler.removeCallbacksAndMessages(null)
+        }
     }
 }
 

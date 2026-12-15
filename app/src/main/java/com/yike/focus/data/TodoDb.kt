@@ -420,6 +420,15 @@ object TodoStore {
         db.update("todo", values, "set_id = ?", arrayOf(id.toString()))
     }
 
+    /** 每个待办集里有多少待办：一次 GROUP BY 拿完，列表里不用每条查一次 */
+    fun todoCountsBySet(): Map<Long, Int> {
+        val out = HashMap<Long, Int>()
+        db.rawQuery("SELECT set_id, COUNT(*) FROM todo WHERE set_id IS NOT NULL GROUP BY set_id", null).use { c ->
+            while (c.moveToNext()) out[c.getLong(0)] = c.getInt(1)
+        }
+        return out
+    }
+
     fun countTodoInSet(setId: Long): Int {
         db.rawQuery("SELECT COUNT(*) FROM todo WHERE set_id = ?", arrayOf(setId.toString())).use { c ->
             return if (c.moveToFirst()) c.getInt(0) else 0

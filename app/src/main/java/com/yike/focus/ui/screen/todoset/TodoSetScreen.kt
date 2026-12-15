@@ -72,6 +72,8 @@ private val setColors = listOf(
 @Composable
 fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
     var sets by remember { mutableStateOf(TodoStore.todoSets()) }
+    // 每条待办集里有多少待办：以前是在列表项里直接查库（每次重组都查），现在一次算好
+    val setCounts = remember(sets, refresh) { TodoStore.todoCountsBySet() }
     var refresh by remember { mutableIntStateOf(0) }
     var expandedId by remember { mutableStateOf<Long?>(null) }
     var menuSet by remember { mutableStateOf<TodoSet?>(null) }
@@ -185,7 +187,7 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(set.name, fontSize = 16.sp, color = colorScheme.onSurface)
                                     Text(
-                                        "${TodoStore.countTodoInSet(set.id)} 个待办 · 休息 ${set.restMin} 分",
+                                        "${setCounts[set.id] ?: 0} 个待办 · 休息 ${set.restMin} 分",
                                         fontSize = 12.sp,
                                         color = colorScheme.onSurfaceVariantSummary,
                                     )

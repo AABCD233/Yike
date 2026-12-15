@@ -173,7 +173,8 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         requestReply()
     }
 
-    LaunchedEffect(messages.size) {
+    // 用 size + 最后一条内容当 key：重新生成时 size 可能不变，光看 size 不会滚到底
+    LaunchedEffect(messages.size, messages.lastOrNull()?.content) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
     }
 

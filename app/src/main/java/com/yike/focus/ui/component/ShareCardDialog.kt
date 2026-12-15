@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -75,23 +76,27 @@ fun ShareCardDialog() {
     LaunchedEffect(Unit) { quote = Quotes.fetchShort(28) }
 
     val d = LocalDate.ofEpochDay(date.toLong())
-    val data = remember(date, range) {
-        val (from, to) = when (range) {
-            0 -> TodoStore.dayStartMillis(d) to TodoStore.dayEndMillis(d)
-            1 -> TodoStore.dayStartMillis(d.minusDays(6)) to TodoStore.dayEndMillis(d)
-            else -> TodoStore.dayStartMillis(d.withDayOfMonth(1)) to TodoStore.dayEndMillis(d)
+    // 统计查询放 IO 线程：以前是在 remember 里查库（6 次查询全在主线程）
+    val dataState by produceState<CardData?>(null, date, range) {
+        value = withContext(Dispatchers.IO) {
+            val (from, to) = when (range) {
+                0 -> TodoStore.dayStartMillis(d) to TodoStore.dayEndMillis(d)
+                1 -> TodoStore.dayStartMillis(d.minusDays(6)) to TodoStore.dayEndMillis(d)
+                else -> TodoStore.dayStartMillis(d.withDayOfMonth(1)) to TodoStore.dayEndMillis(d)
+            }
+            val day = TodoStore.summary(TodoStore.dayStartMillis(d), TodoStore.dayEndMillis(d))
+            val rangeSum = TodoStore.summary(from, to)
+            CardData(
+                dayCount = day.count,
+                daySeconds = day.seconds,
+                rangeSeconds = rangeSum.seconds,
+                byTitle = TodoStore.secondsByTitle(from, to),
+                activeDays = TodoStore.activeDays(),
+                streak = TodoStore.streakDays(),
+            )
         }
-        val day = TodoStore.summary(TodoStore.dayStartMillis(d), TodoStore.dayEndMillis(d))
-        val rangeSum = TodoStore.summary(from, to)
-        CardData(
-            dayCount = day.count,
-            daySeconds = day.seconds,
-            rangeSeconds = rangeSum.seconds,
-            byTitle = TodoStore.secondsByTitle(from, to),
-            activeDays = TodoStore.activeDays(),
-            streak = TodoStore.streakDays(),
-        )
     }
+    val data = dataState ?: EMPTY_CARD
 
     val graphicsLayer = rememberGraphicsLayer()
     val total = data.byTitle.sumOf { it.second }
@@ -219,7 +224,9 @@ fun ShareCardDialog() {
                     onClick = {
                         scope.launch {
                             val bmp = withContext(Dispatchers.Main) { graphicsLayer.toImageBitmap() }
-                            saveToGallery(context, bmp)
+                            // 裁圆角/PNG 压缩/写文件都比较重，放 IO 线程；Toast 必须回主线程
+                            val msg = withContext(Dispatchers.IO) { saveToGallery(context, bmp) }
+                            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier.weight(1f),
@@ -229,7 +236,16 @@ fun ShareCardDialog() {
                     onClick = {
                         scope.launch {
                             val bmp = withContext(Dispatchers.Main) { graphicsLayer.toImageBitmap() }
-                            shareImage(context, bmp)
+                            val r = withContext(Dispatchers.IO) { shareImage(context, bmp) }
+                            val intent = r.getOrNull()
+                            if (intent != null) {
+                                context.startActivity(intent)
+                            } else {
+                                android.widget.Toast.makeText(
+                                    context, "分享失败：${r.exceptionOrNull()?.message}",
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            }
                         }
                     },
                     modifier = Modifier.weight(1f),
@@ -239,6 +255,8 @@ fun ShareCardDialog() {
         }
     }
 }
+
+private val EMPTY_CARD = CardData(0, 0, 0, emptyList(), 0, 0)
 
 private data class CardData(
     val dayCount: Int,
@@ -319,37 +337,35 @@ private fun rounded(bitmap: ImageBitmap, radiusPx: Float): Bitmap {
     return out
 }
 
-private fun saveToGallery(context: Context, bitmap: ImageBitmap) {
-    runCatching {
-        val roundedBmp = rounded(bitmap, with(context.resources.displayMetrics) { 20 * density })
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "yike_${System.currentTimeMillis()}.png")
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/一刻")
-        }
-        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("无法创建文件")
-        context.contentResolver.openOutputStream(uri)?.use { out ->
-            roundedBmp.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
-        Toast.makeText(context, "已保存到相册", Toast.LENGTH_SHORT).show()
-    }.onFailure { Toast.makeText(context, "保存失败：${it.message}", Toast.LENGTH_SHORT).show() }
-}
+/** 返回给用户看的结果文字（Toast 由调用方在主线程弹，IO 线程弹 Toast 会崩） */
+private fun saveToGallery(context: Context, bitmap: ImageBitmap): String = runCatching {
+    val roundedBmp = rounded(bitmap, with(context.resources.displayMetrics) { 20 * density })
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, "yike_${System.currentTimeMillis()}.png")
+        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/一刻")
+    }
+    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("无法创建文件")
+    context.contentResolver.openOutputStream(uri)?.use { out ->
+        roundedBmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+    }
+    "已保存到相册"
+}.getOrElse { "保存失败：${it.message}" }
 
-private fun shareImage(context: Context, bitmap: ImageBitmap) {
-    runCatching {
-        val roundedBmp = rounded(bitmap, with(context.resources.displayMetrics) { 20 * density })
-        val dir = File(context.cacheDir, "share").apply { mkdirs() }
-        val file = File(dir, "yike_card.png")
-        FileOutputStream(file).use { out ->
-            roundedBmp.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
-        val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(Intent.createChooser(intent, "分享打卡卡片").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }.onFailure { Toast.makeText(context, "分享失败：${it.message}", Toast.LENGTH_SHORT).show() }
+/** 准备好分享用的 Intent（startActivity 交给主线程做） */
+private fun shareImage(context: Context, bitmap: ImageBitmap): Result<Intent> = runCatching {
+    val roundedBmp = rounded(bitmap, with(context.resources.displayMetrics) { 20 * density })
+    val dir = File(context.cacheDir, "share").apply { mkdirs() }
+    val file = File(dir, "yike_card.png")
+    FileOutputStream(file).use { out ->
+        roundedBmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+    }
+    val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "image/png"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    Intent.createChooser(intent, "分享打卡卡片").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }

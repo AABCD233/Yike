@@ -30,6 +30,8 @@ class ReminderService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
+    // onStartCommand 也会直接调 tick()，和循环里的那次可能撞上（重复通知/重复锁机）
+    private val tickLock = kotlinx.coroutines.sync.Mutex()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -52,6 +54,15 @@ class ReminderService : Service() {
     }
 
     private fun tick() {
+        if (!tickLock.tryLock()) return
+        try {
+            tickLocked()
+        } finally {
+            tickLock.unlock()
+        }
+    }
+
+    private fun tickLocked() {
         // 常驻服务同时负责定时锁机
         run {
             val cal = java.util.Calendar.getInstance()

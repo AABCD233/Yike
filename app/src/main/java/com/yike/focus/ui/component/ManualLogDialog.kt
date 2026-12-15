@@ -40,7 +40,11 @@ fun BackfillStartDialog(
     onStart: (todo: com.yike.focus.data.Todo, date: String) -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val todos = remember { TodoStore.todos() }
+    // 查库放 IO，别在组合期同步读
+    val todosState by androidx.compose.runtime.produceState<List<com.yike.focus.data.Todo>>(emptyList()) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { TodoStore.todos() }
+    }
+    val todos = todosState
     var selected by remember { mutableStateOf<com.yike.focus.data.Todo?>(null) }
     var dayOffset by remember { mutableIntStateOf(0) }
 
