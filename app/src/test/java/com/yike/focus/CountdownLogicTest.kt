@@ -36,7 +36,10 @@ class CountdownLogicTest {
     fun `每年 2 月 29 日在平年夹到 28 号`() {
         val d = c("2024-02-29", "YEARLY")
         assertEquals(LocalDate.of(2026, 2, 28), d.nextDate(LocalDate.of(2026, 1, 1)))
-        assertEquals(LocalDate.of(2028, 2, 29), d.nextDate(LocalDate.of(2026, 3, 1)))
+        // 2026-03-01 之后下一次是 2027-02-28（平年夹月底）
+        assertEquals(LocalDate.of(2027, 2, 28), d.nextDate(LocalDate.of(2026, 3, 1)))
+        // 但不会被永久截断：闰年照样回到 2-29
+        assertEquals(LocalDate.of(2028, 2, 29), d.nextDate(LocalDate.of(2027, 3, 1)))
     }
 
     @Test
