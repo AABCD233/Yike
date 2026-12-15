@@ -2,6 +2,7 @@ package com.yike.focus
 
 import com.yike.focus.data.AiChat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AiChatTitleTest {
@@ -20,7 +21,7 @@ class AiChatTitleTest {
         val long = "一".repeat(30)
         val t = AiChat.autoTitle(listOf(AiChat.Msg("user", long)))
         assertEquals(19, t.length)
-        assertEquals("…", t.last())
+        assertTrue(t.endsWith("…"))
     }
 
     @Test
