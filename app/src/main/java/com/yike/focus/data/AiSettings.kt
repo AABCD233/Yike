@@ -36,6 +36,11 @@ object AiSettings {
         get() = prefs().getString("ai_api_key", "") ?: ""
         set(v) = prefs().edit().putString("ai_api_key", v.trim()).apply()
 
+    /** 思考深度：0 关 / 1 低 / 2 中 / 3 高 */
+    var thinkingDepth: Int
+        get() = prefs().getInt("ai_thinking_depth", 0).coerceIn(0, 3)
+        set(v) = prefs().edit().putInt("ai_thinking_depth", v.coerceIn(0, 3)).apply()
+
     var model: String
         get() = prefs().getString("ai_model", "deepseek-chat") ?: ""
         set(v) = prefs().edit().putString("ai_model", v.trim()).apply()

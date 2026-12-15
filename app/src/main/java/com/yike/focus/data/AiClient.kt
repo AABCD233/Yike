@@ -29,14 +29,22 @@ object AiClient {
     ): String = withContext(Dispatchers.IO) {
         if (!AiSettings.configured()) error("还没配置 AI 服务，点右上角设置填一下")
         val base = AiSettings.baseUrl.trimEnd('/')
+        val depth = AiSettings.thinkingDepth
         val req = if (isAnthropic()) {
             val arr = JSONArray()
             messages.forEach { arr.put(JSONObject().put("role", it.role).put("content", it.content)) }
             val body = JSONObject()
                 .put("model", AiSettings.model)
-                .put("max_tokens", 2048)
                 .put("messages", arr)
+            // Claude 支持 system 字段；思考深度用 thinking.budget_tokens（max_tokens 必须更大）
             systemPrompt?.takeIf { it.isNotBlank() }?.let { body.put("system", it) }
+            val budget = when (depth) { 1 -> 1024; 2 -> 4096; 3 -> 8192; else -> 0 }
+            if (budget > 0) {
+                body.put("max_tokens", budget + 2048)
+                body.put("thinking", JSONObject().put("type", "enabled").put("budget_tokens", budget))
+            } else {
+                body.put("max_tokens", 2048)
+            }
             Request.Builder()
                 .url(base + "/messages")
                 .addHeader("x-api-key", AiSettings.apiKey)
@@ -54,6 +62,10 @@ object AiClient {
                 .put("model", AiSettings.model)
                 .put("messages", arr)
                 .put("stream", false)
+            // 思考深度：OpenAI 系的 reasoning_effort（不支持的服务商会忽略这个字段）
+            if (depth > 0) {
+                body.put("reasoning_effort", listOf("low", "medium", "high")[depth - 1])
+            }
             Request.Builder()
                 .url(base + "/chat/completions")
                 .addHeader("Authorization", "Bearer " + AiSettings.apiKey)

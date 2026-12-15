@@ -53,6 +53,7 @@ fun AiSettingsScreen(onBack: () -> Unit) {
     var apiKey by remember { mutableStateOf(AiSettings.apiKey) }
     var prompt by remember { mutableStateOf(AiSettings.systemPrompt) }
     var promptIsDefault by remember { mutableStateOf(AiSettings.systemPromptIsDefault()) }
+    var depth by remember { mutableStateOf(AiSettings.thinkingDepth) }
     var models by remember { mutableStateOf<List<String>?>(null) }
     var fetching by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
@@ -64,6 +65,7 @@ fun AiSettingsScreen(onBack: () -> Unit) {
         AiSettings.baseUrl = baseUrl
         AiSettings.model = model
         AiSettings.apiKey = apiKey
+        AiSettings.thinkingDepth = depth
         if (prompt == AiSettings.defaultSystemPrompt) AiSettings.resetSystemPrompt()
         else AiSettings.systemPrompt = prompt
         baseUrl = AiSettings.baseUrl   // 回填补全后的地址（自动补 /v1）
@@ -218,6 +220,29 @@ fun AiSettingsScreen(onBack: () -> Unit) {
                     )
                 }
             }
+
+            Spacer(Modifier.height(14.dp))
+            // 思考深度
+            Text("思考深度", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                listOf("关闭", "低", "中", "高").forEachIndexed { i, label ->
+                    if (i > 0) Spacer(Modifier.width(6.dp))
+                    ProtocolOption(
+                        label = label,
+                        selected = depth == i,
+                        modifier = Modifier.weight(1f),
+                        onClick = { depth = i },
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "开得越高思考越久、越慢。部分服务商不支持这个参数，会被忽略。",
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+            )
 
             Spacer(Modifier.height(14.dp))
             // Key
