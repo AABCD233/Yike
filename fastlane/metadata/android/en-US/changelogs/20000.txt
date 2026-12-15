@@ -1,0 +1,5 @@
+v2.0.0
+- New Calendar: month/week view, see todos by day
+- New AI assistant: bring your own API key, chat and import todos
+- New installs hide "App lock" and "Lists" tabs by default
+- Fixes: monet color changes now apply immediately

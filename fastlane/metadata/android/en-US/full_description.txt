@@ -7,6 +7,8 @@ No account, no network, no ads. Your data stays on your phone.
 - Focus: ring timer, quotes, always-on clock, strict mode, custom background images and music
 - App lock: lock now or on schedule, whitelist apps
 - App sets: with Shizuku, pause distracting apps while focusing
+- Calendar: collapsible month/week view, swipe to change month or week, per-day todo dots, tap a day to see what is planned
+- AI assistant (optional, bring your own API key): OpenAI-compatible and Anthropic Claude formats, multiple saved profiles, chat with context, one-tap import of AI-generated todos, editable system prompt, thinking depth
 - Stats: daily/weekly/monthly, yearly heatmap, week and month comparisons, per-list breakdown
 - Backup: automatic local backups with rotation, WebDAV to your own server, CSV and todo.txt export
 - Countdown days, daily reminders, customisable navigation
