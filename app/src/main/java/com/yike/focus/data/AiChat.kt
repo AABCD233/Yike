@@ -5,39 +5,178 @@ import com.yike.focus.templateApp
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** 本地对话记录 + 发送前的上下文裁剪 */
+/** 本地对话记录（支持多个会话）+ 发送前的上下文裁剪 */
 object AiChat {
 
     data class Msg(val role: String, val content: String)
 
+    /** 一个会话 */
+    data class Session(
+        val id: String,
+        val title: String,
+        val updatedAt: Long,
+        val messages: List<Msg>,
+    )
+
     /** 一次请求最多带多少字符的上下文（粗估，约 1 万 token 上下） */
     const val MAX_CONTEXT_CHARS = 24000
 
+    private const val KEY_SESSIONS = "ai_sessions"
+    private const val KEY_ACTIVE = "ai_active_session"
+    private const val KEY_LEGACY = "ai_chat_log"
+
     private fun prefs() = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    fun load(): List<Msg> {
-        val raw = prefs().getString("ai_chat_log", null) ?: return emptyList()
-        val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
-        val out = mutableListOf<Msg>()
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            val role = o.optString("role")
-            val content = o.optString("content")
-            if (role.isNotBlank() && content.isNotBlank()) out += Msg(role, content)
+    private fun nextId(): String =
+        "s" + System.currentTimeMillis().toString(36) + kotlin.random.Random.nextInt(100, 999)
+
+    private fun readAll(): MutableList<Session> {
+        val raw = prefs().getString(KEY_SESSIONS, null)
+        if (!raw.isNullOrBlank()) {
+            val arr = runCatching { JSONArray(raw) }.getOrNull()
+            if (arr != null) {
+                val out = mutableListOf<Session>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val id = o.optString("id").ifBlank { nextId() }
+                    val messages = mutableListOf<Msg>()
+                    o.optJSONArray("messages")?.let { ma ->
+                        for (j in 0 until ma.length()) {
+                            val m = ma.optJSONObject(j) ?: continue
+                            val role = m.optString("role")
+                            val content = m.optString("content")
+                            if (role.isNotBlank() && content.isNotBlank()) messages += Msg(role, content)
+                        }
+                    }
+                    out += Session(
+                        id = id,
+                        title = o.optString("title").ifBlank { "新对话" },
+                        updatedAt = o.optLong("updatedAt", 0L),
+                        messages = messages,
+                    )
+                }
+                if (out.isNotEmpty()) return out
+            }
         }
-        return out
+        // 老版本只有一段对话记录：搬成一个会话
+        val legacyRaw = prefs().getString(KEY_LEGACY, null)
+        if (!legacyRaw.isNullOrBlank()) {
+            val arr = runCatching { JSONArray(legacyRaw) }.getOrNull()
+            if (arr != null && arr.length() > 0) {
+                val msgs = mutableListOf<Msg>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val role = o.optString("role")
+                    val content = o.optString("content")
+                    if (role.isNotBlank() && content.isNotBlank()) msgs += Msg(role, content)
+                }
+                if (msgs.isNotEmpty()) {
+                    val s = Session(
+                        id = nextId(),
+                        title = autoTitle(msgs),
+                        updatedAt = System.currentTimeMillis(),
+                        messages = msgs,
+                    )
+                    writeAll(mutableListOf(s))
+                    prefs().edit().putString(KEY_ACTIVE, s.id).remove(KEY_LEGACY).apply()
+                    return mutableListOf(s)
+                }
+            }
+        }
+        return mutableListOf()
     }
 
-    fun save(list: List<Msg>) {
+    private fun writeAll(list: List<Session>) {
         val arr = JSONArray()
-        list.takeLast(200).forEach {
-            arr.put(JSONObject().put("role", it.role).put("content", it.content))
+        list.forEach { s ->
+            val ma = JSONArray()
+            s.messages.takeLast(200).forEach { m ->
+                ma.put(JSONObject().put("role", m.role).put("content", m.content))
+            }
+            arr.put(
+                JSONObject()
+                    .put("id", s.id)
+                    .put("title", s.title)
+                    .put("updatedAt", s.updatedAt)
+                    .put("messages", ma)
+            )
         }
-        prefs().edit().putString("ai_chat_log", arr.toString()).apply()
+        prefs().edit().putString(KEY_SESSIONS, arr.toString()).apply()
     }
 
-    fun clear() {
-        prefs().edit().remove("ai_chat_log").apply()
+    /** 列表用：按最近更新时间倒序 */
+    fun sessions(): List<Session> = readAll().sortedByDescending { it.updatedAt }
+
+    fun activeId(): String {
+        val list = readAll()
+        val stored = prefs().getString(KEY_ACTIVE, null)
+        return if (list.any { it.id == stored }) stored!! else list.firstOrNull()?.id ?: ""
+    }
+
+    fun setActive(id: String) {
+        prefs().edit().putString(KEY_ACTIVE, id).apply()
+    }
+
+    fun find(id: String): Session? = readAll().firstOrNull { it.id == id }
+
+    /** 当前会话；没有就新建一个 */
+    fun activeOrNew(): Session {
+        val id = activeId()
+        if (id.isNotBlank()) find(id)?.let { return it }
+        return newSession()
+    }
+
+    fun newSession(): Session {
+        val list = readAll()
+        val s = Session(
+            id = nextId(),
+            title = "新对话",
+            updatedAt = System.currentTimeMillis(),
+            messages = emptyList(),
+        )
+        writeAll((list + s).toMutableList())
+        setActive(s.id)
+        return s
+    }
+
+    fun delete(id: String) {
+        val list = readAll()
+        val left = list.filter { it.id != id }.toMutableList()
+        writeAll(left)
+        if (activeId() == id || prefs().getString(KEY_ACTIVE, null) == id) {
+            left.firstOrNull()?.let { setActive(it.id) }
+        }
+    }
+
+    fun rename(id: String, title: String) {
+        val list = readAll()
+        val idx = list.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        list[idx] = list[idx].copy(title = title.ifBlank { "新对话" })
+        writeAll(list)
+    }
+
+    /** 保存某个会话的消息（同时更新时间和自动标题） */
+    fun saveMessages(id: String, messages: List<Msg>) {
+        val list = readAll()
+        val idx = list.indexOfFirst { it.id == id }
+        val now = System.currentTimeMillis()
+        if (idx >= 0) {
+            val old = list[idx]
+            val title = if (old.title.isBlank() || old.title == "新对话") autoTitle(messages) else old.title
+            list[idx] = old.copy(messages = messages, updatedAt = now, title = title)
+        } else {
+            list += Session(id = id, title = autoTitle(messages), updatedAt = now, messages = messages)
+        }
+        writeAll(list)
+    }
+
+    /** 用第一条用户消息自动起个标题 */
+    fun autoTitle(messages: List<Msg>): String {
+        val first = messages.firstOrNull { it.role == "user" }?.content?.trim().orEmpty()
+        if (first.isEmpty()) return "新对话"
+        val oneLine = first.replace('\n', ' ').trim()
+        return if (oneLine.length <= 18) oneLine else oneLine.take(18) + "…"
     }
 
     /**

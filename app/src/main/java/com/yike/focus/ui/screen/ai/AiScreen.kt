@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +33,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -56,7 +60,9 @@ import com.yike.focus.data.AiTodo
 import com.yike.focus.data.TodoTxt
 import com.yike.focus.ui.component.TodoTxtImportDialog
 import com.yike.focus.ui.component.miuix.ConfirmDialog
+import com.yike.focus.ui.component.miuix.InputDialog
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -94,11 +100,12 @@ private val SUGGESTIONS = listOf(
 @Composable
 fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
-    val messages = remember {
-        mutableStateListOf<Msg>().apply {
-            addAll(AiChat.load().map { Msg(it.role, it.content) })
-        }
-    }
+    val messages = remember { mutableStateListOf<Msg>() }
+    var sessionId by remember { mutableStateOf("") }
+    var sessions by remember { mutableStateOf<List<AiChat.Session>>(emptyList()) }
+    var showSessions by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<AiChat.Session?>(null) }
+    var deleting by remember { mutableStateOf<AiChat.Session?>(null) }
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var importItems by remember { mutableStateOf<List<TodoTxt.Item>?>(null) }
@@ -109,6 +116,19 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
 
+    fun loadSession(id: String) {
+        sessionId = id
+        messages.clear()
+        AiChat.find(id)?.messages?.forEach { messages += Msg(it.role, it.content) }
+        trimNote = null
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val s = AiChat.activeOrNew()
+        loadSession(s.id)
+        sessions = AiChat.sessions()
+    }
+
     // 从设置页回来时刷新「有没有配置」
     var configured by remember { mutableStateOf(AiSettings.configured()) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
@@ -118,7 +138,25 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     }
 
     fun persist() {
-        AiChat.save(messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content) })
+        if (sessionId.isBlank()) return
+        AiChat.saveMessages(
+            sessionId,
+            messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content) },
+        )
+        sessions = AiChat.sessions()
+    }
+
+    fun startNewSession() {
+        val s = AiChat.newSession()
+        loadSession(s.id)
+        sessions = AiChat.sessions()
+    }
+
+    fun switchSession(id: String) {
+        if (id == sessionId) return
+        AiChat.setActive(id)
+        loadSession(id)
+        sessions = AiChat.sessions()
     }
 
     fun requestReply() {
@@ -206,8 +244,8 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             Spacer(Modifier.width(8.dp))
             Text("AI 助手", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
             Spacer(Modifier.weight(1f))
-            if (messages.isNotEmpty()) {
-                TextButton(text = "新对话", onClick = { confirmNewChat = true })
+            IconButton(onClick = { sessions = AiChat.sessions(); showSessions = true }) {
+                Icon(Icons.Rounded.History, contentDescription = "对话记录", tint = colorScheme.onBackground)
             }
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Rounded.Settings, contentDescription = "设置", tint = colorScheme.onBackground)
@@ -377,19 +415,48 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         }
     }
 
-    if (confirmNewChat) {
+    if (showSessions) {
+        SessionListDialog(
+            sessions = sessions,
+            activeId = sessionId,
+            onDismiss = { showSessions = false },
+            onPick = { switchSession(it); showSessions = false },
+            onNew = { startNewSession(); showSessions = false },
+            onRename = { renaming = it },
+            onDelete = { deleting = it },
+        )
+    }
+
+    renaming?.let { s ->
+        InputDialog(
+            show = true,
+            title = "重命名对话",
+            initial = s.title,
+            onConfirm = { name ->
+                AiChat.rename(s.id, name)
+                sessions = AiChat.sessions()
+                renaming = null
+            },
+            onDismiss = { renaming = null },
+        )
+    }
+
+    deleting?.let { s ->
         ConfirmDialog(
             show = true,
-            title = "开始新对话",
-            summary = "当前对话的记录会被清空，AI 也会忘掉之前聊过的内容。",
-            confirmText = "清空并新对话",
+            title = "删除对话",
+            summary = "删除「${s.title}」？里面的聊天记录会一起删掉。",
+            confirmText = "删除",
             onConfirm = {
-                confirmNewChat = false
-                messages.clear()
-                trimNote = null
-                AiChat.clear()
+                AiChat.delete(s.id)
+                sessions = AiChat.sessions()
+                if (s.id == sessionId) {
+                    val next = AiChat.sessions().firstOrNull()
+                    if (next != null) loadSession(next.id) else startNewSession()
+                }
+                deleting = null
             },
-            onDismiss = { confirmNewChat = false },
+            onDismiss = { deleting = null },
         )
     }
 
@@ -533,5 +600,90 @@ private fun TypingDots() {
                     .background(colorScheme.onSurfaceVariantSummary.copy(alpha = alpha)),
             )
         }
+    }
+}
+
+
+/** 会话列表：新建 / 切换 / 重命名 / 删除（每行有显式小按钮，不靠长按） */
+@Composable
+private fun SessionListDialog(
+    sessions: List<AiChat.Session>,
+    activeId: String,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+    onNew: () -> Unit,
+    onRename: (AiChat.Session) -> Unit,
+    onDelete: (AiChat.Session) -> Unit,
+) {
+    OverlayDialog(
+        show = true,
+        title = "对话记录",
+        summary = "共 ${sessions.size} 个对话，点一条切换",
+        onDismissRequest = onDismiss,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            TextButton(
+                text = "＋ 新建对话",
+                onClick = onNew,
+                modifier = Modifier.fillMaxWidth(),
+                colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+            )
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp)) {
+                items(sessions.size) { i ->
+                    val sess = sessions[i]
+                    val active = sess.id == activeId
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onPick(sess.id) }
+                            .padding(start = 8.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                sess.title,
+                                fontSize = 14.sp,
+                                fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+                                color = if (active) colorScheme.primary else colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "${sess.messages.size} 条 · ${sessionTime(sess.updatedAt)}",
+                                fontSize = 11.sp,
+                                color = colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                        IconButton(onClick = { onRename(sess) }, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                Icons.Rounded.Edit,
+                                contentDescription = "重命名",
+                                tint = colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
+                        IconButton(onClick = { onDelete(sess) }, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                Icons.Rounded.DeleteOutline,
+                                contentDescription = "删除",
+                                tint = colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun sessionTime(ts: Long): String {
+    if (ts <= 0) return ""
+    val zdt = java.time.Instant.ofEpochMilli(ts).atZone(java.time.ZoneId.systemDefault())
+    return if (zdt.toLocalDate() == java.time.LocalDate.now()) {
+        zdt.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    } else {
+        zdt.format(java.time.format.DateTimeFormatter.ofPattern("M月d日"))
     }
 }
