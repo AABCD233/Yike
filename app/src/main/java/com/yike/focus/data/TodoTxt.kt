@@ -24,7 +24,9 @@ object TodoTxt {
 
     private val dateRe = Regex("""^(\d{4}-\d{2}-\d{2})$""")
     private val prioRe = Regex("""^\(([A-Z])\)\s*""")
-    private val tokenRe = Regex("""(\+[^\s+]+|@[^\s@]+|\b\w+:[^\s:]+)""")
+    // 只认我们自己的四个扩展键。原来用 \b\w+:[^\s:]+ 会把标题里的时间一起吃掉：
+    // 「(B) 每晚23:00前上床并放下手机」→ 标题只剩「每晚」，甚至被当成空行丢掉。
+    private val tokenRe = Regex("""(\+[^\s+]+|@[^\s@]+|(?:due|dur|rounds|mode):[^\s:]+)""")
 
     fun parse(text: String): List<Item> = text.lineSequence()
         .map { it.trim() }

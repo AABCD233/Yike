@@ -11,7 +11,8 @@ object AiTodo {
 
     private val fenceRe = Regex("""^\s*```.*$""")
     private val bulletRe = Regex("""^\s*(?:[-*•]|\d+[.、)])\s+""")
-    private val markerRe = Regex("""(^|\s)(\([A-D]\)|\+[^\s+]+|@[^\s@]+|[A-Za-z_]+:[^\s:]+)""")
+    // 同理，只认这四个扩展键；否则「明天 23:00 睡觉」这种普通句子也会被当成待办行
+    private val markerRe = Regex("""(^|\s)(\([A-D]\)|\+[^\s+]+|@[^\s@]+|(?:due|dur|rounds|mode):[^\s:]+)""")
 
     fun extract(reply: String): List<TodoTxt.Item> {
         val lines = reply.lines()

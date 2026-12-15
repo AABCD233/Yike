@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -409,16 +410,19 @@ private fun Bubble(
 ) {
     if (msg.role == "user") {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Text(
-                msg.content,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                color = colorScheme.onPrimary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(18.dp, 4.dp, 18.dp, 18.dp))
-                    .background(colorScheme.primary)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            )
+            // 长按可以选中文字
+            SelectionContainer {
+                Text(
+                    msg.content,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    color = colorScheme.onPrimary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(18.dp, 4.dp, 18.dp, 18.dp))
+                        .background(colorScheme.primary)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
         }
     } else {
         // DS 风格：助手回复直接铺文字，不套气泡
@@ -431,12 +435,15 @@ private fun Bubble(
                     TypingDots()
                 }
             } else {
-                Text(
-                    msg.content,
-                    fontSize = 15.sp,
-                    lineHeight = 23.sp,
-                    color = colorScheme.onSurface,
-                )
+                // 长按可以选中文字
+                SelectionContainer {
+                    Text(
+                        msg.content,
+                        fontSize = 15.sp,
+                        lineHeight = 23.sp,
+                        color = colorScheme.onSurface,
+                    )
+                }
                 // 待办导入：独立的实心主色按钮
                 if (onImport != null) {
                     val n = AiTodo.extract(msg.content).size
