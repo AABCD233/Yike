@@ -28,6 +28,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,18 +65,33 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
         else -> TodoStore.dayStartMillis(date.withDayOfMonth(1)) to TodoStore.dayEndMillis(date)
     }
 
-    val data = remember(range, dayOffset) {
-        StatsData(
-            all = TodoStore.summary(0L, Long.MAX_VALUE / 2),
-            daily = TodoStore.summary(from, to),
-            lock = TodoStore.summary(from, to, kind = "lock"),
-            byTitle = TodoStore.secondsByTitle(from, to),
-            hourly = TodoStore.hourlyMinutes(from, to),
-            last7 = TodoStore.dailySeconds(7),
-            activeDays = TodoStore.activeDays(),
-            monthly = TodoStore.monthlySeconds(6),
-        )
+    // 统计查询全部放 IO 线程。以前是在 remember 里同步查库，
+    // 切本周/本月或翻日期时会卡一下（十几次 SQLite 查询都在主线程）。
+    val bundle by produceState<StatsBundle?>(null, range, dayOffset) {
+        value = withContext(Dispatchers.IO) {
+            StatsBundle(
+                data = StatsData(
+                    all = TodoStore.summary(0L, Long.MAX_VALUE / 2),
+                    daily = TodoStore.summary(from, to),
+                    lock = TodoStore.summary(from, to, kind = "lock"),
+                    byTitle = TodoStore.secondsByTitle(from, to),
+                    hourly = TodoStore.hourlyMinutes(from, to),
+                    last7 = TodoStore.dailySeconds(7),
+                    activeDays = TodoStore.activeDays(),
+                    monthly = TodoStore.monthlySeconds(6),
+                ),
+                week = TodoStore.thisWeekStat(),
+                lastWeek = TodoStore.lastWeekStat(),
+                month = TodoStore.thisMonthStat(),
+                lastMonth = TodoStore.lastMonthStat(),
+                bestHour = TodoStore.bestHour(30),
+                streak = TodoStore.streak(),
+                bySet = TodoStore.secondsBySet(30),
+                yearDays = TodoStore.dailySeconds(364),
+            )
+        }
     }
+    val data = bundle?.data ?: EMPTY_STATS
     val all = data.all
     val daily = data.daily
     val lockSummary = data.lock
@@ -108,12 +126,12 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
 
         // 本周 / 本月回顾：和上一周期对比 + 最专注时段 + 连续天数
         item {
-            val week = remember(range, dayOffset) { TodoStore.thisWeekStat() }
-            val lastWeek = remember(range, dayOffset) { TodoStore.lastWeekStat() }
-            val month = remember(range, dayOffset) { TodoStore.thisMonthStat() }
-            val lastMonth = remember(range, dayOffset) { TodoStore.lastMonthStat() }
-            val bestHour = remember(range, dayOffset) { TodoStore.bestHour(30) }
-            val streak = remember(range, dayOffset) { TodoStore.streak() }
+            val week = bundle?.week ?: TodoStore.PeriodStat(0, 0)
+            val lastWeek = bundle?.lastWeek ?: TodoStore.PeriodStat(0, 0)
+            val month = bundle?.month ?: TodoStore.PeriodStat(0, 0)
+            val lastMonth = bundle?.lastMonth ?: TodoStore.PeriodStat(0, 0)
+            val bestHour = bundle?.bestHour
+            val streak = bundle?.streak ?: 0
             Card {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("回顾", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
@@ -137,7 +155,7 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
 
         // 按清单统计（最近 30 天）
         item {
-            val bySet = remember(range, dayOffset) { TodoStore.secondsBySet(30) }
+            val bySet = bundle?.bySet ?: emptyList()
             Card {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("按清单（最近 30 天）", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
@@ -369,7 +387,7 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("年度热力图", fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary)
                     Spacer(Modifier.height(10.dp))
-                    val yearDays = remember { TodoStore.dailySeconds(364) }
+                    val yearDays = bundle?.yearDays ?: emptyList()
                     val startOffset = remember(yearDays) {
                         // 从第一天的星期几开始，让每一列是同一周
                         val first = yearDays.firstOrNull()?.first ?: java.time.LocalDate.now()
@@ -477,6 +495,29 @@ fun StatsScreen(navController: Navigator, bottomPadding: Dp) {
         }
     }
 }
+
+private data class StatsBundle(
+    val data: StatsData,
+    val week: TodoStore.PeriodStat,
+    val lastWeek: TodoStore.PeriodStat,
+    val month: TodoStore.PeriodStat,
+    val lastMonth: TodoStore.PeriodStat,
+    val bestHour: Int?,
+    val streak: Int,
+    val bySet: List<Triple<String, Int, Int>>,
+    val yearDays: List<Pair<LocalDate, Int>>,
+)
+
+private val EMPTY_STATS = StatsData(
+    activeDays = 0,
+    monthly = emptyList(),
+    all = TodoStore.Summary(0, 0, 0),
+    daily = TodoStore.Summary(0, 0, 0),
+    lock = TodoStore.Summary(0, 0, 0),
+    byTitle = emptyList(),
+    hourly = IntArray(24),
+    last7 = emptyList(),
+)
 
 private data class StatsData(
     val activeDays: Int,

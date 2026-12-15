@@ -158,30 +158,7 @@ object Backup {
 
         // 注意：必须先把所有图片路径改写成 images/xxx，再写 backup.json，
         // 否则备份里留下的是本机绝对路径，换设备恢复后图片加载不出来。
-        root.optJSONArray("focusBgs")?.let { arr ->
-            val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-            val editor = prefs.edit()
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                val key = o.optString("key")
-                if (key.isBlank()) continue
-                val name = o.optString("image")
-                val src = extracted[name.removePrefix("images/fg_")]?.let { it }
-                    ?: extracted[name.removePrefix("images/")]
-                if (src != null) {
-                    val target = File(
-                        context.filesDir,
-                        "focus_bg_restore_${System.currentTimeMillis()}_${File(src).name}",
-                    )
-                    if (runCatching { File(src).copyTo(target, overwrite = true) }.isSuccess) {
-                        editor.putString(key, target.absolutePath)
-                    }
-                } else {
-                    editor.remove(key)
-                }
-            }
-            editor.apply()
-        }
+        // （这里以前误贴了导入分支的代码，导出时 extracted 是空的，会把用户背景设置全清掉）
 
         val todos = root.optJSONArray("todos")
         if (todos != null) {

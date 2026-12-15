@@ -82,39 +82,31 @@ fun AiSettingsScreen(onBack: () -> Unit) {
         profName = AiSettings.active().name
     }
 
+    /** 把当前配置的值填进页面状态（切换配置 / 新建 / 删除后都用它） */
+    fun applyActive() {
+        val p = AiSettings.active()
+        activeId = p.id
+        profName = p.name
+        protocol = p.protocol
+        baseUrl = p.baseUrl
+        model = p.model
+        apiKey = p.apiKey
+        prompt = p.systemPrompt
+        promptIsDefault = AiSettings.systemPromptIsDefault()
+        depth = p.thinkingDepth
+        models = null
+        profiles = AiSettings.profiles()
+    }
+
     /** 切换配置前先把当前编辑内容存下来，再读另一套 */
     fun switchTo(id: String) {
         persist()
         AiSettings.activeId = id
-        val p = AiSettings.active()
-        activeId = p.id
-        profName = p.name
-        protocol = p.protocol
-        baseUrl = p.baseUrl
-        model = p.model
-        apiKey = p.apiKey
-        prompt = p.systemPrompt
-        promptIsDefault = AiSettings.systemPromptIsDefault()
-        depth = p.thinkingDepth
-        models = null
+        applyActive()
         tip = null
-        profiles = AiSettings.profiles()
     }
 
-    fun reloadActive() {
-        val p = AiSettings.active()
-        activeId = p.id
-        profName = p.name
-        protocol = p.protocol
-        baseUrl = p.baseUrl
-        model = p.model
-        apiKey = p.apiKey
-        prompt = p.systemPrompt
-        promptIsDefault = AiSettings.systemPromptIsDefault()
-        depth = p.thinkingDepth
-        models = null
-        profiles = AiSettings.profiles()
-    }
+    fun reloadActive() = applyActive()
 
     fun showTip(text: String, error: Boolean) {
         tip = text

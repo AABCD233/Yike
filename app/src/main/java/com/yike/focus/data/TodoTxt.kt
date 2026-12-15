@@ -144,9 +144,12 @@ object TodoTxt {
     fun export(): String {
         val names = TodoStore.todoSets().associate { it.id to it.name }
         val todos = TodoStore.todos()
+        // 一次查完今天所有待办的秒数/次数，以前每条待办要查两次库
+        val todayStats = TodoStore.todayStatsByTodo()
         val doneIds = todos.filter { t ->
+            val stat = todayStats[t.id]
             FocusFlow.isDone(t) || TodoListLogic.isHabitDone(
-                t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id),
+                t, stat?.first ?: 0, stat?.second ?: 0,
             )
         }.map { it.id }.toSet()
         return exportLines(todos, names, doneIds).joinToString("\n")
@@ -160,7 +163,10 @@ object TodoTxt {
             val setName = item.project
             val setId = if (setName.isNullOrBlank()) null else {
                 existingSets[setName]?.id
-                    ?: TodoStore.insertTodoSet(TodoSet(name = setName)).also { }
+                    ?: TodoStore.insertTodoSet(TodoSet(name = setName)).also { id ->
+                        // 必须回写：否则同名的每一行都会新建一个清单
+                        existingSets[setName] = TodoSet(id = id, name = setName)
+                    }
             }
             TodoStore.insertTodo(
                 Todo(

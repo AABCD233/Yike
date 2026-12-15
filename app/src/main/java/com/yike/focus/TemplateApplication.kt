@@ -61,6 +61,18 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
             runCatching { com.yike.focus.service.ReminderService.start(this) }
         }
 
+        // 这个客户端后面到处用（一言、Markdown、下载），必须无条件初始化；
+        // 放在 isUserUnlocked 的 return 之后会导致 direct boot 下 lateinit 未初始化而崩
+        okhttpClient =
+            OkHttpClient.Builder().cache(Cache(File(cacheDir, "okhttp"), 10 * 1024 * 1024))
+                .addInterceptor { block ->
+                    block.proceed(
+                        block.request().newBuilder()
+                            .header("User-Agent", "Yike/${BuildConfig.VERSION_CODE}")
+                            .header("Accept-Language", Locale.getDefault().toLanguageTag()).build()
+                    )
+                }.build()
+
         if (!isUserUnlocked()) {
             return
         }
@@ -71,16 +83,6 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
             HiddenApiBypass.addHiddenApiExemptions("Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback")
             setEnableOnBackInvokedCallback(applicationInfo, enable)
         }
-
-        okhttpClient =
-            OkHttpClient.Builder().cache(Cache(File(cacheDir, "okhttp"), 10 * 1024 * 1024))
-                .addInterceptor { block ->
-                    block.proceed(
-                        block.request().newBuilder()
-                            .header("User-Agent", "Yike/${BuildConfig.VERSION_CODE}")
-                            .header("Accept-Language", Locale.getDefault().toLanguageTag()).build()
-                    )
-                }.build()
     }
 
     override val viewModelStore: ViewModelStore

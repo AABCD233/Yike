@@ -126,26 +126,31 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         val pending = Msg("assistant", "", pending = true)
         messages += pending
         scope.launch {
-            // 带上下文：把本地对话记录一起发过去；太长就先裁掉最早的
-            val all = messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content) }
-            val (trimmedMsgs, dropped) = AiChat.trim(all)
-            val trimmed = trimmedMsgs.map { AiClient.ChatMessage(it.role, it.content) }
-            trimNote = if (dropped > 0) "上下文较长，已省略最早的 $dropped 条消息" else null
-            val r = runCatching {
-                AiClient.chat(
-                    messages = trimmed,
-                    systemPrompt = AiSettings.systemPrompt,
-                )
+            try {
+                // 带上下文：把本地对话记录一起发过去；太长就先裁掉最早的
+                val all = messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content) }
+                val (trimmedMsgs, dropped) = AiChat.trim(all)
+                val trimmed = trimmedMsgs.map { AiClient.ChatMessage(it.role, it.content) }
+                trimNote = if (dropped > 0) "上下文较长，已省略最早的 $dropped 条消息" else null
+                val r = runCatching {
+                    AiClient.chat(
+                        messages = trimmed,
+                        systemPrompt = AiSettings.systemPrompt,
+                    )
+                }
+                sending = false
+                val idx = messages.indexOf(pending)
+                if (idx >= 0) messages.removeAt(idx)
+                r.onSuccess { reply ->
+                    messages += Msg("assistant", reply)
+                }.onFailure { e ->
+                    messages += Msg("assistant", e.message ?: "出错了")
+                }
+                persist()
+            } finally {
+                // 页面销毁/切走时协程会被取消，这里兜底复位，免得回来还卡在发送中
+                sending = false
             }
-            sending = false
-            val idx = messages.indexOf(pending)
-            if (idx >= 0) messages.removeAt(idx)
-            r.onSuccess { reply ->
-                messages += Msg("assistant", reply)
-            }.onFailure { e ->
-                messages += Msg("assistant", e.message ?: "出错了")
-            }
-            persist()
         }
     }
 

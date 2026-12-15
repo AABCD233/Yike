@@ -103,6 +103,7 @@ object AutoBackup {
         )
         val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
         val args = arrayOf("%$FOLDER%")
+        val idxMap = index()   // 循环里每行都调一次 index() 会重复解析 prefs
         runCatching {
             context.contentResolver.query(collection(), projection, selection, args, null)?.use { c ->
                 val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
@@ -112,7 +113,7 @@ object AutoBackup {
                 while (c.moveToNext()) {
                     val id = c.getLong(idCol)
                     val name = c.getString(nameCol) ?: "备份"
-                    val idx = index()[name]
+                    val idx = idxMap[name]
                     val sizeFromStore = c.getLong(sizeCol)
                     val timeFromStore = c.getLong(modCol) * 1000
                     val uri = android.content.ContentUris.withAppendedId(collection(), id)

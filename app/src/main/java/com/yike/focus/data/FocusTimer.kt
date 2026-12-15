@@ -56,6 +56,7 @@ object FocusTimer {
                 pausedAccumMs = o.optLong("pausedAccum", 0L),
                 kind = o.optString("kind", "focus"),
                 fromSet = o.optBoolean("fromSet", false),
+                backfillDate = if (o.isNull("backfillDate")) null else o.optString("backfillDate"),
             )
             // 超过 12 小时、或者倒计时早就归零的残留状态，一律当作已结束
             val expired = s.isCountdown && remainingSeconds(s) <= 0

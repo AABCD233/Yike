@@ -46,7 +46,11 @@ object AiSettings {
 
     // ---------- 配置列表 ----------
 
+    /** 内存缓存：getter 每次调用都会走这里，不能每次都解析 JSON */
+    private var cache: List<AiProfile>? = null
+
     private fun loadProfiles(): MutableList<AiProfile> {
+        cache?.let { return it.toMutableList() }
         val raw = prefs().getString("ai_profiles", null)
         if (!raw.isNullOrBlank()) {
             val arr = runCatching { JSONArray(raw) }.getOrNull()
@@ -65,7 +69,10 @@ object AiSettings {
                         thinkingDepth = o.optInt("thinkingDepth", 0).coerceIn(0, 3),
                     )
                 }
-                if (list.isNotEmpty()) return list
+                if (list.isNotEmpty()) {
+                    cache = list.toList()
+                    return list
+                }
             }
         }
         // 老用户：把原来那套单配置搬成「默认」配置
@@ -80,10 +87,12 @@ object AiSettings {
                 ?: defaultSystemPrompt,
             thinkingDepth = prefs().getInt("ai_thinking_depth", 0).coerceIn(0, 3),
         )
+        cache = listOf(legacy)
         return mutableListOf(legacy)
     }
 
     private fun storeProfiles(list: List<AiProfile>) {
+        cache = list.toList()
         val arr = JSONArray()
         list.forEach { p ->
             arr.put(
@@ -121,9 +130,13 @@ object AiSettings {
     }
 
     /** 新建一套配置并切过去（不影响已有的） */
+    /** 快速连点可能落在同一毫秒，加个随机后缀免得 id 撞 */
+    private fun nextId(): String =
+        "p" + System.currentTimeMillis().toString(36) + kotlin.random.Random.nextInt(100, 999)
+
     fun newProfile(name: String? = null): AiProfile {
         val list = loadProfiles()
-        val id = "p" + System.currentTimeMillis()
+        val id = nextId()
         val label = name?.takeIf { it.isNotBlank() } ?: "配置 ${list.size + 1}"
         val p = AiProfile(
             id = id, name = label, protocol = PROTOCOL_OPENAI,
@@ -140,7 +153,7 @@ object AiSettings {
         val cur = active()
         val list = loadProfiles()
         val copy = cur.copy(
-            id = "p" + System.currentTimeMillis(),
+            id = nextId(),
             name = cur.name + " 副本",
         )
         storeProfiles(list + copy)

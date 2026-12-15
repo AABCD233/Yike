@@ -122,7 +122,17 @@ object AppGuard {
     )
 
     /** 系统组件：选文件、拍照、媒体库、权限弹窗，默认放行，但用户可以在列表里取消 */
+    // 这个集合要靠 PackageManager 查十几个 Intent，而 GuardService 每 1.2 秒就会问一次
+    // （isExempt / whitelist 都会走到这里），不缓存的话一直在后台跑 binder 查询。
+    @Volatile
+    private var defaultCache: Set<String>? = null
+
+    fun invalidateDefaults() {
+        defaultCache = null
+    }
+
     fun defaultPackages(): Set<String> {
+        defaultCache?.let { return it }
         val extra = mutableSetOf(
             "com.android.providers.media",
             "com.android.providers.media.module",
@@ -154,7 +164,9 @@ object AppGuard {
         // 桌面不放进默认白名单，否则「禁止桌面和多任务」会失效
         val home = homePackage()
         if (home != null) extra.remove(home)
-        return extra
+        val result = extra.toSet()
+        defaultCache = result
+        return result
     }
 
     private fun intentHandlerPackages(vararg intents: Intent): Set<String> {

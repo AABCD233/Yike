@@ -178,56 +178,61 @@ object TodoStore {
         val args = if (setId == null) null else arrayOf(setId.toString())
         val out = mutableListOf<Todo>()
         db.query("todo", null, where, args, null, null, "sort_order ASC, id ASC").use { c ->
-            while (c.moveToNext()) {
-                out += Todo(
-                    id = c.getLong(c.getColumnIndexOrThrow("id")),
-                    title = c.getString(c.getColumnIndexOrThrow("title")),
-                    kind = runCatching {
-                        TodoKind.valueOf(c.getString(c.getColumnIndexOrThrow("kind")))
-                    }.getOrDefault(TodoKind.NORMAL),
-                    timerMode = runCatching {
-                        TimerMode.valueOf(c.getString(c.getColumnIndexOrThrow("timer_mode")))
-                    }.getOrDefault(TimerMode.COUNTDOWN),
-                    durationMin = c.getInt(c.getColumnIndexOrThrow("duration_min")),
-                    setId = c.isNull(c.getColumnIndexOrThrow("set_id"))
-                        .let { if (it) null else c.getLong(c.getColumnIndexOrThrow("set_id")) },
-                    targetHours = c.getFloat(c.getColumnIndexOrThrow("target_hours")),
-                    startDate = c.getString(c.getColumnIndexOrThrow("start_date")),
-                    endDate = c.getString(c.getColumnIndexOrThrow("end_date")),
-                    dailyMin = c.getInt(c.getColumnIndexOrThrow("daily_min")),
-                    note = c.getString(c.getColumnIndexOrThrow("note")),
-                    sortOrder = c.getInt(c.getColumnIndexOrThrow("sort_order")),
-                    quadrant = c.getInt(c.getColumnIndexOrThrow("quadrant")),
-                    createdAt = c.getLong(c.getColumnIndexOrThrow("created_at")),
-                    bgPath = if (c.isNull(c.getColumnIndexOrThrow("bg_path"))) null
-                    else c.getString(c.getColumnIndexOrThrow("bg_path")),
-                    breakMin = c.getInt(c.getColumnIndexOrThrow("break_min")),
-                    longBreakMin = c.getInt(c.getColumnIndexOrThrow("long_break_min")),
-                    rounds = c.getInt(c.getColumnIndexOrThrow("rounds")),
-                    reminderEnabled = c.getInt(c.getColumnIndexOrThrow("reminder_enabled")) != 0,
-                    reminderHour = c.getInt(c.getColumnIndexOrThrow("reminder_hour")),
-                    reminderMinute = c.getInt(c.getColumnIndexOrThrow("reminder_minute")),
-                    totalRounds = c.getInt(c.getColumnIndexOrThrow("total_rounds")),
-                    habitPerWeek = c.getInt(c.getColumnIndexOrThrow("habit_per_week")),
-                    repeatType = runCatching {
-                        RepeatType.valueOf(c.getString(c.getColumnIndexOrThrow("repeat_type")))
-                    }.getOrDefault(RepeatType.NONE),
-                    repeatDays = c.getString(c.getColumnIndexOrThrow("repeat_days")) ?: "",
-                    repeatInterval = c.getInt(c.getColumnIndexOrThrow("repeat_interval")).coerceAtLeast(1),
-                    repeatEnd = runCatching {
-                        RepeatEnd.valueOf(c.getString(c.getColumnIndexOrThrow("repeat_end")))
-                    }.getOrDefault(RepeatEnd.NEVER),
-                    repeatEndDate = if (c.isNull(c.getColumnIndexOrThrow("repeat_end_date"))) null
-                    else c.getString(c.getColumnIndexOrThrow("repeat_end_date")),
-                    repeatEndCount = c.getInt(c.getColumnIndexOrThrow("repeat_end_count")),
-                    repeatDoneCount = c.getInt(c.getColumnIndexOrThrow("repeat_done_count")),
-                )
-            }
+            while (c.moveToNext()) out += mapTodo(c)
         }
         return out
     }
 
-    fun todo(id: Long): Todo? = todos().firstOrNull { it.id == id }
+    /** 单条待办：以前是全表扫一遍再 firstOrNull，计时/统计高频路径上很浪费 */
+    fun todo(id: Long): Todo? =
+        db.query("todo", null, "id = ?", arrayOf(id.toString()), null, null, null).use { c ->
+            if (c.moveToFirst()) mapTodo(c) else null
+        }
+
+    private fun mapTodo(c: android.database.Cursor): Todo =
+        Todo(
+            id = c.getLong(c.getColumnIndexOrThrow("id")),
+            title = c.getString(c.getColumnIndexOrThrow("title")),
+            kind = runCatching {
+                TodoKind.valueOf(c.getString(c.getColumnIndexOrThrow("kind")))
+            }.getOrDefault(TodoKind.NORMAL),
+            timerMode = runCatching {
+                TimerMode.valueOf(c.getString(c.getColumnIndexOrThrow("timer_mode")))
+            }.getOrDefault(TimerMode.COUNTDOWN),
+            durationMin = c.getInt(c.getColumnIndexOrThrow("duration_min")),
+            setId = c.isNull(c.getColumnIndexOrThrow("set_id"))
+                .let { if (it) null else c.getLong(c.getColumnIndexOrThrow("set_id")) },
+            targetHours = c.getFloat(c.getColumnIndexOrThrow("target_hours")),
+            startDate = c.getString(c.getColumnIndexOrThrow("start_date")),
+            endDate = c.getString(c.getColumnIndexOrThrow("end_date")),
+            dailyMin = c.getInt(c.getColumnIndexOrThrow("daily_min")),
+            note = c.getString(c.getColumnIndexOrThrow("note")),
+            sortOrder = c.getInt(c.getColumnIndexOrThrow("sort_order")),
+            quadrant = c.getInt(c.getColumnIndexOrThrow("quadrant")),
+            createdAt = c.getLong(c.getColumnIndexOrThrow("created_at")),
+            bgPath = if (c.isNull(c.getColumnIndexOrThrow("bg_path"))) null
+            else c.getString(c.getColumnIndexOrThrow("bg_path")),
+            breakMin = c.getInt(c.getColumnIndexOrThrow("break_min")),
+            longBreakMin = c.getInt(c.getColumnIndexOrThrow("long_break_min")),
+            rounds = c.getInt(c.getColumnIndexOrThrow("rounds")),
+            reminderEnabled = c.getInt(c.getColumnIndexOrThrow("reminder_enabled")) != 0,
+            reminderHour = c.getInt(c.getColumnIndexOrThrow("reminder_hour")),
+            reminderMinute = c.getInt(c.getColumnIndexOrThrow("reminder_minute")),
+            totalRounds = c.getInt(c.getColumnIndexOrThrow("total_rounds")),
+            habitPerWeek = c.getInt(c.getColumnIndexOrThrow("habit_per_week")),
+            repeatType = runCatching {
+                RepeatType.valueOf(c.getString(c.getColumnIndexOrThrow("repeat_type")))
+            }.getOrDefault(RepeatType.NONE),
+            repeatDays = c.getString(c.getColumnIndexOrThrow("repeat_days")) ?: "",
+            repeatInterval = c.getInt(c.getColumnIndexOrThrow("repeat_interval")).coerceAtLeast(1),
+            repeatEnd = runCatching {
+                RepeatEnd.valueOf(c.getString(c.getColumnIndexOrThrow("repeat_end")))
+            }.getOrDefault(RepeatEnd.NEVER),
+            repeatEndDate = if (c.isNull(c.getColumnIndexOrThrow("repeat_end_date"))) null
+            else c.getString(c.getColumnIndexOrThrow("repeat_end_date")),
+            repeatEndCount = c.getInt(c.getColumnIndexOrThrow("repeat_end_count")),
+            repeatDoneCount = c.getInt(c.getColumnIndexOrThrow("repeat_done_count")),
+        )
 
     fun insertTodo(todo: Todo): Long {
         val values = ContentValues().apply {
@@ -553,20 +558,37 @@ object TodoStore {
 
     /** 连续专注天数（从今天或昨天往前数） */
     fun streakDays(): Int {
-        var streak = 0
+        // 以前每天一次 summary() 查询，最坏几千次；现在一次拿到所有有记录的日期
+        val days = HashSet<String>()
+        db.rawQuery(
+            "SELECT DISTINCT date(start_ts/1000,'unixepoch','localtime') FROM session WHERE kind='focus'",
+            null
+        ).use { c ->
+            while (c.moveToNext()) c.getString(0)?.let { days.add(it) }
+        }
+        if (days.isEmpty()) return 0
         var day = LocalDate.now()
         // 今天还没专注时，从昨天开始数
-        if (summary(dayStartMillis(day), dayEndMillis(day)).count == 0) {
-            day = day.minusDays(1)
-        }
-        while (true) {
-            val s = summary(dayStartMillis(day), dayEndMillis(day))
-            if (s.count <= 0) break
+        if (day.toString() !in days) day = day.minusDays(1)
+        var streak = 0
+        while (day.toString() in days && streak < 3650) {
             streak++
             day = day.minusDays(1)
-            if (streak > 3650) break
         }
         return streak
+    }
+
+    /** 今天每个待办的 (秒数, 次数)，一次查询——导出 todo.txt 时不用每条查两次 */
+    fun todayStatsByTodo(): Map<Long, Pair<Int, Int>> {
+        val out = HashMap<Long, Pair<Int, Int>>()
+        db.rawQuery(
+            "SELECT todo_id, COALESCE(SUM(seconds),0), COUNT(*) FROM session " +
+                "WHERE kind='focus' AND abandoned=0 AND start_ts >= ? AND start_ts < ? GROUP BY todo_id",
+            arrayOf(dayStartMillis().toString(), dayEndMillis().toString())
+        ).use { c ->
+            while (c.moveToNext()) out[c.getLong(0)] = c.getInt(1) to c.getInt(2)
+        }
+        return out
     }
 
 
@@ -659,11 +681,21 @@ object TodoStore {
 
     /** 最近 n 天每天的专注秒数，index 0 = 最早 */
     fun dailySeconds(days: Int, endDate: LocalDate = LocalDate.now()): List<Pair<LocalDate, Int>> {
+        if (days <= 0) return emptyList()
+        val first = endDate.minusDays((days - 1).toLong())
+        // 以前是循环 days 次调 summary()（30 天就是 30 次查询），现在一条 GROUP BY 拿完
+        val byDay = HashMap<String, Int>()
+        db.rawQuery(
+            "SELECT date(start_ts/1000,'unixepoch','localtime') AS d, COALESCE(SUM(seconds),0) " +
+                "FROM session WHERE kind='focus' AND start_ts >= ? AND start_ts < ? GROUP BY d",
+            arrayOf(dayStartMillis(first).toString(), dayEndMillis(endDate).toString())
+        ).use { c ->
+            while (c.moveToNext()) c.getString(0)?.let { byDay[it] = c.getInt(1) }
+        }
         val out = mutableListOf<Pair<LocalDate, Int>>()
         for (i in days - 1 downTo 0) {
             val d = endDate.minusDays(i.toLong())
-            val s = summary(dayStartMillis(d), dayEndMillis(d)).seconds
-            out += d to s
+            out += d to (byDay[d.toString()] ?: 0)
         }
         return out
     }

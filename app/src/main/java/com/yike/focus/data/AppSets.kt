@@ -46,7 +46,7 @@ object AppSets {
         val fixed = dedupeAppSetIds(parsed)
         // 旧版迁移可能写出重复 id，读到就顺手修好并落盘，避免列表 key 冲突再次崩溃
         if (fixed.size == parsed.size && fixed.indices.any { fixed[it].id != parsed[it].id }) {
-            writeRaw(fixed)
+            saveAll(fixed)   // 走 saveAll 才会 version++，界面才跟着刷新
         }
         return fixed
     }
