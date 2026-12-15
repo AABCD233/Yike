@@ -695,6 +695,8 @@ fun MainScreen(
     // Miuix 的 CrossAxisInterceptor 会在 Initial pass 先消费水平拖动，日历里的子节点永远抢不到
     val onCalendarPage = visibleDestinations.getOrNull(settledPage) ==
         com.yike.focus.ui.component.bottombar.BottomBarDestination.Calendar
+    // 四象限里长按拖卡片时，临时也别让底栏翻页抢手势
+    val pagerLocked = com.yike.focus.ui.component.bottombar.PagerSwipeLock.blocked
 
     LaunchedEffect(settledPage) {
         onPageChanged(settledPage)
@@ -718,13 +720,13 @@ fun MainScreen(
                         .pagerGestureOverride(
                             pagerState = mainPagerState.pagerState,
                             mode = pagerMode,
-                            enabled = !onCalendarPage,
+                            enabled = !onCalendarPage && !pagerLocked,
                         )
                         .then(if (enableFloatingBottomBar && enableFloatingBottomBarBlur) Modifier.layerBackdrop(backdrop) else Modifier),
                     state = mainPagerState.pagerState,
                     beyondViewportPageCount = if (contentReady) 1 else 0,
                     overscrollEffect = null,
-                    userScrollEnabled = !interceptPagerGestures || onCalendarPage,
+                    userScrollEnabled = (!interceptPagerGestures || onCalendarPage) && !pagerLocked,
                     pageNestedScrollConnection = if (interceptPagerGestures && !onCalendarPage) {
                         PagerGestureNestedScrollConnection
                     } else {
