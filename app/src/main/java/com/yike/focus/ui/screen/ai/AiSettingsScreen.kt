@@ -1,0 +1,344 @@
+package com.yike.focus.ui.screen.ai
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yike.focus.data.AiClient
+import com.yike.focus.data.AiSettings
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+
+private val ERROR_RED = Color(0xFFC8432B)
+
+/** AI 服务设置（整页）：协议 / Base URL / 模型 / Key / 人格提示词 */
+@Composable
+fun AiSettingsScreen(onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var protocol by remember { mutableStateOf(AiSettings.protocol) }
+    var baseUrl by remember { mutableStateOf(AiSettings.baseUrl) }
+    var model by remember { mutableStateOf(AiSettings.model) }
+    var apiKey by remember { mutableStateOf(AiSettings.apiKey) }
+    var prompt by remember { mutableStateOf(AiSettings.systemPrompt) }
+    var promptIsDefault by remember { mutableStateOf(AiSettings.systemPromptIsDefault()) }
+    var models by remember { mutableStateOf<List<String>?>(null) }
+    var fetching by remember { mutableStateOf(false) }
+    var testing by remember { mutableStateOf(false) }
+    var tip by remember { mutableStateOf<String?>(null) }
+    var tipError by remember { mutableStateOf(false) }
+
+    fun persist() {
+        AiSettings.protocol = protocol
+        AiSettings.baseUrl = baseUrl
+        AiSettings.model = model
+        AiSettings.apiKey = apiKey
+        if (prompt == AiSettings.defaultSystemPrompt) AiSettings.resetSystemPrompt()
+        else AiSettings.systemPrompt = prompt
+        baseUrl = AiSettings.baseUrl   // 回填补全后的地址（自动补 /v1）
+        promptIsDefault = AiSettings.systemPromptIsDefault()
+    }
+
+    fun showTip(text: String, error: Boolean) {
+        tip = text
+        tipError = error
+    }
+
+    Column(modifier = Modifier.fillMaxSize().background(com.yike.focus.ui.theme.tpPageBg())) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = {
+                persist() // 返回时也算保存，省得用户忘了点
+                onBack()
+            }) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = colorScheme.onBackground)
+            }
+            Text("AI 助手设置", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
+            // 协议
+            Text("接口协议格式", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                ProtocolOption(
+                    label = "OpenAI 兼容格式",
+                    selected = protocol == AiSettings.PROTOCOL_OPENAI,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        protocol = AiSettings.PROTOCOL_OPENAI
+                        models = null
+                    },
+                )
+                Spacer(Modifier.width(10.dp))
+                ProtocolOption(
+                    label = "Anthropic Claude",
+                    selected = protocol == AiSettings.PROTOCOL_ANTHROPIC,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        protocol = AiSettings.PROTOCOL_ANTHROPIC
+                        models = null
+                    },
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (protocol == AiSettings.PROTOCOL_ANTHROPIC) {
+                    "Claude 官方接口，Base URL 填 https://api.anthropic.com/v1，Key 形如 sk-ant-"
+                } else {
+                    "DeepSeek、Kimi、通义千问等绝大多数服务都用这个"
+                },
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+            )
+
+            Spacer(Modifier.height(14.dp))
+            // Base URL
+            Text("API 服务地址 Base URL", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.height(4.dp))
+            TextField(
+                value = baseUrl,
+                onValueChange = { baseUrl = it; models = null },
+                label = "https://api.deepseek.com/v1",
+                useLabelAsPlaceholder = baseUrl.isBlank(),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "只写域名也行，保存时自动补 /v1",
+                fontSize = 11.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+            )
+
+            Spacer(Modifier.height(14.dp))
+            // 模型
+            Text("模型名称", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextField(
+                    value = model,
+                    onValueChange = { model = it },
+                    label = if (protocol == AiSettings.PROTOCOL_ANTHROPIC) "claude-sonnet-4-5" else "deepseek-chat",
+                    useLabelAsPlaceholder = model.isBlank(),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                TextButton(
+                    text = if (fetching) "获取中…" else "获取模型",
+                    enabled = !fetching && baseUrl.isNotBlank() && apiKey.isNotBlank(),
+                    onClick = {
+                        // 先按当前填的内容存一下，再去拉列表
+                        AiSettings.protocol = protocol
+                        AiSettings.baseUrl = baseUrl
+                        AiSettings.apiKey = apiKey
+                        fetching = true
+                        scope.launch {
+                            val r = runCatching { AiClient.listModels() }
+                            fetching = false
+                            r.onSuccess { models = it }
+                                .onFailure { models = null; showTip(it.message ?: "获取失败", true) }
+                        }
+                    },
+                )
+            }
+            models?.let { list ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "点一个填入（共 ${list.size} 个）",
+                    fontSize = 11.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                )
+                list.take(40).forEach { id ->
+                    val picked = id == model
+                    Text(
+                        id,
+                        fontSize = 13.sp,
+                        fontWeight = if (picked) FontWeight.Medium else FontWeight.Normal,
+                        color = if (picked) colorScheme.primary else colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                model = id
+                                models = null
+                            }
+                            .padding(horizontal = 8.dp, vertical = 9.dp),
+                    )
+                }
+                if (list.size > 40) {
+                    Text(
+                        "还有 ${list.size - 40} 个没显示，直接手填也行",
+                        fontSize = 11.sp,
+                        color = colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            // Key
+            Text("API 密钥（API Key）", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.height(4.dp))
+            TextField(
+                value = apiKey,
+                onValueChange = { apiKey = it },
+                label = "sk-…",
+                useLabelAsPlaceholder = apiKey.isBlank(),
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Key 只存在这台手机上，只会发给你自己填的服务商。",
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+            )
+
+            Spacer(Modifier.height(16.dp))
+            // 人格提示词
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("人格提示词（System Prompt）", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+                Spacer(Modifier.weight(1f))
+                TextButton(
+                    text = "恢复默认",
+                    enabled = !promptIsDefault && prompt != AiSettings.defaultSystemPrompt,
+                    onClick = {
+                        prompt = AiSettings.defaultSystemPrompt
+                        promptIsDefault = true
+                        showTip("已恢复默认提示词", false)
+                    },
+                )
+            }
+            TextField(
+                value = prompt,
+                onValueChange = {
+                    prompt = it
+                    promptIsDefault = it == AiSettings.defaultSystemPrompt
+                },
+                label = "",
+                minLines = 6,
+                maxLines = 14,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (promptIsDefault) "当前是默认提示词。改完点保存生效。"
+                else "已修改。点「恢复默认」可以回到默认提示词。",
+                fontSize = 11.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+            )
+
+            Spacer(Modifier.height(16.dp))
+            // 操作
+            Row(modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    text = if (testing) "测试中…" else "测试连接",
+                    enabled = !testing && baseUrl.isNotBlank() && model.isNotBlank() && apiKey.isNotBlank(),
+                    onClick = {
+                        persist()
+                        testing = true
+                        tip = null
+                        scope.launch {
+                            val r = runCatching { AiClient.testConnection() }
+                            testing = false
+                            showTip(r.fold({ "连接正常" }, { it.message ?: "连接失败" }), r.isFailure)
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(12.dp))
+                TextButton(
+                    text = "保存",
+                    enabled = !testing,
+                    onClick = {
+                        persist()
+                        models = null
+                        showTip("已保存", false)
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+            tip?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    it,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = if (tipError) ERROR_RED else colorScheme.primary,
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun ProtocolOption(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Text(
+        label,
+        fontSize = 13.sp,
+        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+        color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (selected) colorScheme.primary.copy(alpha = 0.12f)
+                else colorScheme.surfaceContainer
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 11.dp),
+    )
+}

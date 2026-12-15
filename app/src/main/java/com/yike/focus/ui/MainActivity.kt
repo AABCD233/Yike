@@ -303,6 +303,9 @@ class MainActivity : ComponentActivity() {
                             },
                         ) {
                             entry<Route.Main>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
+                            entry<Route.AiSettings>(swipeDismiss = swipeDismiss) {
+                                com.yike.focus.ui.screen.ai.AiSettingsScreen(onBack = { navigator.pop() })
+                            }
                             entry<Route.About>(swipeDismiss = swipeDismiss) { AboutScreen() }
                             entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) { ColorPaletteScreen() }
                             entry<Route.Permissions>(swipeDismiss = swipeDismiss) { PermissionScreen() }
@@ -754,7 +757,7 @@ fun MainScreen(
                             if (isCurrentPage || contentReady) StatsScreen(navController, bottomInnerPadding)
                         com.yike.focus.ui.component.bottombar.BottomBarDestination.Ai ->
                             if (isCurrentPage || contentReady) {
-                                com.yike.focus.ui.screen.ai.AiScreen(bottomInnerPadding)
+                                com.yike.focus.ui.screen.ai.AiScreen(bottomInnerPadding, onOpenSettings = { navController.push(Route.AiSettings) })
                             }
                         com.yike.focus.ui.component.bottombar.BottomBarDestination.Countdown ->
                             if (isCurrentPage || contentReady) com.yike.focus.ui.screen.countdown.CountdownScreen(navController)

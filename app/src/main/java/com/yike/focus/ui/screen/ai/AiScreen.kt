@@ -51,30 +51,25 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
-private val SYSTEM_PROMPT = """
-你是「一刻」App 里的待办助手。用户会用中文描述想做的事，你帮忙整理成待办。
-规则：
-1. 当用户明确要「生成/整理/拆解待办」时，按 todo.txt 语法输出，每行一条，格式：
-   (A) 标题 +清单名 @上下文 due:2026-12-31 dur:25 rounds:4 mode:COUNTDOWN
-   - 优先级：重要紧急 (A)、重要不紧急 (B)、不重要紧急 (C)、其他 (D)
-   - dur 是分钟，rounds 是轮数，mode 是 COUNTDOWN / COUNTUP / NONE
-   - 不确定的项目、日期、上下文就不要写，只写标题和优先级
-2. 其它情况（聊天、提问、建议）正常回答，不要硬凑 todo.txt。
-3. 用中文，简洁。
-""".trimIndent()
+
 
 private data class Msg(val role: String, val content: String, val pending: Boolean = false)
 
 /** AI 聊天页：聊天 + 一键把 AI 生成的 todo.txt 导成待办 */
 @Composable
-fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
+fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val messages = remember { mutableStateListOf<Msg>() }
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
     var importItems by remember { mutableStateOf<List<TodoTxt.Item>?>(null) }
     val listState = rememberLazyListState()
+    // 从设置页回来时刷新「有没有配置」
+    var configured by remember { mutableStateOf(AiSettings.configured()) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        configured = AiSettings.configured()
+        onPauseOrDispose { }
+    }
 
     fun send(text: String) {
         if (text.isBlank() || sending) return
@@ -87,7 +82,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
             val r = runCatching {
                 AiClient.chat(
                     messages = listOf(AiClient.ChatMessage("user", text.trim())),
-                    systemPrompt = SYSTEM_PROMPT,
+                    systemPrompt = AiSettings.systemPrompt,
                 )
             }
             sending = false
@@ -136,7 +131,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
             Spacer(Modifier.width(8.dp))
             Text("AI 助手", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { showSettings = true }) {
+            IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Rounded.Settings, contentDescription = "设置", tint = colorScheme.onBackground)
             }
         }
@@ -160,11 +155,11 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
                         lineHeight = 19.sp,
                         color = colorScheme.onSurfaceVariantSummary,
                     )
-                    if (!AiSettings.configured()) {
+                    if (!configured) {
                         Spacer(Modifier.height(16.dp))
                         TextButton(
                             text = "先配置 AI 服务",
-                            onClick = { showSettings = true },
+                            onClick = onOpenSettings,
                             colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
                         )
                     }
@@ -218,10 +213,6 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
                 }
             }
         }
-    }
-
-    if (showSettings) {
-        AiSettingsDialog(onDismiss = { showSettings = false })
     }
 
     importItems?.let { items ->
