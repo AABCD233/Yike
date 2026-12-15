@@ -1,5 +1,7 @@
 package com.yike.focus.ui.screen.ai
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,12 +95,16 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     var importItems by remember { mutableStateOf<List<TodoTxt.Item>?>(null) }
     var trimNote by remember { mutableStateOf<String?>(null) }
     var confirmNewChat by remember { mutableStateOf(false) }
+    var depth by remember { mutableStateOf(AiSettings.thinkingDepth) }
     val listState = rememberLazyListState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
 
     // 从设置页回来时刷新「有没有配置」
     var configured by remember { mutableStateOf(AiSettings.configured()) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         configured = AiSettings.configured()
+        depth = AiSettings.thinkingDepth   // 设置页改过要同步回来
         onPauseOrDispose { }
     }
 
@@ -106,11 +112,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         AiChat.save(messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content) })
     }
 
-    fun send(text: String) {
-        if (text.isBlank() || sending) return
-        messages += Msg("user", text.trim())
-        input = ""
-        persist()
+    fun requestReply() {
         sending = true
         val pending = Msg("assistant", "", pending = true)
         messages += pending
@@ -136,6 +138,25 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             }
             persist()
         }
+    }
+
+    fun send(text: String) {
+        if (text.isBlank() || sending) return
+        messages += Msg("user", text.trim())
+        input = ""
+        persist()
+        requestReply()
+    }
+
+    // 重新生成：把最后一条助手回复拿掉，重发上一条用户消息
+    fun regenerate() {
+        if (sending) return
+        while (messages.isNotEmpty() && messages.last().role == "assistant") {
+            messages.removeAt(messages.size - 1)
+        }
+        if (messages.isEmpty()) return
+        persist()
+        requestReply()
     }
 
     LaunchedEffect(messages.size) {
@@ -242,42 +263,89 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             ) {
                 items(messages.size) { i ->
                     val m = messages[i]
+                    val isLast = i == messages.size - 1
                     Bubble(
                         msg = m,
                         onImport = if (m.role == "assistant" && !m.pending) {
                             { tryImport(m.content) }
+                        } else null,
+                        onCopy = if (m.role == "assistant" && !m.pending) {
+                            {
+                                clipboard.setPrimaryClip(
+                                    android.content.ClipData.newPlainText("ai", m.content)
+                                )
+                                android.widget.Toast.makeText(context, "已复制", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        } else null,
+                        onRegenerate = if (isLast && m.role == "assistant" && !m.pending && !sending) {
+                            { regenerate() }
                         } else null,
                     )
                 }
             }
         }
 
-        // 输入区
+        // 输入区（DS 风格：一个大圆角容器，底部一行放思考开关和发送）
         Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                 TextField(
                     value = input,
                     onValueChange = { input = it },
                     label = "随便问点什么",
                     useLabelAsPlaceholder = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     singleLine = false,
-                    maxLines = 4,
+                    maxLines = 5,
                 )
-                Spacer(Modifier.width(8.dp))
-                IconButton(
-                    onClick = { send(input) },
-                    enabled = !sending && input.isNotBlank(),
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        Icons.Rounded.Send,
-                        contentDescription = "发送",
-                        tint = if (!sending && input.isNotBlank()) colorScheme.primary
-                        else colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f),
+                    // 思考深度快捷开关：点一下在 关/低/中/高 之间切
+                    val depthLabel = when (depth) {
+                        0 -> "深度思考 关"
+                        1 -> "深度思考 低"
+                        2 -> "深度思考 中"
+                        else -> "深度思考 高"
+                    }
+                    Text(
+                        depthLabel,
+                        fontSize = 12.sp,
+                        fontWeight = if (depth > 0) FontWeight.Medium else FontWeight.Normal,
+                        color = if (depth > 0) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (depth > 0) colorScheme.primary.copy(alpha = 0.12f)
+                                else colorScheme.surfaceContainer
+                            )
+                            .clickable {
+                                depth = (depth + 1) % 4
+                                AiSettings.thinkingDepth = depth
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
                     )
+                    Spacer(Modifier.weight(1f))
+                    val canSend = !sending && input.isNotBlank()
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (canSend) colorScheme.primary
+                                else colorScheme.onSurfaceVariantSummary.copy(alpha = 0.22f)
+                            )
+                            .clickable(enabled = canSend) { send(input) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Send,
+                            contentDescription = "发送",
+                            tint = if (canSend) colorScheme.onPrimary else colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
         }
@@ -314,7 +382,12 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
 }
 
 @Composable
-private fun Bubble(msg: Msg, onImport: (() -> Unit)?) {
+private fun Bubble(
+    msg: Msg,
+    onImport: (() -> Unit)?,
+    onCopy: (() -> Unit)?,
+    onRegenerate: (() -> Unit)?,
+) {
     if (msg.role == "user") {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Text(
@@ -329,71 +402,94 @@ private fun Bubble(msg: Msg, onImport: (() -> Unit)?) {
             )
         }
     } else {
+        // DS 风格：助手回复直接铺文字，不套气泡
         Column(modifier = Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.Top) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colorScheme.primary.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center,
+            if (msg.pending) {
+                Row(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
-                    )
+                    TypingDots()
                 }
-                Spacer(Modifier.width(8.dp))
-                if (msg.pending) {
-                    Text(
-                        "思考中…",
-                        fontSize = 13.sp,
-                        color = colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                } else {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            msg.content,
-                            fontSize = 14.sp,
-                            lineHeight = 21.sp,
-                            color = colorScheme.onSurface,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp, 16.dp, 16.dp, 16.dp))
-                                .background(colorScheme.surfaceContainer)
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                        )
-                        // 待办导入：做成独立的实心按钮，跟 AI 的文字明显分开
-                        if (onImport != null) {
-                            val n = AiTodo.extract(msg.content).size
-                            if (n > 0) {
-                                Spacer(Modifier.height(8.dp))
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    onClick = onImport,
-                                    showIndication = true,
-                                    cornerRadius = 12.dp,
-                                    insideMargin = PaddingValues(0.dp),
-                                ) {
-                                    Text(
-                                        "＋ 导入这 $n 条待办",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = colorScheme.onPrimary,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(colorScheme.primary)
-                                            .padding(vertical = 11.dp),
-                                    )
-                                }
-                            }
+            } else {
+                Text(
+                    msg.content,
+                    fontSize = 15.sp,
+                    lineHeight = 23.sp,
+                    color = colorScheme.onSurface,
+                )
+                // 待办导入：独立的实心主色按钮
+                if (onImport != null) {
+                    val n = AiTodo.extract(msg.content).size
+                    if (n > 0) {
+                        Spacer(Modifier.height(8.dp))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onImport,
+                            showIndication = true,
+                            cornerRadius = 12.dp,
+                            insideMargin = PaddingValues(0.dp),
+                        ) {
+                            Text(
+                                "＋ 导入这 $n 条待办",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colorScheme.onPrimary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(colorScheme.primary)
+                                    .padding(vertical = 11.dp),
+                            )
+                        }
+                    }
+                }
+                // 底部操作：复制 / 重新生成
+                if (onCopy != null || onRegenerate != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (onCopy != null) {
+                            TextButton(text = "复制", onClick = onCopy)
+                        }
+                        if (onRegenerate != null) {
+                            Spacer(Modifier.width(4.dp))
+                            TextButton(text = "重新生成", onClick = onRegenerate)
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** DS 那种三个跳动的点，比「思考中…」文字轻 */
+@Composable
+private fun TypingDots() {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "dots")
+    Row(
+        modifier = Modifier.padding(start = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        listOf(0, 1, 2).forEach { i ->
+            val alpha by transition.animateFloat(
+                initialValue = 0.25f,
+                targetValue = 1f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(
+                        durationMillis = 600,
+                        delayMillis = i * 120,
+                    ),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+                ),
+                label = "dot$i",
+            )
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(colorScheme.onSurfaceVariantSummary.copy(alpha = alpha)),
+            )
         }
     }
 }
