@@ -116,8 +116,9 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         messages += pending
         scope.launch {
             // 带上下文：把本地对话记录一起发过去；太长就先裁掉最早的
-            val all = messages.filter { !it.pending }.map { AiClient.ChatMessage(it.role, it.content) }
-            val (trimmed, dropped) = AiChat.trim(all)
+            val all = messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content) }
+            val (trimmedMsgs, dropped) = AiChat.trim(all)
+            val trimmed = trimmedMsgs.map { AiClient.ChatMessage(it.role, it.content) }
             trimNote = if (dropped > 0) "上下文较长，已省略最早的 $dropped 条消息" else null
             val r = runCatching {
                 AiClient.chat(
