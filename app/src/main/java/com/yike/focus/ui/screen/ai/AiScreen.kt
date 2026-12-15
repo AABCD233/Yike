@@ -2,6 +2,11 @@ package com.yike.focus.ui.screen.ai
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -465,7 +470,7 @@ private fun Bubble(
 /** DS 那种三个跳动的点，比「思考中…」文字轻 */
 @Composable
 private fun TypingDots() {
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "dots")
+    val transition = rememberInfiniteTransition(label = "dots")
     Row(
         modifier = Modifier.padding(start = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -475,12 +480,9 @@ private fun TypingDots() {
             val alpha by transition.animateFloat(
                 initialValue = 0.25f,
                 targetValue = 1f,
-                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                    animation = androidx.compose.animation.core.tween(
-                        durationMillis = 600,
-                        delayMillis = i * 120,
-                    ),
-                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 600, delayMillis = i * 120),
+                    repeatMode = RepeatMode.Reverse,
                 ),
                 label = "dot$i",
             )
