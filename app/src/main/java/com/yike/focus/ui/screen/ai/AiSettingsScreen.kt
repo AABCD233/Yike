@@ -2,6 +2,8 @@ package com.yike.focus.ui.screen.ai
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import com.yike.focus.ui.component.miuix.ConfirmDialog
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,6 +61,10 @@ fun AiSettingsScreen(onBack: () -> Unit) {
     var testing by remember { mutableStateOf(false) }
     var tip by remember { mutableStateOf<String?>(null) }
     var tipError by remember { mutableStateOf(false) }
+    var profiles by remember { mutableStateOf(AiSettings.profiles()) }
+    var activeId by remember { mutableStateOf(AiSettings.activeId) }
+    var profName by remember { mutableStateOf(AiSettings.active().name) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     fun persist() {
         AiSettings.protocol = protocol
@@ -70,6 +76,44 @@ fun AiSettingsScreen(onBack: () -> Unit) {
         else AiSettings.systemPrompt = prompt
         baseUrl = AiSettings.baseUrl   // 回填补全后的地址（自动补 /v1）
         promptIsDefault = AiSettings.systemPromptIsDefault()
+        val cur = AiSettings.active()
+        AiSettings.save(cur.copy(name = profName.trim().ifBlank { cur.name }))
+        profiles = AiSettings.profiles()
+        profName = AiSettings.active().name
+    }
+
+    /** 切换配置前先把当前编辑内容存下来，再读另一套 */
+    fun switchTo(id: String) {
+        persist()
+        AiSettings.activeId = id
+        val p = AiSettings.active()
+        activeId = p.id
+        profName = p.name
+        protocol = p.protocol
+        baseUrl = p.baseUrl
+        model = p.model
+        apiKey = p.apiKey
+        prompt = p.systemPrompt
+        promptIsDefault = AiSettings.systemPromptIsDefault()
+        depth = p.thinkingDepth
+        models = null
+        tip = null
+        profiles = AiSettings.profiles()
+    }
+
+    fun reloadActive() {
+        val p = AiSettings.active()
+        activeId = p.id
+        profName = p.name
+        protocol = p.protocol
+        baseUrl = p.baseUrl
+        model = p.model
+        apiKey = p.apiKey
+        prompt = p.systemPrompt
+        promptIsDefault = AiSettings.systemPromptIsDefault()
+        depth = p.thinkingDepth
+        models = null
+        profiles = AiSettings.profiles()
     }
 
     fun showTip(text: String, error: Boolean) {
@@ -101,6 +145,65 @@ fun AiSettingsScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
         ) {
+            // 配置文件：可以存好几套 API + 提示词，切换用，不用删了重填
+            Text("配置文件", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+            ) {
+                profiles.forEach { p ->
+                    ProfileChip(
+                        name = p.name,
+                        selected = p.id == activeId,
+                        onClick = { if (p.id != activeId) switchTo(p.id) },
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    text = "新建",
+                    onClick = {
+                        persist()
+                        AiSettings.newProfile()
+                        reloadActive()
+                        showTip("已新建配置，填好点保存", false)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = "复制当前",
+                    onClick = {
+                        persist()
+                        AiSettings.duplicateActive()
+                        reloadActive()
+                        showTip("已复制当前配置", false)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = "删除",
+                    enabled = profiles.size > 1,
+                    onClick = { confirmDelete = true },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("配置名称", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+            Spacer(Modifier.height(4.dp))
+            TextField(
+                value = profName,
+                onValueChange = { profName = it },
+                label = "比如：DeepSeek / 学校账号",
+                useLabelAsPlaceholder = profName.isBlank(),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(Modifier.height(16.dp))
             // 协议
             Text("接口协议格式", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(6.dp))
@@ -342,6 +445,41 @@ fun AiSettingsScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(24.dp))
         }
     }
+
+    if (confirmDelete) {
+        val name = profiles.firstOrNull { it.id == activeId }?.name ?: "这套配置"
+        ConfirmDialog(
+            show = true,
+            title = "删除配置",
+            summary = "删除「$name」？里面的地址、密钥和提示词都会一起删掉。",
+            confirmText = "删除",
+            onConfirm = {
+                confirmDelete = false
+                AiSettings.delete(activeId)
+                reloadActive()
+                showTip("已删除", false)
+            },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+}
+
+@Composable
+private fun ProfileChip(name: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        name,
+        fontSize = 13.sp,
+        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+        color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariantSummary,
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (selected) colorScheme.primary.copy(alpha = 0.12f)
+                else colorScheme.surfaceContainer
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+    )
 }
 
 @Composable

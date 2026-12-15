@@ -2,8 +2,26 @@ package com.yike.focus.data
 
 import android.content.Context
 import com.yike.focus.templateApp
+import org.json.JSONArray
+import org.json.JSONObject
 
-/** AI 助手的服务配置：OpenAI 兼容 / Anthropic Claude，都用户自填 */
+/** 一套完整配置：协议 + 地址 + 模型 + Key + 提示词 + 思考深度 */
+data class AiProfile(
+    val id: String,
+    val name: String,
+    val protocol: String,
+    val baseUrl: String,
+    val model: String,
+    val apiKey: String,
+    val systemPrompt: String,
+    val thinkingDepth: Int,
+)
+
+/**
+ * AI 助手设置：多套配置（配置文件）可切换，每套各自带 API 和提示词。
+ * 对外仍然暴露 protocol / baseUrl / model / apiKey / systemPrompt / thinkingDepth，
+ * 读写都落到「当前配置」上，所以调用方不用改。
+ */
 object AiSettings {
 
     const val PROTOCOL_OPENAI = "openai"
@@ -11,51 +29,167 @@ object AiSettings {
 
     private fun prefs() = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** 默认人格提示词（用户可在设置里改，也能一键恢复） */
+    /** 默认人格提示词（可改，可一键恢复） */
     val defaultSystemPrompt: String = """
-        你是「一刻」App 里的待办助手。用户会用中文描述想做的事，你帮忙整理成待办。
-        规则：
-        1. 当用户明确要「生成/整理/拆解待办」时，按 todo.txt 语法输出，每行一条，格式：
+        你是「一刻」App 里的学习与专注助手，陪用户把事情做完。
+        你的主要职责：
+        1. 帮用户把想做的事理清、拆小、排进日程，给出能马上动手的下一步；
+        2. 学习上答疑、讲思路、给复习方法；用户状态不好时给打气和具体可行的建议，不说空话；
+        3. 需要生成待办时，按 todo.txt 语法输出，每行一条：
            (A) 标题 +清单名 @上下文 due:2026-12-31 dur:25 rounds:4 mode:COUNTDOWN
            - 优先级：重要紧急 (A)、重要不紧急 (B)、不重要紧急 (C)、其他 (D)
            - dur 是分钟，rounds 是轮数，mode 是 COUNTDOWN / COUNTUP / NONE
            - 不确定的项目、日期、上下文就不要写，只写标题和优先级
-        2. 其它情况（聊天、提问、建议）正常回答，不要硬凑 todo.txt。
-        3. 用中文，简洁。
+        4. 闲聊也可以，语气自然一点，别像说明书。
+        用中文，简洁。
     """.trimIndent()
 
+    // ---------- 配置列表 ----------
+
+    private fun loadProfiles(): MutableList<AiProfile> {
+        val raw = prefs().getString("ai_profiles", null)
+        if (!raw.isNullOrBlank()) {
+            val arr = runCatching { JSONArray(raw) }.getOrNull()
+            if (arr != null && arr.length() > 0) {
+                val list = mutableListOf<AiProfile>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    list += AiProfile(
+                        id = o.optString("id").ifBlank { "p${i + 1}" },
+                        name = o.optString("name").ifBlank { "配置 ${i + 1}" },
+                        protocol = o.optString("protocol").ifBlank { PROTOCOL_OPENAI },
+                        baseUrl = o.optString("baseUrl"),
+                        model = o.optString("model"),
+                        apiKey = o.optString("apiKey"),
+                        systemPrompt = o.optString("systemPrompt").ifBlank { defaultSystemPrompt },
+                        thinkingDepth = o.optInt("thinkingDepth", 0).coerceIn(0, 3),
+                    )
+                }
+                if (list.isNotEmpty()) return list
+            }
+        }
+        // 老用户：把原来那套单配置搬成「默认」配置
+        val legacy = AiProfile(
+            id = "default",
+            name = "默认配置",
+            protocol = prefs().getString("ai_protocol", PROTOCOL_OPENAI) ?: PROTOCOL_OPENAI,
+            baseUrl = prefs().getString("ai_base_url", "https://api.deepseek.com/v1") ?: "",
+            model = prefs().getString("ai_model", "deepseek-chat") ?: "",
+            apiKey = prefs().getString("ai_api_key", "") ?: "",
+            systemPrompt = prefs().getString("ai_system_prompt", null)?.takeIf { it.isNotBlank() }
+                ?: defaultSystemPrompt,
+            thinkingDepth = prefs().getInt("ai_thinking_depth", 0).coerceIn(0, 3),
+        )
+        return mutableListOf(legacy)
+    }
+
+    private fun storeProfiles(list: List<AiProfile>) {
+        val arr = JSONArray()
+        list.forEach { p ->
+            arr.put(
+                JSONObject()
+                    .put("id", p.id)
+                    .put("name", p.name)
+                    .put("protocol", p.protocol)
+                    .put("baseUrl", p.baseUrl)
+                    .put("model", p.model)
+                    .put("apiKey", p.apiKey)
+                    .put("systemPrompt", p.systemPrompt)
+                    .put("thinkingDepth", p.thinkingDepth)
+            )
+        }
+        prefs().edit().putString("ai_profiles", arr.toString()).apply()
+    }
+
+    fun profiles(): List<AiProfile> = loadProfiles()
+
+    var activeId: String
+        get() {
+            val list = loadProfiles()
+            val stored = prefs().getString("ai_active_profile", null)
+            return if (list.any { it.id == stored }) stored!! else list.first().id
+        }
+        set(v) = prefs().edit().putString("ai_active_profile", v).apply()
+
+    fun active(): AiProfile = loadProfiles().firstOrNull { it.id == activeId } ?: profiles().first()
+
+    fun save(p: AiProfile) {
+        val list = loadProfiles()
+        val idx = list.indexOfFirst { it.id == p.id }
+        if (idx >= 0) list[idx] = p else list += p
+        storeProfiles(list)
+    }
+
+    /** 新建一套配置并切过去（不影响已有的） */
+    fun newProfile(name: String? = null): AiProfile {
+        val list = loadProfiles()
+        val id = "p" + System.currentTimeMillis()
+        val label = name?.takeIf { it.isNotBlank() } ?: "配置 ${list.size + 1}"
+        val p = AiProfile(
+            id = id, name = label, protocol = PROTOCOL_OPENAI,
+            baseUrl = "", model = "", apiKey = "",
+            systemPrompt = defaultSystemPrompt, thinkingDepth = 0,
+        )
+        storeProfiles(list + p)
+        activeId = id
+        return p
+    }
+
+    /** 复制当前配置，方便在同一个 API 上换模型/提示词 */
+    fun duplicateActive(): AiProfile {
+        val cur = active()
+        val list = loadProfiles()
+        val copy = cur.copy(
+            id = "p" + System.currentTimeMillis(),
+            name = cur.name + " 副本",
+        )
+        storeProfiles(list + copy)
+        activeId = copy.id
+        return copy
+    }
+
+    /** 至少要留一套配置 */
+    fun delete(id: String) {
+        val list = loadProfiles()
+        if (list.size <= 1) return
+        val left = list.filter { it.id != id }
+        storeProfiles(left)
+        if (activeId == id) activeId = left.first().id
+    }
+
+    // ---------- 当前配置的读写（调用方不用关心多配置） ----------
+
+    private fun edit(block: (AiProfile) -> AiProfile) = save(block(active()))
+
     var protocol: String
-        get() = prefs().getString("ai_protocol", PROTOCOL_OPENAI) ?: PROTOCOL_OPENAI
-        set(v) = prefs().edit().putString("ai_protocol", v).apply()
+        get() = active().protocol
+        set(v) = edit { it.copy(protocol = v) }
 
     var baseUrl: String
-        get() = prefs().getString("ai_base_url", "https://api.deepseek.com/v1") ?: ""
-        set(v) = prefs().edit().putString("ai_base_url", normalizeBaseUrl(v)).apply()
+        get() = active().baseUrl
+        set(v) = edit { it.copy(baseUrl = normalizeBaseUrl(v)) }
 
     var apiKey: String
-        get() = prefs().getString("ai_api_key", "") ?: ""
-        set(v) = prefs().edit().putString("ai_api_key", v.trim()).apply()
+        get() = active().apiKey
+        set(v) = edit { it.copy(apiKey = v.trim()) }
+
+    var model: String
+        get() = active().model
+        set(v) = edit { it.copy(model = v.trim()) }
 
     /** 思考深度：0 关 / 1 低 / 2 中 / 3 高 */
     var thinkingDepth: Int
-        get() = prefs().getInt("ai_thinking_depth", 0).coerceIn(0, 3)
-        set(v) = prefs().edit().putInt("ai_thinking_depth", v.coerceIn(0, 3)).apply()
+        get() = active().thinkingDepth
+        set(v) = edit { it.copy(thinkingDepth = v.coerceIn(0, 3)) }
 
-    var model: String
-        get() = prefs().getString("ai_model", "deepseek-chat") ?: ""
-        set(v) = prefs().edit().putString("ai_model", v.trim()).apply()
-
-    /** 用户改过的人格提示词；没改过或清空就等于默认 */
     var systemPrompt: String
-        get() = prefs().getString("ai_system_prompt", null)?.takeIf { it.isNotBlank() } ?: defaultSystemPrompt
-        set(v) = prefs().edit().putString("ai_system_prompt", v).apply()
+        get() = active().systemPrompt.takeIf { it.isNotBlank() } ?: defaultSystemPrompt
+        set(v) = edit { it.copy(systemPrompt = v) }
 
-    fun resetSystemPrompt() {
-        prefs().edit().remove("ai_system_prompt").apply()
-    }
+    fun resetSystemPrompt() = edit { it.copy(systemPrompt = defaultSystemPrompt) }
 
-    fun systemPromptIsDefault(): Boolean =
-        prefs().getString("ai_system_prompt", null)?.takeIf { it.isNotBlank() } == null
+    fun systemPromptIsDefault(): Boolean = active().systemPrompt.isBlank() ||
+        active().systemPrompt == defaultSystemPrompt
 
     fun configured(): Boolean = baseUrl.isNotBlank() && apiKey.isNotBlank() && model.isNotBlank()
 
