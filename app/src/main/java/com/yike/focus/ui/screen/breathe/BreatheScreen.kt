@@ -67,11 +67,12 @@ fun BreatheScreen(navController: Navigator) {
     var left by remember { mutableIntStateOf(ROUND_SECONDS) }
     var finished by remember { mutableStateOf(false) }
     val breath = remember { Animatable(0f) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val bgImage = remember {
         FocusLook.backgroundImage?.let { path ->
             runCatching {
-                BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = 2 })
+                com.yike.focus.ui.util.ImageDecode.decodeForScreen(path, context)
                     ?.asImageBitmap()
             }.getOrNull()
         }

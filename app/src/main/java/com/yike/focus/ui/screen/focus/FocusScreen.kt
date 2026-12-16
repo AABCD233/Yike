@@ -113,14 +113,15 @@ fun FocusScreen(navController: Navigator) {
     var skipConfirm by remember { mutableStateOf(false) }
     var bgPreset by remember(activeTodoId) { mutableStateOf(FocusLook.presetOf(activeTodoId)) }
     var bgImage by remember(activeTodoId) { mutableStateOf(FocusLook.imageOf(activeTodoId)) }
+    val context = LocalContext.current
+    // 按屏幕像素采样，而不是写死缩一半（高分屏上会糊）
     val bgBitmap = remember(bgImage) {
-        bgImage?.let { path -> runCatching {
-            BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = 2 })
-        }.getOrNull()?.asImageBitmap() }
+        bgImage?.let { path ->
+            com.yike.focus.ui.util.ImageDecode.decodeForScreen(path, context)?.asImageBitmap()
+        }
     }
     var quote by remember { mutableStateOf(Quotes.cached()) }
     var quoteFrom by remember { mutableStateOf(Quotes.cachedFrom()) }
-    val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pickBg = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) {

@@ -207,8 +207,7 @@ fun LockActiveScreen(onExit: () -> Unit) {
     val bgBitmap = remember(bgImage) {
         bgImage?.let { path ->
             runCatching {
-                android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 })
-                    ?.asImageBitmap()
+                com.yike.focus.ui.util.ImageDecode.decodeForScreen(path, context)?.asImageBitmap()
             }.getOrNull()
         }
     }
