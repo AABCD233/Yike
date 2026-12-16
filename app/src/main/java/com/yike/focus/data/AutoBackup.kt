@@ -77,6 +77,18 @@ object AutoBackup {
         set(v) = prefs().edit().putLong("auto_backup_last_fail", v).apply()
 
     private const val RETRY_GAP_MS = 30 * 60 * 1000L
+    private const val DAY_MS = 24 * 60 * 60 * 1000L
+
+    /**
+     * 是否到了该备份的时间。
+     * 纯函数，方便单测：lastAt = 0 表示从没备份过 → 立刻该做。
+     */
+    fun isDue(now: Long, lastAt: Long, days: Int): Boolean =
+        lastAt <= 0L || now - lastAt >= days.coerceAtLeast(1) * DAY_MS
+
+    /** 上次失败后半小时内不重试（JobScheduler 每 15 分钟就会调一次） */
+    fun shouldSkipAfterFail(now: Long, lastFailAt: Long): Boolean =
+        lastFailAt > 0L && now - lastFailAt < RETRY_GAP_MS
 
     data class LocalFile(val uri: Uri, val name: String, val size: Long, val modified: Long)
 
@@ -199,16 +211,14 @@ object AutoBackup {
 
     private suspend fun runIfDueLocked(context: Context): String? {
         val now = System.currentTimeMillis()
-        if (lastFailAt > 0 && now - lastFailAt < RETRY_GAP_MS) return null
+        if (shouldSkipAfterFail(now, lastFailAt)) return null
         val actions = mutableListOf<String>()
-        if (localEnabled && now - lastLocalAt >= localDays.toLong() * 24 * 60 * 60 * 1000) {
+        if (localEnabled && isDue(now, lastLocalAt, localDays)) {
             runCatching { backupLocal(context) }
                 .onSuccess { actions += "本地 $it" }
                 .onFailure { actions += "本地失败：${it.message}" }
         }
-        if (webdavEnabled && WebDav.configured() &&
-            now - lastWebDavAt >= webdavDays.toLong() * 24 * 60 * 60 * 1000
-        ) {
+        if (webdavEnabled && WebDav.configured() && isDue(now, lastWebDavAt, webdavDays)) {
             runCatching { WebDav.upload() }
                 .onSuccess { lastWebDavAt = System.currentTimeMillis(); actions += "WebDAV 已上传" }
                 .onFailure { actions += "WebDAV 失败：${it.message}" }
