@@ -37,6 +37,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -55,6 +56,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.yike.focus.ui.component.bottombar.BottomBar
 import com.yike.focus.ui.component.bottombar.MainPagerState
@@ -610,7 +612,6 @@ private fun RequestNotificationPermission() {
     }
 }
 
-@Composable
 /**
  * 每次回到前台都检查一下自动备份：
  * 之前只在进程启动时跑一遍（后台挂着不动的日子就漏了），现在重新打开 App 也会补一次。
@@ -639,6 +640,7 @@ private fun AutoBackupCheck() {
     }
 }
 
+@Composable
 private fun AppForegroundTracker() {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
