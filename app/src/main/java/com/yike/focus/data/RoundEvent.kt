@@ -8,6 +8,9 @@ import androidx.compose.runtime.setValue
 object RoundEvent {
     var celebrateTitle by mutableStateOf<String?>(null)
 
+    /** 定目标的总时长做满时弹的提示（值为待办标题） */
+    var goalReached by mutableStateOf<String?>(null)
+
     /** 需要主界面切到第几个 tab，处理完清空 */
     var requestPage by mutableStateOf<Int?>(null)
 

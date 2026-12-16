@@ -200,6 +200,7 @@ class MainActivity : ComponentActivity() {
             val navigator = rememberNavigator(Route.Main)
             // 从别的应用切回来时，返回动画还没走完就弹窗会把动画卡住，所以延后一拍再弹
             var celebrateReady by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+            var goalReady by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
             // 完成提示也要等页面切换动画结束再弹
             var finishReady by remember { androidx.compose.runtime.mutableStateOf<com.yike.focus.data.RoundEvent.FinishInfo?>(null) }
             val finishPending = com.yike.focus.data.RoundEvent.finish
@@ -220,6 +221,16 @@ class MainActivity : ComponentActivity() {
                     celebrateReady = null
                     kotlinx.coroutines.delay(600)
                     celebrateReady = celebratePending
+                }
+            }
+            val goalPending = com.yike.focus.data.RoundEvent.goalReached
+            androidx.compose.runtime.LaunchedEffect(goalPending) {
+                if (goalPending == null) {
+                    goalReady = null
+                } else {
+                    goalReady = null
+                    kotlinx.coroutines.delay(600)
+                    goalReady = goalPending
                 }
             }
             // 用 intentState 当 key：onNewIntent 里 setIntent 之后要重新读，
@@ -417,6 +428,25 @@ class MainActivity : ComponentActivity() {
                                     },
                                 )
                             }
+                            // 定目标做满总时长时的提示（和恭喜弹窗错开，别叠在一起）
+                            goalReady?.let { name ->
+                                if (celebrateReady == null) {
+                                    com.yike.focus.ui.component.miuix.ConfirmDialog(
+                                        show = true,
+                                        title = "目标达成",
+                                        summary = "「$name」的目标时长已经做满，厉害！",
+                                        confirmText = "去打卡分享",
+                                        dismissText = "关闭",
+                                        onConfirm = {
+                                            com.yike.focus.data.RoundEvent.goalReached = null
+                                            com.yike.focus.data.ShareEvent.show.value = true
+                                        },
+                                        onDismiss = {
+                                            com.yike.focus.data.RoundEvent.goalReached = null
+                                        },
+                                    )
+                                }
+                            }
                             // 完成待办/清单的恭喜弹窗：等页面切换动画结束再显示，避免把返回动画卡住
                             celebrateReady?.let { name ->
                                 com.yike.focus.ui.component.miuix.ConfirmDialog(
@@ -497,6 +527,25 @@ class MainActivity : ComponentActivity() {
                                         com.yike.focus.data.RoundEvent.finish = null
                                     },
                                 )
+                            }
+                            // 定目标做满总时长时的提示（和恭喜弹窗错开，别叠在一起）
+                            goalReady?.let { name ->
+                                if (celebrateReady == null) {
+                                    com.yike.focus.ui.component.miuix.ConfirmDialog(
+                                        show = true,
+                                        title = "目标达成",
+                                        summary = "「$name」的目标时长已经做满，厉害！",
+                                        confirmText = "去打卡分享",
+                                        dismissText = "关闭",
+                                        onConfirm = {
+                                            com.yike.focus.data.RoundEvent.goalReached = null
+                                            com.yike.focus.data.ShareEvent.show.value = true
+                                        },
+                                        onDismiss = {
+                                            com.yike.focus.data.RoundEvent.goalReached = null
+                                        },
+                                    )
+                                }
                             }
                             // 完成待办/清单的恭喜弹窗：等页面切换动画结束再显示，避免把返回动画卡住
                             celebrateReady?.let { name ->

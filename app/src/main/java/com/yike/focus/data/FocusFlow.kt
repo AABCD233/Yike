@@ -62,6 +62,14 @@ object FocusFlow {
         )
         TodoStore.insertSession(session)
         Repeat.markDone(todo)
+        // 定目标：如果这一次刚好把总时长做够，回主界面给个明确反馈
+        if (todo.kind == TodoKind.GOAL && todo.targetHours > 0f) {
+            val target = (todo.targetHours * 3600).toInt()
+            val total = TodoStore.totalSecondsFor(todo.id)
+            if (total >= target && total - used < target) {
+                RoundEvent.goalReached = todo.title
+            }
+        }
         return session
     }
 }
