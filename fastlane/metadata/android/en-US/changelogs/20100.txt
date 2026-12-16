@@ -1,0 +1,6 @@
+v2.1.0
+- AI assistant now keeps multiple conversations
+- Goal completion notification
+- More reliable auto backup (foreground + background job)
+- Faster list and stats screens
+- Various fixes
