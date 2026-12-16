@@ -218,6 +218,10 @@ fun TodoScreen(
             }
         }
 
+        // 一次查好今天每个待办的 (秒数, 次数) 和累计时长，列表里不再每张卡片查 3 次库
+        val todayStats = remember(refreshKey) { TodoStore.todayStatsByTodo() }
+        val totalStats = remember(refreshKey) { TodoStore.totalSecondsByTodo() }
+
         if (todos.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("还没有待办，点右上角 + 添加", fontSize = 14.sp, color = colorScheme.onSurfaceVariantSummary)
@@ -238,7 +242,7 @@ fun TodoScreen(
                 isDone = { t ->
                     com.yike.focus.data.FocusFlow.isDone(t) ||
                         com.yike.focus.data.TodoListLogic.isHabitDone(
-                            t, TodoStore.todaySeconds(t.id), TodoStore.todayCount(t.id),
+                            t, todayStats[t.id]?.first ?: 0, todayStats[t.id]?.second ?: 0,
                         )
                 },
                 onMove = { todo, quadrant ->
@@ -257,8 +261,8 @@ fun TodoScreen(
                 val rows = com.yike.focus.data.TodoListLogic.rows(
                     todos = todos,
                     hideUnscheduled = com.yike.focus.data.Repeat.hideUnscheduled,
-                    todaySeconds = { id -> TodoStore.todaySeconds(id) },
-                    todayCount = { id -> TodoStore.todayCount(id) },
+                    todaySeconds = { id -> todayStats[id]?.first ?: 0 },
+                    todayCount = { id -> todayStats[id]?.second ?: 0 },
                 )
                 items(rows, key = { it.todo.id }) { row ->
                     val todo = row.todo
@@ -268,6 +272,11 @@ fun TodoScreen(
                     TodoCard(
                         todo = todo,
                         refreshKey = refreshKey,
+                        stats = com.yike.focus.ui.screen.todo.TodoStats(
+                            todayCount = todayStats[todo.id]?.second ?: 0,
+                            todaySeconds = todayStats[todo.id]?.first ?: 0,
+                            totalSeconds = totalStats[todo.id] ?: 0,
+                        ),
                         running = focusState?.todoId == todo.id,
                         onStart = {
                             if (todo.timerMode == TimerMode.NONE) {

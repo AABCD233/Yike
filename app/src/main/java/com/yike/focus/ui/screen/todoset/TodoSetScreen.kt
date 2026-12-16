@@ -75,6 +75,9 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
     var refresh by remember { mutableIntStateOf(0) }
     // 每条待办集里有多少待办：以前是在列表项里直接查库（每次重组都查），现在一次算好
     val setCounts = remember(sets, refresh) { TodoStore.todoCountsBySet() }
+    // 展开清单时里面卡片要用的今日/累计统计，同样一次查完
+    val todoTodayStats = remember(refresh) { TodoStore.todayStatsByTodo() }
+    val todoTotalStats = remember(refresh) { TodoStore.totalSecondsByTodo() }
     var expandedId by remember { mutableStateOf<Long?>(null) }
     var menuSet by remember { mutableStateOf<TodoSet?>(null) }
     var sorting by remember { mutableStateOf<TodoSet?>(null) }
@@ -235,6 +238,11 @@ fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
                                             todo = todo,
                                             running = false,
                                             refreshKey = refresh,
+                                            stats = com.yike.focus.ui.screen.todo.TodoStats(
+                                                todayCount = todoTodayStats[todo.id]?.second ?: 0,
+                                                todaySeconds = todoTodayStats[todo.id]?.first ?: 0,
+                                                totalSeconds = todoTotalStats[todo.id] ?: 0,
+                                            ),
                                             onLongPress = { detailTodo = todo },
                                             onStart = {
                                                 if (FocusTimer.state.value != null) {

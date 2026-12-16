@@ -587,6 +587,19 @@ object TodoStore {
         return streak
     }
 
+    /** 每个待办的累计专注秒数（列表里一次查完，不用每张卡片查一次） */
+    fun totalSecondsByTodo(): Map<Long, Int> {
+        val out = HashMap<Long, Int>()
+        db.rawQuery(
+            "SELECT todo_id, COALESCE(SUM(seconds),0) FROM session " +
+                "WHERE kind='focus' AND abandoned=0 AND todo_id IS NOT NULL GROUP BY todo_id",
+            null
+        ).use { c ->
+            while (c.moveToNext()) out[c.getLong(0)] = c.getInt(1)
+        }
+        return out
+    }
+
     /** 今天每个待办的 (秒数, 次数)，一次查询——导出 todo.txt 时不用每条查两次 */
     fun todayStatsByTodo(): Map<Long, Pair<Int, Int>> {
         val out = HashMap<Long, Pair<Int, Int>>()

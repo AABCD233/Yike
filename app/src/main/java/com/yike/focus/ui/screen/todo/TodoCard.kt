@@ -79,6 +79,13 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import java.io.File
 
+/** 一张卡片需要的统计（外层一次查好传进来，避免每张卡片查 3 次库） */
+internal data class TodoStats(
+    val todayCount: Int,
+    val todaySeconds: Int,
+    val totalSeconds: Int,
+)
+
 @Composable
 internal fun TodoCard(
     todo: Todo,
@@ -87,10 +94,19 @@ internal fun TodoCard(
     onLongPress: (() -> Unit)? = null,
     onMenu: (() -> Unit)? = null,
     refreshKey: Int = 0,
+    stats: TodoStats? = null,
 ) {
     val today = java.time.LocalDate.now().toString()
-    val count = remember(todo.id, todo.title, today, refreshKey) { TodoStore.todayCount(todo.id) }
-    val todaySec = remember(todo.id, todo.title, today, refreshKey) { TodoStore.todaySeconds(todo.id) }
+    // 外层没传才自己查（单独用卡片的地方）
+    val fallback = remember(todo.id, todo.title, today, refreshKey) {
+        if (stats != null) null else Triple(
+            TodoStore.todayCount(todo.id),
+            TodoStore.todaySeconds(todo.id),
+            TodoStore.totalSecondsFor(todo.id),
+        )
+    }
+    val count = stats?.todayCount ?: fallback?.first ?: 0
+    val todaySec = stats?.todaySeconds ?: fallback?.second ?: 0
     val roundsDone = remember(todo.id, refreshKey, today) { com.yike.focus.data.PomodoroSettings.runRounds(todo.id) }
     val finished = if (todo.timerMode == TimerMode.NONE) {
         count >= 1
@@ -162,7 +178,7 @@ internal fun TodoCard(
                             !com.yike.focus.data.Repeat.scheduledToday(todo) -> " · 今天不用做"
                         else -> ""
                     }
-                    val totalSec = remember(todo.id, refreshKey) { TodoStore.totalSecondsFor(todo.id) }
+                    val totalSec = stats?.totalSeconds ?: fallback?.third ?: 0
                     Text(
                         when {
                             todo.kind == TodoKind.GOAL ->
