@@ -71,6 +71,13 @@ object AutoBackup {
 
     private val running = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    /** 上次失败的时间；失败后半小时内不重试，免得每 15 分钟的 JobScheduler 反复打接口 */
+    private var lastFailAt: Long
+        get() = prefs().getLong("auto_backup_last_fail", 0L)
+        set(v) = prefs().edit().putLong("auto_backup_last_fail", v).apply()
+
+    private const val RETRY_GAP_MS = 30 * 60 * 1000L
+
     data class LocalFile(val uri: Uri, val name: String, val size: Long, val modified: Long)
 
     /** 自建索引：名称 -> 大小;时间，防止部分机型 MediaStore 列全为 0 */
@@ -192,6 +199,7 @@ object AutoBackup {
 
     private suspend fun runIfDueLocked(context: Context): String? {
         val now = System.currentTimeMillis()
+        if (lastFailAt > 0 && now - lastFailAt < RETRY_GAP_MS) return null
         val actions = mutableListOf<String>()
         if (localEnabled && now - lastLocalAt >= localDays.toLong() * 24 * 60 * 60 * 1000) {
             runCatching { backupLocal(context) }
@@ -209,6 +217,7 @@ object AutoBackup {
         val msg = actions.joinToString("；")
         lastRunMessage = msg
         lastRunAt = System.currentTimeMillis()
+        lastFailAt = if (msg.contains("失败")) now else 0L
         return msg
     }
 }

@@ -9,6 +9,7 @@ import com.yike.focus.receiver.ReminderJobService
 /**
  * 闹钟兜底：用系统 JobScheduler 每 15 分钟检查一次到点提醒。
  * 不引入额外依赖，系统级调度，比 WorkManager 轻。
+ * 同一个 Job 里也顺带跑自动备份的检查（AutoBackup.runIfDue），所以 App 没开也能备份。
  */
 object ReminderJob {
 
