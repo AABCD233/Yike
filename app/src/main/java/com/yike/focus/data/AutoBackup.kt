@@ -57,6 +57,20 @@ object AutoBackup {
     fun lastLocalTime(): Long = lastLocalAt
     fun lastWebDavTime(): Long = lastWebDavAt
 
+    /** 上一次自动备份尝试的结果（成功/失败原因），备份页可以显示 */
+    var lastRunMessage: String?
+        get() = prefs().getString("auto_backup_last_msg", null)
+        private set(v) = prefs().edit().putString("auto_backup_last_msg", v).apply()
+
+    var lastRunAt: Long
+        get() = prefs().getLong("auto_backup_last_at", 0L)
+        private set(v) = prefs().edit().putLong("auto_backup_last_at", v).apply()
+
+    /** 上一次尝试是不是失败（消息里带「失败」） */
+    fun lastRunFailed(): Boolean = lastRunMessage?.contains("失败") == true
+
+    private val running = java.util.concurrent.atomic.AtomicBoolean(false)
+
     data class LocalFile(val uri: Uri, val name: String, val size: Long, val modified: Long)
 
     /** 自建索引：名称 -> 大小;时间，防止部分机型 MediaStore 列全为 0 */
@@ -167,6 +181,16 @@ object AutoBackup {
 
     /** 到了该备份的时间就做一次，返回做了什么 */
     suspend fun runIfDue(context: Context = templateApp): String? = withContext(Dispatchers.IO) {
+        // 启动时和回到前台时都会调，别让两次撞在一起各备份一次
+        if (!running.compareAndSet(false, true)) return@withContext null
+        try {
+            runIfDueLocked(context)
+        } finally {
+            running.set(false)
+        }
+    }
+
+    private suspend fun runIfDueLocked(context: Context): String? {
         val now = System.currentTimeMillis()
         val actions = mutableListOf<String>()
         if (localEnabled && now - lastLocalAt >= localDays.toLong() * 24 * 60 * 60 * 1000) {
@@ -181,6 +205,10 @@ object AutoBackup {
                 .onSuccess { lastWebDavAt = System.currentTimeMillis(); actions += "WebDAV 已上传" }
                 .onFailure { actions += "WebDAV 失败：${it.message}" }
         }
-        if (actions.isEmpty()) null else actions.joinToString("；")
+        if (actions.isEmpty()) return null
+        val msg = actions.joinToString("；")
+        lastRunMessage = msg
+        lastRunAt = System.currentTimeMillis()
+        return msg
     }
 }

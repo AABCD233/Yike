@@ -293,4 +293,6 @@
     <string name="setup_wizard_tabs_hint">Restart the app to apply. You can re-enable them later in Me - Display</string>
     <string name="tab_calendar">Calendar</string>
     <string name="tab_ai">AI</string>
+    <string name="backup_dav_last_time">Last auto upload: %1$s</string>
+    <string name="backup_last_run">Last check: %1$s</string>
 </resources>

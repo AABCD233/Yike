@@ -256,6 +256,17 @@ fun BackupScreen(onBack: () -> Unit) {
                                 color = colorScheme.onSurfaceVariantSummary,
                             )
                         }
+                        // 上次自动检查的结果（成功/失败），失败用红字，方便看出来没备份上
+                        AutoBackup.lastRunMessage?.let { msg ->
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                stringResource(R.string.backup_last_run, msg),
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                                color = if (AutoBackup.lastRunFailed()) Color(0xFFC8432B)
+                                else colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
                     }
                 }
             }
@@ -436,6 +447,19 @@ fun BackupScreen(onBack: () -> Unit) {
                                 it,
                                 fontSize = 12.sp,
                                 color = if (davError) Color(0xFFC8432B) else colorScheme.primary,
+                            )
+                        }
+                        val lastDav = AutoBackup.lastWebDavTime()
+                        if (lastDav > 0) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                stringResource(
+                                    R.string.backup_dav_last_time,
+                                    java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
+                                        .format(java.util.Date(lastDav)),
+                                ),
+                                fontSize = 11.sp,
+                                color = colorScheme.onSurfaceVariantSummary,
                             )
                         }
                     }

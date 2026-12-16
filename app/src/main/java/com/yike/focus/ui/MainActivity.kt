@@ -175,6 +175,7 @@ class MainActivity : ComponentActivity() {
             FocusLeavingReminder()
             DesktopGuard()
             AppForegroundTracker()
+            AutoBackupCheck()
             val viewModel = viewModel<MainActivityViewModel>()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val selectedMainPage by viewModel.selectedMainPage.collectAsStateWithLifecycle()
@@ -610,6 +611,34 @@ private fun RequestNotificationPermission() {
 }
 
 @Composable
+/**
+ * 每次回到前台都检查一下自动备份：
+ * 之前只在进程启动时跑一遍（后台挂着不动的日子就漏了），现在重新打开 App 也会补一次。
+ * 失败会提示一句，并记在备份页里。
+ */
+@Composable
+private fun AutoBackupCheck() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event != Lifecycle.Event.ON_START) return@LifecycleEventObserver
+            scope.launch {
+                val msg = runCatching { com.yike.focus.data.AutoBackup.runIfDue(context) }.getOrNull()
+                    ?: return@launch
+                if (msg.contains("失败")) {
+                    android.widget.Toast.makeText(
+                        context, "自动备份没成功：$msg", android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+}
+
 private fun AppForegroundTracker() {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
