@@ -270,7 +270,8 @@ class MainActivity : ComponentActivity() {
             }
             val systemDensity = LocalDensity.current
             val density = remember(systemDensity, uiState.pageScale) {
-                Density(systemDensity.density * uiState.pageScale, systemDensity.fontScale)
+                // pageScale 存在 prefs 里，加个范围保护，异常值会把整个界面撑爆/缩没
+                Density(systemDensity.density * uiState.pageScale.coerceIn(0.5f, 2f), systemDensity.fontScale)
             }
 
             CompositionLocalProvider(

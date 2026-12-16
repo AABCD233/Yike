@@ -35,7 +35,7 @@ class ReminderJobService : JobService() {
                 Reminders.rescheduleAll(this)
                 CountdownReminders.reschedule(this)
             }
-            jobFinished(params, false)
+            params?.let { jobFinished(it, false) }   // params 可能为 null，直接传会崩
         }
         return true
     }

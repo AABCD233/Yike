@@ -94,9 +94,19 @@ internal fun TaskDetailDialog(
     onQuadrant: (Int) -> Unit = {},
     quadrantMode: Boolean = false,
 ) {
-    val count = remember(todo.id) { TodoStore.todayCount(todo.id) }
-    val seconds = remember(todo.id) { TodoStore.todaySeconds(todo.id) }
-    val week = remember(todo.id) { TodoStore.dailySeconds(7) }
+    // 一次查完（IO 线程）：以前是组合期同步查 3 次库，而且「最近七天」拿的是全局数据不是这条待办的
+    val stats by androidx.compose.runtime.produceState<TaskStats?>(null, todo.id) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            TaskStats(
+                count = TodoStore.todayCount(todo.id),
+                todaySeconds = TodoStore.todaySeconds(todo.id),
+                totalSeconds = TodoStore.totalSecondsFor(todo.id),
+                week = TodoStore.dailySecondsFor(todo.id, 7),
+            )
+        }
+    }
+    val count = stats?.count ?: 0
+    val week = stats?.week ?: emptyList()
 
     OverlayDialog(
         show = true,
@@ -164,7 +174,7 @@ internal fun TaskDetailDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("累计专注", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
                             Text(
-                                "${seconds / 60} 分钟",
+                                "${(stats?.totalSeconds ?: 0) / 60} 分钟",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = colorScheme.onSurface,
@@ -224,3 +234,11 @@ private fun PanelAction(
         }
     }
 }
+
+
+private data class TaskStats(
+    val count: Int,
+    val todaySeconds: Int,
+    val totalSeconds: Int,
+    val week: List<Pair<java.time.LocalDate, Int>>,
+)

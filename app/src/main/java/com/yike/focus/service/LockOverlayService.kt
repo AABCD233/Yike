@@ -122,6 +122,12 @@ class LockOverlayService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // 进程被杀后 START_STICKY 会用空 intent 拉起服务，但此时计时状态已经没了，
+        // 直接再挂一层黑覆盖层没有意义（会闪一下才被看门狗收掉）
+        if (FocusTimer.state.value == null && composeView == null) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (composeView == null) show()
         watchdog.removeCallbacks(watchdogTask)
         watchdog.post(watchdogTask)

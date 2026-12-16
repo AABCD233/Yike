@@ -689,6 +689,27 @@ object TodoStore {
     }
 
     /** 最近 n 天每天的专注秒数，index 0 = 最早 */
+    /** 某一个待办最近几天的专注秒数（todo 详情里的「最近七天」用它） */
+    fun dailySecondsFor(todoId: Long, days: Int, endDate: LocalDate = LocalDate.now()): List<Pair<LocalDate, Int>> {
+        if (days <= 0) return emptyList()
+        val first = endDate.minusDays((days - 1).toLong())
+        val byDay = HashMap<String, Int>()
+        db.rawQuery(
+            "SELECT date(start_ts/1000,'unixepoch','localtime') AS d, COALESCE(SUM(seconds),0) " +
+                "FROM session WHERE kind='focus' AND abandoned=0 AND todo_id = ? " +
+                "AND start_ts >= ? AND start_ts < ? GROUP BY d",
+            arrayOf(todoId.toString(), dayStartMillis(first).toString(), dayEndMillis(endDate).toString())
+        ).use { c ->
+            while (c.moveToNext()) c.getString(0)?.let { byDay[it] = c.getInt(1) }
+        }
+        val out = mutableListOf<Pair<LocalDate, Int>>()
+        for (i in days - 1 downTo 0) {
+            val d = endDate.minusDays(i.toLong())
+            out += d to (byDay[d.toString()] ?: 0)
+        }
+        return out
+    }
+
     fun dailySeconds(days: Int, endDate: LocalDate = LocalDate.now()): List<Pair<LocalDate, Int>> {
         if (days <= 0) return emptyList()
         val first = endDate.minusDays((days - 1).toLong())
