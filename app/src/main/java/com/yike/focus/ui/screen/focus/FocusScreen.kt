@@ -33,7 +33,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.PictureInPicture
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -620,22 +619,6 @@ fun FocusScreen(navController: Navigator) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End,
             ) {
-                // 明确的返回入口：正计时没有结束时间，光靠「停止」不好发现
-                if (!strictLocked) {
-                    IconButton(onClick = {
-                        MusicPlayer.stop()
-                        MusicPlaylist.release()
-                        FocusTimer.stop(abandoned = false)
-                        navController.pop()
-                    }) {
-                        Icon(
-                            Icons.Rounded.ArrowBack,
-                            contentDescription = "返回",
-                            tint = onBackground.copy(alpha = 0.9f),
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                }
                 Text(
                     java.time.LocalTime.now()
                         .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
