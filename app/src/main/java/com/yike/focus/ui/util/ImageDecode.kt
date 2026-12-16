@@ -14,11 +14,8 @@ object ImageDecode {
 
     /** 解码到长边不低于 maxSide（原图比它小就原样解） */
     fun decodeForScreen(path: String, context: Context): Bitmap? {
-        val wm = context.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager
-        val bounds = android.graphics.Rect()
-        wm?.currentWindowMetrics?.getBounds(bounds)
-        val maxSide = max(bounds.width(), bounds.height()).takeIf { it > 0 }
-            ?: context.resources.displayMetrics.let { max(it.widthPixels, it.heightPixels) }
+        // displayMetrics 够用，且不用依赖 WindowManager（服务/Activity 里都能调）
+        val maxSide = context.resources.displayMetrics.let { max(it.widthPixels, it.heightPixels) }
         return decode(path, maxSide)
     }
 
