@@ -36,7 +36,7 @@ class ReminderJobService : JobService() {
                 CountdownReminders.reschedule(this)
                 // 顺手检查自动备份：这个 Job 每 15 分钟跑一次（App 没开也会被系统叫起来），
                 // 不额外加依赖/闹钟，就能做到「不开 App 也备份」
-                runCatching { kotlinx.coroutines.runBlocking { com.yike.focus.data.AutoBackup.runIfDue(this) } }
+                runCatching { kotlinx.coroutines.runBlocking { com.yike.focus.data.AutoBackup.runIfDue(this@ReminderJobService) } }
             }
             params?.let { jobFinished(it, false) }   // params 可能为 null，直接传会崩
         }
