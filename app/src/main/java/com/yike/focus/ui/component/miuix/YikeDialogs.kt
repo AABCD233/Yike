@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -99,7 +100,14 @@ fun TipDialog(show: Boolean, text: String, onDismiss: () -> Unit) {
         show = show,
         onDismissRequest = onDismiss,
     ) {
-        androidx.compose.material3.Text(text, modifier = Modifier.padding(bottom = 16.dp))
+        // 必须用 Miuix 的 Text：Material3 的 Text 在深色模式下还是深色字，看不见
+        top.yukonga.miuix.kmp.basic.Text(
+            text,
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+            color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
         TextButton(
             text = "知道了",
             onClick = onDismiss,

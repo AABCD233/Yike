@@ -62,7 +62,11 @@ private fun parseBlocks(src: String): List<MdBlock> {
                 flushPara()
                 val sb = StringBuilder()
                 i++
-                while (i < lines.size && !lines[i].trim().startsWith("```")) {
+                // 结束标记必须是单独一行 ```（后面不能再有语言名），
+                // 否则像 ```python 这种开头会被当成结束，代码块会被劈成两半
+                while (i < lines.size) {
+                    val t = lines[i].trim()
+                    if (t.startsWith("```") && t.removePrefix("```").isBlank()) break
                     sb.append(lines[i]).append('\n')
                     i++
                 }
@@ -93,9 +97,9 @@ private fun parseBlocks(src: String): List<MdBlock> {
     return out
 }
 
-private val INLINE = Regex("""\*\*(.+?)\*\*|__(.+?)__|`([^`]+)`|~~(.+?)~~|\*(.+?)\*|_(.+?)_""")
+private val INLINE = Regex("""\*\*(.+?)\*\*|__(.+?)__|`([^`]+)`|~~(.+?)~~|\[(.+?)]\((.+?)\)|\*(.+?)\*|_(.+?)_""")
 
-private fun inline(src: String): AnnotatedString = buildAnnotatedString {
+private fun inline(src: String, linkColor: androidx.compose.ui.graphics.Color): AnnotatedString = buildAnnotatedString {
     var last = 0
     INLINE.findAll(src).forEach { m ->
         append(src.substring(last, m.range.first))
@@ -109,8 +113,14 @@ private fun inline(src: String): AnnotatedString = buildAnnotatedString {
             g[4].isNotEmpty() -> withStyle(
                 SpanStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
             ) { append(g[4]) }
-            g[5].isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(g[5]) }
-            g[6].isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(g[6]) }
+            g[5].isNotEmpty() -> withStyle(
+                SpanStyle(
+                    color = linkColor,
+                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                )
+            ) { append(g[5]); append("（${g[6]}）") }
+            g[7].isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(g[7]) }
+            g[8].isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(g[8]) }
             else -> append(m.value)
         }
         last = m.range.last + 1
@@ -146,7 +156,7 @@ fun AiMarkdown(text: String, modifier: Modifier = Modifier) {
                     if (idx > 0) Spacer(Modifier.height(8.dp))
                     SelectionContainer {
                         Text(
-                            inline(b.text),
+                            inline(b.text, colorScheme.primary),
                             fontSize = when (b.level) { 1 -> 19.sp; 2 -> 17.sp; else -> 16.sp },
                             lineHeight = 24.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -159,7 +169,7 @@ fun AiMarkdown(text: String, modifier: Modifier = Modifier) {
                         Text("•", fontSize = 15.sp, lineHeight = 23.sp, color = colorScheme.onSurfaceVariantSummary)
                         Spacer(Modifier.width(6.dp))
                         SelectionContainer {
-                            Text(inline(b.text), fontSize = 15.sp, lineHeight = 23.sp, color = colorScheme.onSurface)
+                            Text(inline(b.text, colorScheme.primary), fontSize = 15.sp, lineHeight = 23.sp, color = colorScheme.onSurface)
                         }
                     }
                 }
@@ -173,7 +183,7 @@ fun AiMarkdown(text: String, modifier: Modifier = Modifier) {
                         )
                         Spacer(Modifier.width(6.dp))
                         SelectionContainer {
-                            Text(inline(b.text), fontSize = 15.sp, lineHeight = 23.sp, color = colorScheme.onSurface)
+                            Text(inline(b.text, colorScheme.primary), fontSize = 15.sp, lineHeight = 23.sp, color = colorScheme.onSurface)
                         }
                     }
                 }
@@ -188,7 +198,7 @@ fun AiMarkdown(text: String, modifier: Modifier = Modifier) {
                         Spacer(Modifier.width(6.dp))
                         SelectionContainer {
                             Text(
-                                inline(b.text),
+                                inline(b.text, colorScheme.primary),
                                 fontSize = 15.sp,
                                 lineHeight = 23.sp,
                                 color = colorScheme.onSurfaceVariantSummary,
@@ -199,7 +209,7 @@ fun AiMarkdown(text: String, modifier: Modifier = Modifier) {
                 is MdBlock.Paragraph -> {
                     if (idx > 0) Spacer(Modifier.height(8.dp))
                     SelectionContainer {
-                        Text(inline(b.text), fontSize = 15.sp, lineHeight = 23.sp, color = colorScheme.onSurface)
+                        Text(inline(b.text, colorScheme.primary), fontSize = 15.sp, lineHeight = 23.sp, color = colorScheme.onSurface)
                     }
                 }
             }

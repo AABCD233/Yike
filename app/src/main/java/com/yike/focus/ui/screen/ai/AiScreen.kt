@@ -233,7 +233,11 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                 val added = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     val out = mutableListOf<AiChat.FileRef>()
                     uris.forEachIndexed { idx, uri ->
-                        val name = queryDisplayName(context, uri)
+                        val raw = queryDisplayName(context, uri)
+                        // 相册 Uri 的 DISPLAY_NAME 常常是一串数字，界面上不好看
+                        val name = if (raw.isBlank() || raw.all { it.isDigit() }) {
+                            "图片 ${attachments.size + idx + 1}"
+                        } else raw
                         val f = java.io.File(context.filesDir, "ai_img_${System.currentTimeMillis()}_$idx.jpg")
                         val ok = runCatching {
                             val src = context.contentResolver.openInputStream(uri)?.use { input ->
