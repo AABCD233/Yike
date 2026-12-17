@@ -32,6 +32,9 @@ object AiChat {
     private const val KEY_ACTIVE = "ai_active_session"
     private const val KEY_LEGACY = "ai_chat_log"
 
+    /** 会话数据变了就 +1，聊天页据此刷新（比如定时提醒往会话里写了消息） */
+    val version = androidx.compose.runtime.mutableIntStateOf(0)
+
     private fun prefs() = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     private fun nextId(): String =
@@ -95,7 +98,8 @@ object AiChat {
         return mutableListOf()
     }
 
-    private fun writeAll(list: List<Session>) {
+    /** 备份用：会话列表序列化 */
+    fun toJson(list: List<Session>): String {
         val arr = JSONArray()
         list.forEach { s ->
             val ma = JSONArray()
@@ -118,7 +122,57 @@ object AiChat {
                     .put("messages", ma)
             )
         }
-        prefs().edit().putString(KEY_SESSIONS, arr.toString()).apply()
+        return arr.toString()
+    }
+
+    private fun writeAll(list: List<Session>) {
+        prefs().edit().putString(KEY_SESSIONS, toJson(list)).apply()
+        version.value++
+    }
+
+    /** 备份用：把 JSON 还原成会话 */
+    fun fromJson(raw: String?): List<Session> {
+        if (raw.isNullOrBlank()) return emptyList()
+        val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        val out = mutableListOf<Session>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val id = o.optString("id").ifBlank { nextId() }
+            val messages = mutableListOf<Msg>()
+            o.optJSONArray("messages")?.let { ma ->
+                for (j in 0 until ma.length()) {
+                    val m = ma.optJSONObject(j) ?: continue
+                    val role = m.optString("role")
+                    val content = m.optString("content")
+                    if (role.isNotBlank() && (content.isNotBlank() || m.has("files"))) {
+                        messages += Msg(role, content, readFiles(m))
+                    }
+                }
+            }
+            out += Session(
+                id = id,
+                title = o.optString("title").ifBlank { "新对话" },
+                updatedAt = o.optLong("updatedAt", 0L),
+                messages = messages,
+            )
+        }
+        return out
+    }
+
+    /** 导入：id 已存在的跳过，返回新加了几条 */
+    fun merge(incoming: List<Session>): Int {
+        if (incoming.isEmpty()) return 0
+        val cur = readAll()
+        val have = cur.map { it.id }.toSet()
+        var added = 0
+        incoming.forEach { s ->
+            if (s.id !in have) {
+                cur += s
+                added++
+            }
+        }
+        if (added > 0) writeAll(cur)
+        return added
     }
 
     /** 列表用：按最近更新时间倒序 */

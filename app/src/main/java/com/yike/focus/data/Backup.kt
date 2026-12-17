@@ -125,6 +125,11 @@ object Backup {
             }
         }
         root.put("focusBgs", focusArray)
+        // AI 助手对话历史（多会话）
+        runCatching {
+            val arr = JSONArray(AiChat.toJson(AiChat.sessions()))
+            root.put("aiChats", arr)
+        }
         return root.toString(2)
     }
 
@@ -149,7 +154,13 @@ object Backup {
         return sb.toString()
     }
 
-    data class ImportResult(val sets: Int, val todos: Int, val sessions: Int, val images: Int = 0)
+    data class ImportResult(
+        val sets: Int,
+        val todos: Int,
+        val sessions: Int,
+        val images: Int = 0,
+        val aiChats: Int = 0,
+    )
 
     /** 导出 zip：JSON + 卡片背景图 + 应用集 */
     fun exportZip(context: Context, out: OutputStream): Int {
@@ -401,6 +412,12 @@ object Backup {
 
         Countdowns.importJson(root.optJSONArray("countdowns"))
 
+        // AI 助手对话历史：按会话 id 合并，已有的跳过
+        var aiChats = 0
+        root.optJSONArray("aiChats")?.let { arr ->
+            aiChats = runCatching { AiChat.merge(AiChat.fromJson(arr.toString())) }.getOrDefault(0)
+        }
+
         val sessionsJson = root.optJSONArray("sessions") ?: JSONArray()
         for (i in 0 until sessionsJson.length()) {
             val o = sessionsJson.getJSONObject(i)
@@ -418,7 +435,7 @@ object Backup {
             )
             sessions++
         }
-        return ImportResult(sets, todos, sessions)
+        return ImportResult(sets, todos, sessions, aiChats = aiChats)
     }
 
     private fun todoStoreInsert(

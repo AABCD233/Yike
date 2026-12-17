@@ -192,13 +192,13 @@ fun AiReminderEditDialog(initial: AiReminders.Item?, onDismiss: () -> Unit) {
         title = if (initial == null) "新建 AI 提醒" else "编辑 AI 提醒",
         onDismissRequest = onDismiss,
     ) {
-        // 内容多了要能滚：滚的是字段区，下面按钮固定不动
-        val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp
+        // 内容多了要能滚：字段区滚动，下面按钮固定（和倒数日编辑框一个写法）
         Column(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = maxH)
+                    .weight(1f, fill = false)
+                    .heightIn(max = 380.dp)
                     .verticalScroll(androidx.compose.foundation.rememberScrollState())
             ) {
             Caption("通知标题")

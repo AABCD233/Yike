@@ -165,6 +165,18 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         sessions = AiChat.sessions()
     }
 
+    // 会话数据在别处变了（比如定时提醒把内容写进了当前会话）就刷新一下
+    val chatVersion = AiChat.version.value
+    androidx.compose.runtime.LaunchedEffect(chatVersion) {
+        if (sending || sessionId.isBlank()) return@LaunchedEffect
+        val fresh = AiChat.find(sessionId)?.messages ?: return@LaunchedEffect
+        val cur = messages.filter { !it.pending }
+        val same = fresh.size == cur.size &&
+            fresh.zip(cur).all { (a, b) -> a.role == b.role && a.content == b.content }
+        if (!same) loadSession(sessionId)
+        sessions = AiChat.sessions()
+    }
+
     // 从设置页回来时刷新「有没有配置」
     var configured by remember { mutableStateOf(AiSettings.configured()) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {

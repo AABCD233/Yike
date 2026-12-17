@@ -109,7 +109,7 @@
     <string name="backup_dav_test_failed">Connection failed</string>
     <string name="backup_dav_upload_failed">Upload failed</string>
     <string name="backup_dav_restore_failed">Restore failed</string>
-    <string name="backup_dav_restored">Restored %1$d todos, %2$d sessions and %3$d lists</string>
+    <string name="backup_dav_restored">Restored %1$d todos, %2$d sessions, %3$d lists and %4$d AI chats</string>
     <string name="backup_dav_hint">Nutstore: https://dav.jianguoyun.com/dav/&lt;folder&gt;, use an app password.\nNextcloud: https://&lt;domain&gt;/remote.php/dav/files/&lt;username&gt;/&lt;folder&gt;.</string>
     <string name="backup_manual_section_title">Manual import and export</string>
     <string name="backup_manual_section_summary">For keeping a copy somewhere else</string>
@@ -125,7 +125,7 @@
     <string name="backup_import_read_failed">Unable to read the file</string>
     <string name="backup_import_nothing_parsed">No tasks found. Check the file format.</string>
     <string name="backup_import_done">Imported %1$d todos. Please review the durations, rounds and quadrants yourself.</string>
-    <string name="backup_import_restored">Restored %1$d todos and %2$d sessions</string>
+    <string name="backup_import_restored">Restored %1$d todos, %2$d sessions, %3$d AI chats</string>
     <string name="backup_restore_failed">Restore failed: %1$s</string>
     <string name="backup_export_csv_done">CSV exported</string>
     <string name="backup_export_todotxt_done">todo.txt exported</string>

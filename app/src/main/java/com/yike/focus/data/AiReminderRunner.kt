@@ -21,6 +21,12 @@ object AiReminderRunner {
                 )
             }.getOrNull()?.trim()?.takeIf { it.isNotBlank() }
             val body = text ?: "（这次没连上 AI，先按原提示提醒你：${item.prompt.take(60)}）"
+            // 也记进对话历史（当前会话），在 AI 页能翻到
+            runCatching {
+                val sess = AiChat.activeOrNew()
+                val msg = AiChat.Msg("assistant", "⏰ 提醒「${item.name}」\n$body")
+                AiChat.saveMessages(sess.id, sess.messages + msg)
+            }
             Notify.aiReminder(context, item.name, body)
         }
         AiReminders.pruneFired()

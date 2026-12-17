@@ -101,7 +101,7 @@ fun BackupScreen(onBack: () -> Unit) {
                 context.contentResolver.openInputStream(uri)?.use { Backup.importAny(context, it) }
                     ?: error(context.getString(R.string.backup_import_read_failed))
             }.onSuccess { res ->
-                tip = context.getString(R.string.backup_import_restored, res.todos, res.sessions)
+                tip = context.getString(R.string.backup_import_restored, res.todos, res.sessions, res.aiChats)
             }.onFailure { tip = context.getString(R.string.backup_restore_failed, it.message) }
             refresh()
         }
@@ -425,6 +425,7 @@ fun BackupScreen(onBack: () -> Unit) {
                                                 res.todos,
                                                 res.sessions,
                                                 res.sets,
+                                                res.aiChats,
                                             )
                                         },
                                         { it.message ?: context.getString(R.string.backup_dav_restore_failed) },
