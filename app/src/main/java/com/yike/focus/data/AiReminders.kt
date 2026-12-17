@@ -176,7 +176,7 @@ object AiReminders {
     fun dueNow(now: java.time.LocalDateTime = java.time.LocalDateTime.now()): List<Item> {
         val today = now.toLocalDate()
         val nowMin = now.hour * 60 + now.minute
-        val hit = dueAmong(all(), today, nowMin) { firedToday(it, today) || it.id in inFlight }
+        val hit = dueAmong(all(), today, nowMin) { id -> firedToday(id, today) || id in inFlight }
         hit.forEach { inFlight += it.id }
         return hit
     }
