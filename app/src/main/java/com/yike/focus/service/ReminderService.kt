@@ -90,6 +90,10 @@ class ReminderService : Service() {
         com.yike.focus.data.Countdowns.dueNow().forEach { (c, _) ->
             com.yike.focus.ui.util.Notify.countdown(this, c.title, c.daysLeft())
         }
+        // AI 定时提醒：要调接口，单独起协程别堵住 tick 循环
+        scope.launch {
+            runCatching { com.yike.focus.data.AiReminderRunner.checkAndFire(this@ReminderService) }
+        }
     }
 
     private fun buildNotification(): Notification {

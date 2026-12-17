@@ -58,6 +58,41 @@ object Notify {
         }
     }
 
+    /** AI 定时提醒：标题是提醒名字，正文是 AI 写的 */
+    fun aiReminder(context: Context, title: String, text: String) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel("ai_reminder") == null) {
+            manager.createNotificationChannel(
+                NotificationChannel("ai_reminder", "AI 定时提醒", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "到点由 AI 写内容发的提醒"
+                    enableVibration(true)
+                }
+            )
+        }
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        val pending = PendingIntent.getActivity(
+            context,
+            1,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, "ai_reminder")
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        runCatching {
+            NotificationManagerCompat.from(context)
+                .notify((title.hashCode() and 0xFFFF) + 3000, notification)
+        }
+    }
+
     fun leavingFocus(context: Context, title: String) {
         ensureChannel(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)

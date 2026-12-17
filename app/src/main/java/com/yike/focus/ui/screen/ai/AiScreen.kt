@@ -33,6 +33,9 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Settings
@@ -41,6 +44,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,11 +60,15 @@ import androidx.compose.ui.unit.sp
 import com.yike.focus.data.AiChat
 import com.yike.focus.data.AiClient
 import com.yike.focus.data.AiSettings
+import com.yike.focus.data.AiReminders
 import com.yike.focus.data.AiTodo
+import com.yike.focus.data.AiTools
 import com.yike.focus.data.TodoTxt
 import com.yike.focus.ui.component.TodoTxtImportDialog
 import com.yike.focus.ui.component.miuix.ConfirmDialog
+import com.yike.focus.ui.component.miuix.TipDialog
 import com.yike.focus.ui.component.miuix.InputDialog
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.basic.Card
@@ -70,6 +78,15 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 private data class Msg(val role: String, val content: String, val pending: Boolean = false)
+
+/** 底部 10 秒撤销条 */
+private class UndoBar(val message: String, val undo: () -> Unit)
+
+/** 等待用户确认的 AI 操作（协程在这一步挂住） */
+private class ToolConfirm(val title: String, val summary: String, val deferred: CompletableDeferred<Boolean>)
+
+/** 带进对话的文本文件最多带多少字 */
+private const val MAX_ATTACH_CHARS = 20000
 
 private data class Suggestion(val title: String, val desc: String, val prompt: String)
 
@@ -112,6 +129,12 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     var trimNote by remember { mutableStateOf<String?>(null) }
     var confirmNewChat by remember { mutableStateOf(false) }
     var depth by remember { mutableStateOf(AiSettings.thinkingDepth) }
+    var undoBar by remember { mutableStateOf<UndoBar?>(null) }
+    var confirmReq by remember { mutableStateOf<ToolConfirm?>(null) }
+    var showReminders by remember { mutableStateOf(false) }
+    var tip by remember { mutableStateOf<String?>(null) }
+    var attachName by remember { mutableStateOf<String?>(null) }
+    var attachText by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
@@ -137,6 +160,39 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         onPauseOrDispose { }
     }
 
+    // 选一个文本文件带进对话（不走系统分享，自己读文本）
+    val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val (name, text) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val n = runCatching {
+                        context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                            if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)) else null
+                        }
+                    }.getOrNull() ?: "文件"
+                    val t = runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            val bytes = input.readBytes()
+                            String(bytes, Charsets.UTF_8)
+                        }
+                    }.getOrNull().orEmpty()
+                    n to t
+                }
+                if (text.isBlank()) {
+                    tip = "这个文件读不出文字（或者不是纯文本），暂时只能看 txt / md / csv 这类文本文件"
+                } else {
+                    attachName = name
+                    attachText = text.take(MAX_ATTACH_CHARS)
+                    if (text.length > MAX_ATTACH_CHARS) {
+                        tip = "文件比较长，只带了前 $MAX_ATTACH_CHARS 个字"
+                    }
+                }
+            }
+        }
+    }
+
     fun persist() {
         if (sessionId.isBlank()) return
         AiChat.saveMessages(
@@ -159,43 +215,123 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         sessions = AiChat.sessions()
     }
 
+    suspend fun askConfirm(summary: String): Boolean {
+        val d = CompletableDeferred<Boolean>()
+        confirmReq = ToolConfirm("AI 想改动你的待办", summary, d)
+        val r = runCatching { d.await() }.getOrDefault(false)
+        confirmReq = null
+        return r
+    }
+
     fun requestReply() {
         sending = true
         val pending = Msg("assistant", "", pending = true)
         messages += pending
         scope.launch {
+            var answer: String? = null
+            var failure: String? = null
+            val undos = mutableListOf<AiTools.Undo>()
             try {
                 // 带上下文：把本地对话记录一起发过去；太长就先裁掉最早的
                 val all = messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content) }
                 val (trimmedMsgs, dropped) = AiChat.trim(all)
-                val trimmed = trimmedMsgs.map { AiClient.ChatMessage(it.role, it.content) }
                 trimNote = if (dropped > 0) "上下文较长，已省略最早的 $dropped 条消息" else null
-                val r = runCatching {
-                    AiClient.chat(
-                        messages = trimmed,
-                        systemPrompt = AiSettings.systemPrompt,
+                var turns: List<AiClient.ChatMessage> =
+                    trimmedMsgs.map { AiClient.ChatMessage(it.role, it.content) }
+                val sys = systemWithTime()
+                var text = ""
+                var round = 0
+                while (true) {
+                    val reply = AiClient.chatWithTools(
+                        messages = turns,
+                        systemPrompt = sys,
+                        tools = AiTools.specs(),
                     )
+                    if (reply.toolCalls.isEmpty()) {
+                        text = reply.text
+                        break
+                    }
+                    turns = turns + AiClient.ChatMessage("assistant", reply.text, toolCalls = reply.toolCalls)
+                    val results = mutableListOf<AiClient.ChatMessage>()
+                    for (call in reply.toolCalls) {
+                        var out: String
+                        if (AiTools.needsConfirm(call.name)) {
+                            val ok = askConfirm(AiTools.describe(call.name, call.args))
+                            if (!ok) {
+                                out = org.json.JSONObject()
+                                    .put("ok", false)
+                                    .put("error", "用户取消了这一步，不要重复这个操作")
+                                    .toString()
+                            } else {
+                                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    runCatching { AiTools.execute(call.name, call.args) }
+                                }
+                                out = r.getOrNull()?.first ?: org.json.JSONObject()
+                                    .put("ok", false).put("error", "执行失败").toString()
+                                r.getOrNull()?.second?.let { undos += it }
+                            }
+                        } else {
+                            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                runCatching { AiTools.execute(call.name, call.args) }
+                            }
+                            out = r.getOrNull()?.first ?: org.json.JSONObject()
+                                .put("ok", false).put("error", "执行失败").toString()
+                            r.getOrNull()?.second?.let { undos += it }
+                        }
+                        results += AiClient.ChatMessage("tool", out, toolCallId = call.id)
+                    }
+                    turns = turns + results
+                    round++
+                    if (round >= AiTools.MAX_ROUNDS) {
+                        text = "（这一步操作次数有点多，我先停一下，你说要不要继续）"
+                        break
+                    }
                 }
-                sending = false
-                val idx = messages.indexOf(pending)
-                if (idx >= 0) messages.removeAt(idx)
-                r.onSuccess { reply ->
-                    messages += Msg("assistant", reply)
-                }.onFailure { e ->
-                    messages += Msg("assistant", e.message ?: "出错了")
-                }
-                persist()
-            } finally {
-                // 页面销毁/切走时协程会被取消，这里兜底复位，免得回来还卡在发送中
-                sending = false
+                answer = text
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                failure = t.message ?: "出错了"
+            }
+            sending = false
+            val idx = messages.indexOf(pending)
+            if (idx >= 0) messages.removeAt(idx)
+            if (failure != null) {
+                messages += Msg("assistant", failure)
+            } else {
+                messages += Msg("assistant", answer?.takeIf { it.isNotBlank() } ?: "（没返回内容）")
+            }
+            persist()
+            if (undos.isNotEmpty() && failure == null) {
+                val list = undos.toList()
+                undoBar = UndoBar(list.joinToString("；") { it.message }) { list.forEach { it.run() } }
             }
         }
     }
 
+    fun systemWithTime(): String {
+        val base = AiSettings.systemPrompt.trim()
+        val now = java.time.LocalDateTime.now()
+        val wd = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[now.dayOfWeek.value - 1]
+        val stamp = now.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+        val extra = "现在是 $stamp（$wd）。你可以用工具查看 / 新建 / 修改 / 删除待办、看专注统计、" +
+            "还能新建「AI 定时提醒」（到点把你写的 prompt 发给 AI 生成通知）。" +
+            "改或删之前先用 list_todos 拿到 id；删除会被用户确认一次，别重复尝试。"
+        return if (base.isBlank()) extra else base + "\n\n" + extra
+    }
+
     fun send(text: String) {
         if (text.isBlank() || sending) return
-        messages += Msg("user", text.trim())
+        val fileText = attachText
+        val body = if (fileText != null) {
+            "【我发了一个文件：${attachName ?: "文件"}】\n$fileText\n【文件结束】\n${text.trim()}"
+        } else {
+            text.trim()
+        }
+        messages += Msg("user", body)
         input = ""
+        attachName = null
+        attachText = null
         persist()
         requestReply()
     }
@@ -244,6 +380,15 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             Spacer(Modifier.width(8.dp))
             Text("AI 助手", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colorScheme.onBackground)
             Spacer(Modifier.weight(1f))
+            IconButton(onClick = {
+                if (!AiSettings.configured()) {
+                    tip = "还没配置 AI 服务，先去右边设置里填一下；定时提醒要到点调 AI 写内容"
+                } else {
+                    showReminders = true
+                }
+            }) {
+                Icon(Icons.Rounded.Alarm, contentDescription = "AI 定时提醒", tint = colorScheme.onBackground)
+            }
             IconButton(onClick = { sessions = AiChat.sessions(); showSessions = true }) {
                 Icon(Icons.Rounded.History, contentDescription = "对话记录", tint = colorScheme.onBackground)
             }
@@ -338,9 +483,88 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             }
         }
 
+        // 10 秒撤销条：AI 动过待办后底部弹一条，可撤销、可关闭
+        undoBar?.let { bar ->
+            var left by remember(bar) { mutableIntStateOf(10) }
+            LaunchedEffect(bar) {
+                while (left > 0) {
+                    kotlinx.coroutines.delay(1000)
+                    left--
+                }
+                if (undoBar === bar) undoBar = null
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 2.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colorScheme.surfaceContainer),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    bar.message,
+                    fontSize = 12.sp,
+                    color = colorScheme.onSurface,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                )
+                Text(
+                    "${left}s",
+                    fontSize = 11.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+                TextButton(
+                    text = "撤销",
+                    onClick = {
+                        bar.undo()
+                        undoBar = null
+                    },
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+                IconButton(onClick = { undoBar = null }, modifier = Modifier.size(34.dp)) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = "关闭",
+                        tint = colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+
         // 输入区（DS 风格：一个大圆角容器，底部一行放思考开关和发送）
         Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                attachName?.let { name ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Rounded.AttachFile,
+                            contentDescription = null,
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            name,
+                            fontSize = 12.sp,
+                            color = colorScheme.primary,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { attachName = null; attachText = null }, modifier = Modifier.size(28.dp)) {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = "移除",
+                                tint = colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    }
+                }
                 TextField(
                     value = input,
                     onValueChange = { input = it },
@@ -391,6 +615,14 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                         )
                     }
                     Spacer(Modifier.weight(1f))
+                    IconButton(onClick = { pickFile.launch(arrayOf("text/*", "*/*")) }) {
+                        Icon(
+                            Icons.Rounded.AttachFile,
+                            contentDescription = "发送文件",
+                            tint = colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                     val canSend = !sending && input.isNotBlank()
                     Box(
                         modifier = Modifier
@@ -413,6 +645,26 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                 }
             }
         }
+    }
+
+    confirmReq?.let { req ->
+        ConfirmDialog(
+            show = true,
+            title = req.title,
+            summary = req.summary,
+            confirmText = "确认",
+            dismissText = "不用",
+            onConfirm = { req.deferred.complete(true) },
+            onDismiss = { req.deferred.complete(false) },
+        )
+    }
+
+    tip?.let { msg ->
+        TipDialog(show = true, text = msg, onDismiss = { tip = null })
+    }
+
+    if (showReminders) {
+        AiRemindersDialog(onDismiss = { showReminders = false })
     }
 
     if (showSessions) {

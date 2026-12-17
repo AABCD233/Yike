@@ -108,7 +108,9 @@ fun TodoScreen(
     var checkIn by remember { mutableStateOf<Todo?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
     val repeatVersion = com.yike.focus.data.Repeat.version.value
-    androidx.compose.runtime.LaunchedEffect(repeatVersion) { todos = TodoStore.todos() }
+    // 别的页面（AI 助手等）改了待办也会 bump 这个版本号
+    val storeVersion = TodoStore.version.value
+    androidx.compose.runtime.LaunchedEffect(repeatVersion, storeVersion) { todos = TodoStore.todos() }
     var bgFor by remember { mutableStateOf<Todo?>(null) }
     var bgMenuFor by remember { mutableStateOf<Todo?>(null) }
     var showLog by remember { mutableStateOf(false) }

@@ -100,6 +100,9 @@ fun CalendarScreen(onStartFocus: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var refreshKey by remember { mutableIntStateOf(0) }
+    // 待办数据变了（比如 AI 助手改了待办）就整体刷新
+    val storeVersion = TodoStore.version.value
+    androidx.compose.runtime.LaunchedEffect(storeVersion) { refreshKey++ }
     var selected by remember { mutableStateOf(LocalDate.now()) }
     var expanded by remember { mutableStateOf(false) }
     var showAdd by remember { mutableStateOf(false) }

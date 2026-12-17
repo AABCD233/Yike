@@ -148,6 +148,10 @@ class TodoDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VER
 /** 所有读写都走这里，UI 层不直接碰 SQL。 */
 object TodoStore {
 
+    /** 数据变更版本号：任何增删改都会 +1，界面观察它来刷新（AI 在别的页面改了待办也能同步） */
+    val version = androidx.compose.runtime.mutableIntStateOf(0)
+    private fun bump() { version.value++ }
+
     @Volatile
     private var helper: TodoDb? = null
 
@@ -234,8 +238,7 @@ object TodoStore {
             repeatDoneCount = c.getInt(c.getColumnIndexOrThrow("repeat_done_count")),
         )
 
-    fun insertTodo(todo: Todo): Long {
-        val values = ContentValues().apply {
+    private fun todoValues(todo: Todo): ContentValues = ContentValues().apply {
             put("title", todo.title)
             put("kind", todo.kind.name)
             put("timer_mode", todo.timerMode.name)
@@ -266,8 +269,20 @@ object TodoStore {
             put("repeat_done_count", todo.repeatDoneCount)
             put("total_rounds", todo.totalRounds)
             put("habit_per_week", todo.habitPerWeek)
-        }
-        return db.insert("todo", null, values)
+    }
+
+    fun insertTodo(todo: Todo): Long {
+        val id = db.insert("todo", null, todoValues(todo))
+        bump()
+        return id
+    }
+
+    /** 撤销删除：按原 id 写回（AI 删掉待办后 10 秒内可恢复） */
+    fun restoreTodo(todo: Todo): Long {
+        val v = todoValues(todo).apply { put("id", todo.id) }
+        val id = db.insert("todo", null, v)
+        bump()
+        return id
     }
 
     fun updateTodo(todo: Todo) {
@@ -303,6 +318,7 @@ object TodoStore {
             put("habit_per_week", todo.habitPerWeek)
         }
         db.update("todo", values, "id = ?", arrayOf(todo.id.toString()))
+        bump()
     }
 
     /** 待办页用：在整张列表里移动（跨清单的子待办也一起参与排序） */
@@ -354,6 +370,7 @@ object TodoStore {
 
     fun deleteTodo(id: Long) {
         db.delete("todo", "id = ?", arrayOf(id.toString()))
+        bump()
         // 记录保留：历史统计不该因为删待办而消失
     }
 

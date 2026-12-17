@@ -73,6 +73,11 @@ private val setColors = listOf(
 fun TodoSetScreen(navController: Navigator, bottomPadding: Dp) {
     var sets by remember { mutableStateOf(TodoStore.todoSets()) }
     var refresh by remember { mutableIntStateOf(0) }
+    val storeVersion = TodoStore.version.value
+    androidx.compose.runtime.LaunchedEffect(storeVersion) {
+        sets = TodoStore.todoSets()
+        refresh++
+    }
     // 每条待办集里有多少待办：以前是在列表项里直接查库（每次重组都查），现在一次算好
     val setCounts = remember(sets, refresh) { TodoStore.todoCountsBySet() }
     // 展开清单时里面卡片要用的今日/累计统计，同样一次查完

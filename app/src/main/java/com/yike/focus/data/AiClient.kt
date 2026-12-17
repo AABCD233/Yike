@@ -18,7 +18,19 @@ object AiClient {
         .readTimeout(90, TimeUnit.SECONDS)
         .build()
 
-    data class ChatMessage(val role: String, val content: String)
+    /** 一轮对话。role = user / assistant / tool；带 tools 的是助手发起的工具调用 */
+    data class ChatMessage(
+        val role: String,
+        val content: String,
+        /** role = tool 时对应的调用 id */
+        val toolCallId: String? = null,
+        /** role = assistant 时，本轮要求调用的工具 */
+        val toolCalls: List<ToolCall>? = null,
+    )
+
+    data class ToolCall(val id: String, val name: String, val args: JSONObject)
+
+    data class ChatReply(val text: String, val toolCalls: List<ToolCall> = emptyList())
 
     private fun isAnthropic() = AiSettings.protocol == AiSettings.PROTOCOL_ANTHROPIC
 
@@ -26,80 +38,224 @@ object AiClient {
     suspend fun chat(
         messages: List<ChatMessage>,
         systemPrompt: String? = null,
-    ): String = withContext(Dispatchers.IO) {
+    ): String = chatWithTools(messages, systemPrompt, emptyList()).text
+
+    /**
+     * 带工具的请求：返回文本 + 本轮要调用的工具。
+     * 模型/服务商不支持工具时（常见是 400/404/422）会自动去掉 tools 再请求一次。
+     */
+    suspend fun chatWithTools(
+        messages: List<ChatMessage>,
+        systemPrompt: String? = null,
+        tools: List<AiTools.Spec> = emptyList(),
+    ): ChatReply = withContext(Dispatchers.IO) {
         if (!AiSettings.configured()) error("还没配置 AI 服务，点右上角设置填一下")
         val base = AiSettings.baseUrl.trimEnd('/')
         val depth = AiSettings.thinkingDepth
-        val req = if (isAnthropic()) {
-            val arr = JSONArray()
-            messages.forEach { arr.put(JSONObject().put("role", it.role).put("content", it.content)) }
-            val body = JSONObject()
-                .put("model", AiSettings.model)
-                .put("messages", arr)
-            // Claude 支持 system 字段；思考深度用 thinking.budget_tokens（max_tokens 必须更大）
-            systemPrompt?.takeIf { it.isNotBlank() }?.let { body.put("system", it) }
-            val budget = when (depth) { 1 -> 1024; 2 -> 4096; 3 -> 8192; else -> 0 }
-            if (budget > 0) {
-                body.put("max_tokens", budget + 2048)
-                body.put("thinking", JSONObject().put("type", "enabled").put("budget_tokens", budget))
-            } else {
-                body.put("max_tokens", 2048)
-            }
-            Request.Builder()
-                .url(base + "/messages")
-                .addHeader("x-api-key", AiSettings.apiKey)
-                .addHeader("anthropic-version", "2023-06-01")
-                .addHeader("Content-Type", "application/json")
-                .post(body.toString().toRequestBody("application/json".toMediaType()))
-                .build()
-        } else {
-            val arr = JSONArray()
-            systemPrompt?.takeIf { it.isNotBlank() }?.let {
-                arr.put(JSONObject().put("role", "system").put("content", it))
-            }
-            messages.forEach { arr.put(JSONObject().put("role", it.role).put("content", it.content)) }
-            val body = JSONObject()
-                .put("model", AiSettings.model)
-                .put("messages", arr)
-                .put("stream", false)
-            // 思考深度：OpenAI 系的 reasoning_effort（不支持的服务商会忽略这个字段）
-            if (depth > 0) {
-                body.put("reasoning_effort", listOf("low", "medium", "high")[depth - 1])
-            }
-            Request.Builder()
-                .url(base + "/chat/completions")
-                .addHeader("Authorization", "Bearer " + AiSettings.apiKey)
-                .addHeader("Content-Type", "application/json")
-                .post(body.toString().toRequestBody("application/json".toMediaType()))
-                .build()
-        }
 
-        // 必须在 use 里把 body 读完：resp 已经被 use 关闭后再 body.string() 会抛 "closed"
-        val (code, text) = execute(req)
+        fun build(useTools: Boolean): Request =
+            if (isAnthropic()) buildAnthropic(base, messages, systemPrompt, depth, if (useTools) tools else emptyList())
+            else buildOpenAi(base, messages, systemPrompt, depth, if (useTools) tools else emptyList())
+
+        var (code, text) = execute(build(tools.isNotEmpty()))
+        if (code !in 200..299 && tools.isNotEmpty()) {
+            val (c2, t2) = execute(build(false))
+            if (c2 in 200..299) { code = c2; text = t2 }
+        }
         if (code !in 200..299) {
             val msg = runCatching { JSONObject(text).optJSONObject("error").optString("message") }
                 .getOrNull()?.takeIf { it.isNotBlank() }
             error(if (msg != null) "AI 返回错误：${shorten(msg)}" else "AI 请求失败（HTTP $code）")
         }
-        val content = if (isAnthropic()) parseAnthropicContent(text) else parseOpenAiContent(text)
-        content?.takeIf { it.isNotBlank() } ?: error("AI 没返回内容")
+        val reply = if (isAnthropic()) parseAnthropic(text) else parseOpenAi(text)
+        if (reply.text.isBlank() && reply.toolCalls.isEmpty()) error("AI 没返回内容")
+        reply
     }
 
-    private fun parseOpenAiContent(text: String): String? = runCatching {
-        JSONObject(text).getJSONArray("choices").getJSONObject(0)
-            .getJSONObject("message").optString("content")
-    }.getOrNull()
+    private fun buildOpenAi(
+        base: String,
+        messages: List<ChatMessage>,
+        systemPrompt: String?,
+        depth: Int,
+        tools: List<AiTools.Spec>,
+    ): Request {
+        val arr = JSONArray()
+        systemPrompt?.takeIf { it.isNotBlank() }?.let {
+            arr.put(JSONObject().put("role", "system").put("content", it))
+        }
+        messages.forEach { m ->
+            val o = JSONObject().put("role", m.role)
+            when {
+                m.role == "tool" -> {
+                    o.put("tool_call_id", m.toolCallId ?: "")
+                    o.put("content", m.content)
+                }
+                m.toolCalls != null -> {
+                    if (m.content.isBlank()) o.put("content", JSONObject.NULL) else o.put("content", m.content)
+                    val calls = JSONArray()
+                    m.toolCalls.forEach { c ->
+                        calls.put(
+                            JSONObject()
+                                .put("id", c.id)
+                                .put("type", "function")
+                                .put(
+                                    "function",
+                                    JSONObject().put("name", c.name).put("arguments", c.args.toString())
+                                )
+                        )
+                    }
+                    o.put("tool_calls", calls)
+                }
+                else -> o.put("content", m.content)
+            }
+            arr.put(o)
+        }
+        val body = JSONObject().put("model", AiSettings.model).put("messages", arr).put("stream", false)
+        if (depth > 0) body.put("reasoning_effort", listOf("low", "medium", "high")[depth - 1])
+        if (tools.isNotEmpty()) {
+            val ta = JSONArray()
+            tools.forEach { s ->
+                ta.put(
+                    JSONObject().put("type", "function").put(
+                        "function",
+                        JSONObject()
+                            .put("name", s.name)
+                            .put("description", s.description)
+                            .put("parameters", s.parameters)
+                    )
+                )
+            }
+            body.put("tools", ta)
+            body.put("tool_choice", "auto")
+        }
+        return Request.Builder()
+            .url(base + "/chat/completions")
+            .addHeader("Authorization", "Bearer " + AiSettings.apiKey)
+            .addHeader("Content-Type", "application/json")
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+    }
 
-    /** Anthropic 返回 {"content":[{"type":"text","text":"…"}...]} */
-    private fun parseAnthropicContent(text: String): String? = runCatching {
-        val arr = JSONObject(text).getJSONArray("content")
-        buildList {
+    private fun buildAnthropic(
+        base: String,
+        messages: List<ChatMessage>,
+        systemPrompt: String?,
+        depth: Int,
+        tools: List<AiTools.Spec>,
+    ): Request {
+        val arr = JSONArray()
+        var i = 0
+        while (i < messages.size) {
+            val m = messages[i]
+            when {
+                m.role == "tool" -> {
+                    // 连续的工具结果并成一条 user 消息（Claude 要求 user/assistant 交替）
+                    val blocks = JSONArray()
+                    while (i < messages.size && messages[i].role == "tool") {
+                        val t = messages[i]
+                        blocks.put(
+                            JSONObject()
+                                .put("type", "tool_result")
+                                .put("tool_use_id", t.toolCallId ?: "")
+                                .put("content", t.content)
+                        )
+                        i++
+                    }
+                    arr.put(JSONObject().put("role", "user").put("content", blocks))
+                    continue
+                }
+                m.toolCalls != null -> {
+                    val blocks = JSONArray()
+                    if (m.content.isNotBlank()) {
+                        blocks.put(JSONObject().put("type", "text").put("text", m.content))
+                    }
+                    m.toolCalls.forEach { c ->
+                        blocks.put(
+                            JSONObject()
+                                .put("type", "tool_use")
+                                .put("id", c.id)
+                                .put("name", c.name)
+                                .put("input", c.args)
+                        )
+                    }
+                    arr.put(JSONObject().put("role", "assistant").put("content", blocks))
+                }
+                else -> arr.put(JSONObject().put("role", m.role).put("content", m.content))
+            }
+            i++
+        }
+        val body = JSONObject().put("model", AiSettings.model).put("messages", arr)
+        systemPrompt?.takeIf { it.isNotBlank() }?.let { body.put("system", it) }
+        if (tools.isNotEmpty()) {
+            val ta = JSONArray()
+            tools.forEach { s ->
+                ta.put(
+                    JSONObject()
+                        .put("name", s.name)
+                        .put("description", s.description)
+                        .put("input_schema", s.parameters)
+                )
+            }
+            body.put("tools", ta)
+        }
+        // Claude 开思考时不能同时用工具（thinking 块要原样回传，容易踩坑），有工具就关掉思考
+        val budget = if (tools.isEmpty()) when (depth) { 1 -> 1024; 2 -> 4096; 3 -> 8192; else -> 0 } else 0
+        if (budget > 0) {
+            body.put("max_tokens", budget + 2048)
+            body.put("thinking", JSONObject().put("type", "enabled").put("budget_tokens", budget))
+        } else {
+            body.put("max_tokens", 2048)
+        }
+        return Request.Builder()
+            .url(base + "/messages")
+            .addHeader("x-api-key", AiSettings.apiKey)
+            .addHeader("anthropic-version", "2023-06-01")
+            .addHeader("Content-Type", "application/json")
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+    }
+
+    /** OpenAI 返回 choices[0].message（content + tool_calls） */
+    private fun parseOpenAi(text: String): ChatReply = runCatching {
+        val msg = JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+        val content = if (msg.isNull("content")) "" else msg.optString("content")
+        val calls = mutableListOf<ToolCall>()
+        msg.optJSONArray("tool_calls")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
-                if (o.optString("type") == "text") add(o.optString("text"))
+                val fn = o.optJSONObject("function") ?: continue
+                val name = fn.optString("name")
+                if (name.isBlank()) continue
+                val args = runCatching { JSONObject(fn.optString("arguments")) }.getOrNull() ?: JSONObject()
+                calls += ToolCall(o.optString("id").ifBlank { "call_$i" }, name, args)
             }
-        }.joinToString("")
-    }.getOrNull()
+        }
+        ChatReply(content, calls)
+    }.getOrNull() ?: ChatReply("")
+
+    /** Anthropic 返回 {"content":[{"type":"text"…},{"type":"tool_use"…}]} */
+    private fun parseAnthropic(text: String): ChatReply = runCatching {
+        val arr = JSONObject(text).getJSONArray("content")
+        val sb = StringBuilder()
+        val calls = mutableListOf<ToolCall>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            when (o.optString("type")) {
+                "text" -> sb.append(o.optString("text"))
+                "tool_use" -> {
+                    val name = o.optString("name")
+                    if (name.isNotBlank()) {
+                        calls += ToolCall(
+                            o.optString("id").ifBlank { "toolu_$i" },
+                            name,
+                            o.optJSONObject("input") ?: JSONObject(),
+                        )
+                    }
+                }
+            }
+        }
+        ChatReply(sb.toString(), calls)
+    }.getOrNull() ?: ChatReply("")
 
     private fun execute(req: Request): Pair<Int, String> = try {
         client.newCall(req).execute().use { resp ->
