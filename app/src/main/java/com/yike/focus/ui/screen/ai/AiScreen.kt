@@ -187,7 +187,10 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                         val bytes = runCatching {
                             context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                         }.getOrNull()
-                        if (bytes == null || bytes.isEmpty()) { skipped++; return@forEach }
+                        if (bytes == null || bytes.isEmpty() || bytes.size > 3 * 1024 * 1024) {
+                            skipped++
+                            return@forEach
+                        }
                         // 二进制文件（图片 / pdf 之类）不当文本读
                         val head = bytes.copyOfRange(0, minOf(bytes.size, 4096))
                         if (head.any { it == 0.toByte() }) { skipped++; return@forEach }
