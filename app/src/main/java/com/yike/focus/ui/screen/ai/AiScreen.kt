@@ -1,5 +1,6 @@
 package com.yike.focus.ui.screen.ai
 
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.RepeatMode
@@ -215,6 +216,17 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         sessions = AiChat.sessions()
     }
 
+    fun systemWithTime(): String {
+        val base = AiSettings.systemPrompt.trim()
+        val now = java.time.LocalDateTime.now()
+        val wd = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[now.dayOfWeek.value - 1]
+        val stamp = now.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+        val extra = "现在是 $stamp（$wd）。你可以用工具查看 / 新建 / 修改 / 删除待办、看专注统计、" +
+            "还能新建「AI 定时提醒」（到点把你写的 prompt 发给 AI 生成通知）。" +
+            "改或删之前先用 list_todos 拿到 id；删除会被用户确认一次，别重复尝试。"
+        return if (base.isBlank()) extra else base + "\n\n" + extra
+    }
+
     suspend fun askConfirm(summary: String): Boolean {
         val d = CompletableDeferred<Boolean>()
         confirmReq = ToolConfirm("AI 想改动你的待办", summary, d)
@@ -307,17 +319,6 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                 undoBar = UndoBar(list.joinToString("；") { it.message }) { list.forEach { it.run() } }
             }
         }
-    }
-
-    fun systemWithTime(): String {
-        val base = AiSettings.systemPrompt.trim()
-        val now = java.time.LocalDateTime.now()
-        val wd = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[now.dayOfWeek.value - 1]
-        val stamp = now.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
-        val extra = "现在是 $stamp（$wd）。你可以用工具查看 / 新建 / 修改 / 删除待办、看专注统计、" +
-            "还能新建「AI 定时提醒」（到点把你写的 prompt 发给 AI 生成通知）。" +
-            "改或删之前先用 list_todos 拿到 id；删除会被用户确认一次，别重复尝试。"
-        return if (base.isBlank()) extra else base + "\n\n" + extra
     }
 
     fun send(text: String) {
