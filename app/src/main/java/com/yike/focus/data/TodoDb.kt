@@ -740,6 +740,36 @@ object TodoStore {
         return out
     }
 
+    /** 区间内每天「没放弃」的专注秒数（和 secondsByTitle 同口径，分享卡片用） */
+    fun dailyFocusSeconds(from: LocalDate, to: LocalDate): List<Pair<LocalDate, Int>> {
+        if (to.isBefore(from)) return emptyList()
+        val byDay = HashMap<String, Int>()
+        db.rawQuery(
+            "SELECT date(start_ts/1000,'unixepoch','localtime') AS d, COALESCE(SUM(seconds),0) " +
+                "FROM session WHERE kind='focus' AND abandoned=0 AND start_ts >= ? AND start_ts < ? GROUP BY d",
+            arrayOf(dayStartMillis(from).toString(), dayEndMillis(to).toString())
+        ).use { c ->
+            while (c.moveToNext()) c.getString(0)?.let { byDay[it] = c.getInt(1) }
+        }
+        val out = mutableListOf<Pair<LocalDate, Int>>()
+        var d = from
+        while (!d.isAfter(to)) {
+            out += d to (byDay[d.toString()] ?: 0)
+            d = d.plusDays(1)
+        }
+        return out
+    }
+
+    /** 区间内「没放弃」的专注次数 */
+    fun focusCount(from: Long, to: Long, kind: String = "focus"): Int {
+        db.rawQuery(
+            "SELECT COUNT(*) FROM session WHERE kind = ? AND abandoned = 0 AND start_ts >= ? AND start_ts < ?",
+            arrayOf(kind, from.toString(), to.toString())
+        ).use { c ->
+            return if (c.moveToFirst()) c.getInt(0) else 0
+        }
+    }
+
     fun dailySeconds(days: Int, endDate: LocalDate = LocalDate.now()): List<Pair<LocalDate, Int>> {
         if (days <= 0) return emptyList()
         val first = endDate.minusDays((days - 1).toLong())
