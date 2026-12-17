@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -191,7 +192,15 @@ fun AiReminderEditDialog(initial: AiReminders.Item?, onDismiss: () -> Unit) {
         title = if (initial == null) "新建 AI 提醒" else "编辑 AI 提醒",
         onDismissRequest = onDismiss,
     ) {
+        // 内容多了要能滚：滚的是字段区，下面按钮固定不动
+        val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp
         Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxH)
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            ) {
             Caption("通知标题")
             TextField(
                 value = name,
@@ -268,7 +277,9 @@ fun AiReminderEditDialog(initial: AiReminders.Item?, onDismiss: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(it, fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFFC8432B))
             }
-            Spacer(Modifier.height(14.dp))
+            }
+
+            Spacer(Modifier.height(12.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 TextButton(
                     text = "取消",
