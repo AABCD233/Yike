@@ -57,7 +57,7 @@
 - 右下角可直接新建待办
 
 ### AI 助手（需要自填 API）
-- 支持 OpenAI 兼容格式（DeepSeek、Kimi、通义千问等）和 Anthropic Claude 官方格式
+- 支持三种接口：OpenAI 兼容格式（DeepSeek、Kimi、通义千问等）、Anthropic Claude 官方格式、Responses 接口（Codex 风格，只走流式）
 - 可以存多套配置（地址、模型、密钥、提示词），随时切换
 - 聊天带上下文，太长自动丢掉最早的对话
 - AI 按 todo.txt 语法生成待办后，一键勾选导入待办

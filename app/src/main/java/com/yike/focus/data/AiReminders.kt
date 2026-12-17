@@ -92,7 +92,32 @@ object AiReminders {
     /** 界面刷新用 */
     val version = androidx.compose.runtime.mutableIntStateOf(0)
 
-    fun upsert(item: Item): Item {
+    /** 存之前把不合法的值收拾干净：重复类型只认三种、时间夹到范围、一次性必须有合法日期 */
+    private fun normalize(item: Item): Item {
+        val r = when (item.repeat.uppercase()) {
+            "WEEKLY" -> "WEEKLY"
+            "ONCE" -> "ONCE"
+            else -> "DAILY"
+        }
+        var it2 = item.copy(
+            hour = item.hour.coerceIn(0, 23),
+            minute = item.minute.coerceIn(0, 59),
+            repeat = r,
+        )
+        if (r == "ONCE") {
+            val ok = it2.date?.let { d -> runCatching { LocalDate.parse(d) }.getOrNull() } != null
+            if (!ok) it2 = it2.copy(date = LocalDate.now().toString())
+        }
+        if (r == "WEEKLY") {
+            val days = it2.days.split(',').mapNotNull { it.trim().toIntOrNull() }
+                .filter { it in 1..7 }.distinct().sorted()
+            it2 = it2.copy(days = days.joinToString(","))
+        }
+        return it2
+    }
+
+    fun upsert(raw: Item): Item {
+        val item = normalize(raw)
         val list = all().toMutableList()
         val idx = if (item.id != 0L) list.indexOfFirst { it.id == item.id } else -1
         val saved = if (item.id == 0L) item.copy(id = (list.maxOfOrNull { it.id } ?: 0L) + 1) else item
@@ -111,7 +136,8 @@ object AiReminders {
 
     /** 今天该不该响（纯函数，便于单测） */
     fun scheduledOn(item: Item, today: LocalDate): Boolean = when (item.repeat.uppercase()) {
-        "ONCE" -> item.date == today.toString()
+        // 日期非法就当不响（以前字符串比不出来会静默失效，至少别让它崩）
+        "ONCE" -> item.date?.let { runCatching { LocalDate.parse(it) }.getOrNull() } == today
         "WEEKLY" -> item.days.split(',')
             .mapNotNull { it.trim().toIntOrNull() }
             .contains(today.dayOfWeek.value)
@@ -139,26 +165,30 @@ object AiReminders {
             !firedToday(item.id)
     }
 
+    /** 正在发的（防止 ReminderService 和 JobScheduler 同时抢同一条） */
+    private val inFlight = mutableSetOf<Long>()
+
+    /**
+     * 现在该发的提醒。**不标记已发**，发完由 [finishFire] 标记——这样中途出错还能重试。
+     * 日期和时间取自同一个 now，跨午夜也不会错配。
+     */
     @Synchronized
-    fun dueNow(today: LocalDate = LocalDate.now(), now: LocalTime = LocalTime.now()): List<Item> {
+    fun dueNow(now: java.time.LocalDateTime = java.time.LocalDateTime.now()): List<Item> {
+        val today = now.toLocalDate()
         val nowMin = now.hour * 60 + now.minute
-        val hit = dueAmong(all(), today, nowMin) { firedToday(it, today) }
-        val keys = hit.map { firedKey(it.id, today) }
-        var onceFired = false
-        for (item in hit) {
-            if (item.repeat.equals("ONCE", true)) onceFired = true
-        }
-        if (keys.isNotEmpty()) {
-            val e = prefs().edit()
-            keys.forEach { e.putBoolean(it, true) }
-            e.apply()
-        }
-        if (onceFired) {
-            // 一次性的响过就关掉，免得留在列表里
-            val ids = hit.filter { it.repeat.equals("ONCE", true) }.map { it.id }.toSet()
-            save(all().map { if (it.id in ids) it.copy(enabled = false) else it })
-        }
+        val hit = dueAmong(all(), today, nowMin) { firedToday(it, today) || it.id in inFlight }
+        hit.forEach { inFlight += it.id }
         return hit
+    }
+
+    /** 发完了：ok=true 才记「今天已发」，失败的下次 tick 还会重试 */
+    @Synchronized
+    fun finishFire(id: Long, ok: Boolean, today: LocalDate = LocalDate.now()) {
+        inFlight -= id
+        if (!ok) return
+        prefs().edit().putBoolean(firedKey(id, today), true).apply()
+        val once = all().firstOrNull { it.id == id }?.repeat?.equals("ONCE", true) == true
+        if (once) save(all().map { if (it.id == id) it.copy(enabled = false) else it })
     }
 
     /** 把过期的「已发」标记清掉（只保留今天的），别让 prefs 越堆越多 */

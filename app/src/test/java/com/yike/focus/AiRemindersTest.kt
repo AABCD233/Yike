@@ -45,6 +45,14 @@ class AiRemindersTest {
     }
 
     @Test
+    fun `一次性日期写错了就当不响，不崩`() {
+        val bad = item(repeat = "ONCE", date = "2026-13-40")
+        assertFalse(AiReminders.scheduledOn(bad, thu))
+        val nullDate = item(repeat = "ONCE", date = null)
+        assertFalse(AiReminders.scheduledOn(nullDate, thu))
+    }
+
+    @Test
     fun `没到点不响，到点了才响`() {
         val r = item(hour = 8, minute = 30)
         assertTrue(AiReminders.dueAmong(listOf(r), thu, 8 * 60 + 29) { false }.isEmpty())

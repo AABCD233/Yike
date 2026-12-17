@@ -35,6 +35,12 @@ object AiClient {
     data class ChatReply(val text: String, val toolCalls: List<ToolCall> = emptyList())
 
     private fun isAnthropic() = AiSettings.protocol == AiSettings.PROTOCOL_ANTHROPIC
+    private fun isResponses() = AiSettings.protocol == AiSettings.PROTOCOL_RESPONSES
+
+    /** 流式里正在拼的函数调用 */
+    private class FnCall(val callId: String, val name: String) {
+        val args = StringBuilder()
+    }
 
     /** 返回 AI 的回复文本；抛异常时 message 是用户能看懂的中文 */
     suspend fun chat(
@@ -54,6 +60,9 @@ object AiClient {
         if (!AiSettings.configured()) error("还没配置 AI 服务，点右上角设置填一下")
         val base = AiSettings.baseUrl.trimEnd('/')
         val depth = AiSettings.thinkingDepth
+
+        // Responses 接口（Codex 风格）是另一套报文格式，而且只能流式
+        if (isResponses()) return@withContext responsesChat(base, messages, systemPrompt, depth, tools)
 
         fun build(useTools: Boolean): Request =
             if (isAnthropic()) buildAnthropic(base, messages, systemPrompt, depth, if (useTools) tools else emptyList())
@@ -286,6 +295,163 @@ object AiClient {
         }
         ChatReply(sb.toString(), calls)
     }.getOrNull() ?: ChatReply("")
+
+    // ---------- Responses 接口（openminds / Codex 风格，只支持 stream） ----------
+
+    private fun responsesChat(
+        base: String,
+        messages: List<ChatMessage>,
+        systemPrompt: String?,
+        depth: Int,
+        tools: List<AiTools.Spec>,
+    ): ChatReply {
+        fun build(useTools: Boolean): Request {
+            val input = JSONArray()
+            messages.forEach { m ->
+                when {
+                    m.role == "tool" -> input.put(
+                        JSONObject()
+                            .put("type", "function_call_output")
+                            .put("call_id", m.toolCallId ?: "")
+                            .put("output", m.content)
+                    )
+                    m.toolCalls != null -> {
+                        if (m.content.isNotBlank()) {
+                            input.put(JSONObject().put("role", "assistant").put("content", m.content))
+                        }
+                        m.toolCalls.forEach { c ->
+                            input.put(
+                                JSONObject()
+                                    .put("type", "function_call")
+                                    .put("call_id", c.id)
+                                    .put("name", c.name)
+                                    .put("arguments", c.args.toString())
+                            )
+                        }
+                    }
+                    m.images.isNotEmpty() -> {
+                        val parts = JSONArray()
+                        if (m.content.isNotBlank()) {
+                            parts.put(JSONObject().put("type", "input_text").put("text", m.content))
+                        }
+                        m.images.forEach { url ->
+                            parts.put(JSONObject().put("type", "input_image").put("image_url", url))
+                        }
+                        input.put(JSONObject().put("role", "user").put("content", parts))
+                    }
+                    else -> input.put(JSONObject().put("role", m.role).put("content", m.content))
+                }
+            }
+            val body = JSONObject()
+                .put("model", AiSettings.model)
+                .put("input", input)
+                .put("stream", true)
+            systemPrompt?.takeIf { it.isNotBlank() }?.let { body.put("instructions", it) }
+            if (depth > 0) {
+                body.put("reasoning", JSONObject().put("effort", listOf("low", "medium", "high")[depth - 1]))
+            }
+            if (useTools && tools.isNotEmpty()) {
+                val ta = JSONArray()
+                tools.forEach { sp ->
+                    ta.put(
+                        JSONObject()
+                            .put("type", "function")
+                            .put("name", sp.name)
+                            .put("description", sp.description)
+                            .put("parameters", sp.parameters)
+                    )
+                }
+                body.put("tools", ta)
+                body.put("tool_choice", "auto")
+            }
+            return Request.Builder()
+                .url(base + "/responses")
+                .addHeader("Authorization", "Bearer " + AiSettings.apiKey)
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Accept", "text/event-stream")
+                .post(body.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+        }
+
+        var (code, reply, err) = streamResponses(build(tools.isNotEmpty()))
+        if (code !in 200..299 && tools.isNotEmpty()) {
+            val second = streamResponses(build(false))
+            if (second.first in 200..299) {
+                code = second.first
+                reply = second.second
+                err = second.third
+            }
+        }
+        if (code !in 200..299) {
+            val msg = runCatching {
+                JSONObject(err).optJSONObject("error")?.optString("message")
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+            error(if (msg != null) "AI 返回错误：${shorten(msg)}" else "AI 请求失败（HTTP $code）")
+        }
+        if (reply.text.isBlank() && reply.toolCalls.isEmpty()) error("AI 没返回内容")
+        return reply
+    }
+
+    /** 读 Responses 的 SSE 流，拼出文本和函数调用 */
+    private fun streamResponses(req: Request): Triple<Int, ChatReply, String> {
+        val call = client.newCall(req)
+        try {
+            call.execute().use { resp ->
+                val code = resp.code
+                val src = resp.body?.source() ?: return Triple(code, ChatReply(""), "")
+                if (code !in 200..299) {
+                    val t = runCatching { src.readUtf8() }.getOrNull().orEmpty()
+                    return Triple(code, ChatReply(""), t)
+                }
+                val text = StringBuilder()
+                val calls = LinkedHashMap<String, FnCall>()
+                var failText = ""
+                while (true) {
+                    val line = src.readUtf8Line() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val payload = line.removePrefix("data:").trim()
+                    if (payload.isEmpty() || payload == "[DONE]") continue
+                    val d = runCatching { JSONObject(payload) }.getOrNull() ?: continue
+                    when (d.optString("type")) {
+                        "response.output_text.delta" -> text.append(d.optString("delta"))
+                        "response.output_item.added" -> {
+                            val item = d.optJSONObject("item") ?: JSONObject()
+                            if (item.optString("type") == "function_call") {
+                                val callId = item.optString("call_id").ifBlank { item.optString("id") }
+                                val key = item.optString("id").ifBlank { callId }
+                                calls[key] = FnCall(callId, item.optString("name"))
+                            }
+                        }
+                        "response.function_call_arguments.delta" -> {
+                            calls[d.optString("item_id")]?.args?.append(d.optString("delta"))
+                        }
+                        "response.function_call_arguments.done" -> {
+                            val fc = calls[d.optString("item_id")]
+                            if (fc != null) {
+                                fc.args.setLength(0)
+                                fc.args.append(d.optString("arguments"))
+                            }
+                        }
+                        "error", "response.failed" -> failText = payload
+                    }
+                }
+                val toolCalls = calls.values.mapNotNull { fc ->
+                    if (fc.name.isBlank()) return@mapNotNull null
+                    val args = runCatching { JSONObject(fc.args.toString()) }.getOrNull() ?: JSONObject()
+                    ToolCall(fc.callId.ifBlank { "call" }, fc.name, args)
+                }
+                return Triple(code, ChatReply(text.toString(), toolCalls), failText)
+            }
+        } catch (e: java.net.UnknownHostException) {
+            error("连不上服务器，检查 Base URL 是否写错、手机网络是否正常")
+        } catch (e: java.net.SocketTimeoutException) {
+            error("请求超时，检查网络或换一个服务商/模型")
+        } catch (e: javax.net.ssl.SSLException) {
+            error("HTTPS 握手失败，检查 Base URL 的 http(s) 和端口")
+        } catch (e: java.io.IOException) {
+            error("网络请求失败：${e.message ?: e.javaClass.simpleName}")
+        }
+    }
 
     private fun execute(req: Request): Pair<Int, String> = try {
         client.newCall(req).execute().use { resp ->

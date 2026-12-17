@@ -201,7 +201,7 @@ fun AiSettingsScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 ProtocolOption(
-                    label = "OpenAI 兼容格式",
+                    label = "OpenAI 兼容",
                     selected = protocol == AiSettings.PROTOCOL_OPENAI,
                     modifier = Modifier.weight(1f),
                     onClick = {
@@ -209,9 +209,9 @@ fun AiSettingsScreen(onBack: () -> Unit) {
                         models = null
                     },
                 )
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
                 ProtocolOption(
-                    label = "Anthropic Claude",
+                    label = "Claude",
                     selected = protocol == AiSettings.PROTOCOL_ANTHROPIC,
                     modifier = Modifier.weight(1f),
                     onClick = {
@@ -219,13 +219,26 @@ fun AiSettingsScreen(onBack: () -> Unit) {
                         models = null
                     },
                 )
+                Spacer(Modifier.width(8.dp))
+                ProtocolOption(
+                    label = "Responses",
+                    selected = protocol == AiSettings.PROTOCOL_RESPONSES,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        protocol = AiSettings.PROTOCOL_RESPONSES
+                        models = null
+                    },
+                )
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                if (protocol == AiSettings.PROTOCOL_ANTHROPIC) {
-                    "Claude 官方接口，Base URL 填 https://api.anthropic.com/v1，Key 形如 sk-ant-"
-                } else {
-                    "DeepSeek、Kimi、通义千问等绝大多数服务都用这个"
+                when (protocol) {
+                    AiSettings.PROTOCOL_ANTHROPIC ->
+                        "Claude 官方接口，Base URL 填 https://api.anthropic.com/v1，Key 形如 sk-ant-"
+                    AiSettings.PROTOCOL_RESPONSES ->
+                        "Codex 风格的 /responses 接口（只走流式），Base URL 填到 /v1 就行，请求会自动走 /responses"
+                    else ->
+                        "DeepSeek、Kimi、通义千问等绝大多数服务都用这个"
                 },
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
@@ -259,7 +272,11 @@ fun AiSettingsScreen(onBack: () -> Unit) {
                 TextField(
                     value = model,
                     onValueChange = { model = it },
-                    label = if (protocol == AiSettings.PROTOCOL_ANTHROPIC) "claude-sonnet-4-5" else "deepseek-chat",
+                    label = when (protocol) {
+                        AiSettings.PROTOCOL_ANTHROPIC -> "claude-sonnet-4-5"
+                        AiSettings.PROTOCOL_RESPONSES -> "gpt-6.1-sol"
+                        else -> "deepseek-chat"
+                    },
                     useLabelAsPlaceholder = model.isBlank(),
                     singleLine = true,
                     modifier = Modifier.weight(1f),

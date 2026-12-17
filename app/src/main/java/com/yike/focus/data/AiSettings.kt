@@ -26,6 +26,7 @@ object AiSettings {
 
     const val PROTOCOL_OPENAI = "openai"
     const val PROTOCOL_ANTHROPIC = "anthropic"
+    const val PROTOCOL_RESPONSES = "responses"   // Codex 风格的 Responses 接口（只走流式）
 
     private fun prefs() = templateApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
