@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,10 +46,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -161,15 +165,28 @@ fun ShareCardDialog() {
             Spacer(Modifier.height(10.dp))
 
             // ---------- 卡片本体（录制进图） ----------
-            Box(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                // 固定 320dp 宽 + 3 倍密度 = 960px，换手机导出的图一致
-                CompositionLocalProvider(
-                    LocalDensity provides Density(3f, 1f),
-                ) {
-                    Box(modifier = Modifier.width(320.dp)) {
+            // 导出尺寸固定 320dp 宽 × 3 倍密度 = 960px；弹窗只有 ~420dp 宽，放不下，
+            // 所以显示时按比例缩小（布局尺寸一起缩），点保存时抓的还是 960px 的原图。
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val previewScale = constraints.maxWidth / (320f * 3f)
+                CompositionLocalProvider(LocalDensity provides Density(3f, 1f)) {
+                    Box(
+                        modifier = Modifier.layout { measurable, _ ->
+                            val placeable = measurable.measure(Constraints())
+                            val w = (placeable.width * previewScale).toInt().coerceAtLeast(1)
+                            val h = (placeable.height * previewScale).toInt().coerceAtLeast(1)
+                            layout(w, h) {
+                                placeable.placeWithLayer(0, 0) {
+                                    scaleX = previewScale
+                                    scaleY = previewScale
+                                    transformOrigin = TransformOrigin(0f, 0f)
+                                }
+                            }
+                        },
+                    ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .width(320.dp)
                                 .clip(RoundedCornerShape(24.dp))
                                 .drawWithContent {
                                     graphicsLayer.record { this@drawWithContent.drawContent() }
