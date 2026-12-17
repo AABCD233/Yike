@@ -41,7 +41,8 @@ class DbSchemaConsistencyTest {
     private fun insertedColumns(text: String, functionName: String): Set<String> {
         val start = text.indexOf("fun $functionName(")
         assertTrue("找不到 $functionName", start >= 0)
-        val end = text.indexOf("return db.insert", start).let { if (it == -1) text.length else it }
+        // 函数体到下一个同级 fun 为止（以前靠 "return db.insert" 定位，todoValues 抽出来后要按函数边界切）
+        val end = text.indexOf("\n    fun ", start + 10).let { if (it == -1) text.length else it }
         val body = text.substring(start, end)
         val putRe = Regex("""put\("(\w+)"""")
         return putRe.findAll(body).map { it.groupValues[1] }.toSet()
@@ -52,7 +53,7 @@ class DbSchemaConsistencyTest {
         // 全新安装只跑 CREATE TABLE，所以 INSERT 的列必须在建表语句里
         val text = sourceFile().readText()
         val created = createdColumns(text, "todo")
-        val missing = insertedColumns(text, "insertTodo") - created
+        val missing = insertedColumns(text, "todoValues") - created
         assertTrue("全新安装缺列（insertTodo 用到但 CREATE TABLE 没有）: $missing", missing.isEmpty())
     }
 
