@@ -273,7 +273,10 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                     for (call in reply.toolCalls) {
                         var out: String
                         if (AiTools.needsConfirm(call.name)) {
-                            val ok = askConfirm(AiTools.describe(call.name, call.args))
+                            val desc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                AiTools.describe(call.name, call.args)
+                            }
+                            val ok = askConfirm(desc)
                             if (!ok) {
                                 out = org.json.JSONObject()
                                     .put("ok", false)

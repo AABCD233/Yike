@@ -139,6 +139,7 @@ object AiReminders {
             !firedToday(item.id)
     }
 
+    @Synchronized
     fun dueNow(today: LocalDate = LocalDate.now(), now: LocalTime = LocalTime.now()): List<Item> {
         val nowMin = now.hour * 60 + now.minute
         val hit = dueAmong(all(), today, nowMin) { firedToday(it, today) }
