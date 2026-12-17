@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Send
@@ -78,7 +80,13 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
-private data class Msg(val role: String, val content: String, val pending: Boolean = false)
+private data class Msg(
+    val role: String,
+    val content: String,
+    val pending: Boolean = false,
+    /** 附带的文件（文本 / 图片） */
+    val files: List<AiChat.FileRef> = emptyList(),
+)
 
 /** 底部 10 秒撤销条 */
 private class UndoBar(val message: String, val undo: () -> Unit)
@@ -139,8 +147,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     var confirmReq by remember { mutableStateOf<ToolConfirm?>(null) }
     var showReminders by remember { mutableStateOf(false) }
     var tip by remember { mutableStateOf<String?>(null) }
-    var attachName by remember { mutableStateOf<String?>(null) }
-    var attachText by remember { mutableStateOf<String?>(null) }
+    var attachments by remember { mutableStateOf<List<AiChat.FileRef>>(emptyList()) }
     val listState = rememberLazyListState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
@@ -148,7 +155,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     fun loadSession(id: String) {
         sessionId = id
         messages.clear()
-        AiChat.find(id)?.messages?.forEach { messages += Msg(it.role, it.content) }
+        AiChat.find(id)?.messages?.forEach { messages += Msg(it.role, it.content, files = it.files) }
         trimNote = null
     }
 
@@ -166,35 +173,78 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         onPauseOrDispose { }
     }
 
-    // 选一个文本文件带进对话（不走系统分享，自己读文本）
+    // 选文本文件（可以多选）：复制一份到 filesDir，对话里只显示文件名，发请求时才把内容带上
     val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri != null) {
+        androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) {
             scope.launch {
-                val (name, text) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val n = runCatching {
-                        context.contentResolver.query(uri, null, null, null, null)?.use { c ->
-                            if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)) else null
-                        }
-                    }.getOrNull() ?: "文件"
-                    val t = runCatching {
-                        context.contentResolver.openInputStream(uri)?.use { input ->
-                            val bytes = input.readBytes()
-                            String(bytes, Charsets.UTF_8)
-                        }
-                    }.getOrNull().orEmpty()
-                    n to t
-                }
-                if (text.isBlank()) {
-                    tip = "这个文件读不出文字（或者不是纯文本），暂时只能看 txt / md / csv 这类文本文件"
-                } else {
-                    attachName = name
-                    attachText = text.take(MAX_ATTACH_CHARS)
-                    if (text.length > MAX_ATTACH_CHARS) {
-                        tip = "文件比较长，只带了前 $MAX_ATTACH_CHARS 个字"
+                var skipped = 0
+                val added = mutableListOf<AiChat.FileRef>()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    uris.forEach { uri ->
+                        val name = queryDisplayName(context, uri)
+                        val bytes = runCatching {
+                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        }.getOrNull()
+                        if (bytes == null || bytes.isEmpty()) { skipped++; return@forEach }
+                        // 二进制文件（图片 / pdf 之类）不当文本读
+                        val head = bytes.copyOfRange(0, minOf(bytes.size, 4096))
+                        if (head.any { it == 0.toByte() }) { skipped++; return@forEach }
+                        val f = java.io.File(
+                            context.filesDir,
+                            "ai_file_${System.currentTimeMillis()}_${added.size}.txt",
+                        )
+                        f.writeBytes(bytes)
+                        added += AiChat.FileRef(name, f.absolutePath, "text")
                     }
                 }
+                if (skipped > 0) tip = "有 $skipped 个文件不是纯文本（图片请用右边的图片按钮）"
+                if (added.isNotEmpty()) attachments = attachments + added
+                if (added.isNotEmpty() && attachments.size > 8) {
+                    attachments = attachments.take(8)
+                    tip = "一次最多带 8 个文件"
+                }
+            }
+        }
+    }
+
+    // 选图片发给 AI 看（需要模型支持视觉）
+    val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(6)
+    ) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) {
+            scope.launch {
+                val added = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val out = mutableListOf<AiChat.FileRef>()
+                    uris.forEachIndexed { idx, uri ->
+                        val name = queryDisplayName(context, uri)
+                        val f = java.io.File(context.filesDir, "ai_img_${System.currentTimeMillis()}_$idx.jpg")
+                        val ok = runCatching {
+                            val src = context.contentResolver.openInputStream(uri)?.use { input ->
+                                android.graphics.BitmapFactory.decodeStream(input)
+                            } ?: return@runCatching false
+                            // 缩到长边 1536 再存：省流量也省 token
+                            val scale = minOf(1f, 1536f / maxOf(src.width, src.height))
+                            val dst = if (scale < 1f) {
+                                android.graphics.Bitmap.createScaledBitmap(
+                                    src,
+                                    maxOf(1, (src.width * scale).toInt()),
+                                    maxOf(1, (src.height * scale).toInt()),
+                                    true,
+                                )
+                            } else src
+                            java.io.FileOutputStream(f).use {
+                                dst.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it)
+                            }
+                            out += AiChat.FileRef(name, f.absolutePath, "image")
+                            true
+                        }.getOrDefault(false)
+                        if (!ok) runCatching { f.delete() }
+                    }
+                    out
+                }
+                if (added.isNotEmpty()) attachments = attachments + added else tip = "这张图片读不出来"
             }
         }
     }
@@ -203,7 +253,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         if (sessionId.isBlank()) return
         AiChat.saveMessages(
             sessionId,
-            messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content) },
+            messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content, it.files) },
         )
         sessions = AiChat.sessions()
     }
@@ -226,10 +276,13 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         val now = java.time.LocalDateTime.now()
         val wd = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[now.dayOfWeek.value - 1]
         val stamp = now.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
-        val extra = "现在是 $stamp（$wd）。你可以用工具查看 / 新建 / 修改 / 删除待办、看专注统计、" +
-            "还能新建「AI 定时提醒」（到点把你写的 prompt 发给 AI 生成通知）。" +
-            "改或删之前先用 list_todos 拿到 id；删除会被用户确认一次，别重复尝试。"
-        return if (base.isBlank()) extra else base + "\n\n" + extra
+        // 时间放最前面：放末尾模型常常当没看见（之前就答过「我不知道现在几点」）
+        val head = "【当前时间】$stamp $wd"
+        val tail = "你可以用工具查看 / 新建 / 修改 / 删除待办、看专注统计，还能新建「AI 定时提醒」" +
+            "（到点把你写的 prompt 发给 AI 生成通知）。" +
+            "改或删之前先用 list_todos 拿到 id；删除会被用户确认一次，别重复尝试。" +
+            "建一次性提醒时 date 要填准确日期（用上面的当前时间算）。"
+        return if (base.isBlank()) "$head\n$tail" else "$head\n$base\n\n$tail"
     }
 
     suspend fun askConfirm(summary: String): Boolean {
@@ -250,11 +303,39 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             val undos = mutableListOf<AiTools.Undo>()
             try {
                 // 带上下文：把本地对话记录一起发过去；太长就先裁掉最早的
-                val all = messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content) }
+                val all = messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content, it.files) }
                 val (trimmedMsgs, dropped) = AiChat.trim(all)
                 trimNote = if (dropped > 0) "上下文较长，已省略最早的 $dropped 条消息" else null
+                // 把附件展开成模型能看的内容：文本拼进正文，图片转 base64
                 var turns: List<AiClient.ChatMessage> =
-                    trimmedMsgs.map { AiClient.ChatMessage(it.role, it.content) }
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        trimmedMsgs.map { m ->
+                            if (m.files.isEmpty()) {
+                                AiClient.ChatMessage(m.role, m.content)
+                            } else {
+                                val sb = StringBuilder()
+                                val imgs = mutableListOf<String>()
+                                m.files.forEach { f ->
+                                    if (f.kind == "image") {
+                                        runCatching {
+                                            val bytes = java.io.File(f.path).readBytes()
+                                            "data:image/jpeg;base64," +
+                                                android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                                        }.getOrNull()?.let { imgs += it }
+                                    } else {
+                                        val t = runCatching { java.io.File(f.path).readText() }.getOrNull()
+                                        if (!t.isNullOrBlank()) {
+                                            sb.append("【文件：${f.name}】\n")
+                                                .append(t.take(MAX_ATTACH_CHARS))
+                                                .append("\n【文件结束】\n")
+                                        }
+                                    }
+                                }
+                                sb.append(m.content)
+                                AiClient.ChatMessage(m.role, sb.toString(), images = imgs)
+                            }
+                        }
+                    }
                 val sys = systemWithTime()
                 var text = ""
                 var round = 0
@@ -331,16 +412,9 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
 
     fun send(text: String) {
         if (text.isBlank() || sending) return
-        val fileText = attachText
-        val body = if (fileText != null) {
-            "【我发了一个文件：${attachName ?: "文件"}】\n$fileText\n【文件结束】\n${text.trim()}"
-        } else {
-            text.trim()
-        }
-        messages += Msg("user", body)
+        messages += Msg("user", text.trim(), files = attachments)
         input = ""
-        attachName = null
-        attachText = null
+        attachments = emptyList()
         persist()
         requestReply()
     }
@@ -531,46 +605,50 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                     },
                     colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
                 )
-                IconButton(onClick = { undoBar = null }, modifier = Modifier.size(34.dp)) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = "关闭",
-                        tint = colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+                TextButton(
+                    text = "关闭",
+                    onClick = { undoBar = null },
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors(),
+                )
             }
         }
 
         // 输入区（DS 风格：一个大圆角容器，底部一行放思考开关和发送）
         Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                attachName?.let { name ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            Icons.Rounded.AttachFile,
-                            contentDescription = null,
-                            tint = colorScheme.primary,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            name,
-                            fontSize = 12.sp,
-                            color = colorScheme.primary,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(onClick = { attachName = null; attachText = null }, modifier = Modifier.size(28.dp)) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = "移除",
-                                tint = colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.size(14.dp),
-                            )
+                if (attachments.isNotEmpty()) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                        attachments.forEach { f ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    if (f.kind == "image") Icons.Rounded.Image else Icons.Rounded.AttachFile,
+                                    contentDescription = null,
+                                    tint = colorScheme.primary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    f.name,
+                                    fontSize = 12.sp,
+                                    color = colorScheme.primary,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconButton(
+                                    onClick = { attachments = attachments - f },
+                                    modifier = Modifier.size(28.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Close,
+                                        contentDescription = "移除",
+                                        tint = colorScheme.onSurfaceVariantSummary,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -624,10 +702,29 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { pickFile.launch(arrayOf("text/*", "*/*")) }) {
+                    IconButton(onClick = {
+                        pickFile.launch(
+                            arrayOf("text/*", "text/plain", "text/markdown", "text/csv",
+                                "application/json", "application/xml", "*/*")
+                        )
+                    }) {
                         Icon(
                             Icons.Rounded.AttachFile,
                             contentDescription = "发送文件",
+                            tint = colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    IconButton(onClick = {
+                        pickImage.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
+                        )
+                    }) {
+                        Icon(
+                            Icons.Rounded.Image,
+                            contentDescription = "发送图片",
                             tint = colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.size(20.dp),
                         )
@@ -744,18 +841,49 @@ private fun Bubble(
 ) {
     if (msg.role == "user") {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            // 长按可以选中文字
-            SelectionContainer {
-                Text(
-                    msg.content,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    color = colorScheme.onPrimary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(18.dp, 4.dp, 18.dp, 18.dp))
-                        .background(colorScheme.primary)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                )
+            Column(horizontalAlignment = Alignment.End) {
+                // 附件只显示文件名，不把内容铺在消息里
+                msg.files.forEach { f ->
+                    Row(
+                        modifier = Modifier
+                            .padding(bottom = 4.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colorScheme.primary.copy(alpha = 0.12f))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            if (f.kind == "image") Icons.Rounded.Image else Icons.Rounded.AttachFile,
+                            contentDescription = null,
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            f.name,
+                            fontSize = 12.sp,
+                            color = colorScheme.primary,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 200.dp),
+                        )
+                    }
+                }
+                if (msg.content.isNotBlank()) {
+                    // 长按可以选中文字
+                    SelectionContainer {
+                        Text(
+                            msg.content,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            color = colorScheme.onPrimary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(18.dp, 4.dp, 18.dp, 18.dp))
+                                .background(colorScheme.primary)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                    }
+                }
             }
         }
     } else {
@@ -769,15 +897,8 @@ private fun Bubble(
                     TypingDots()
                 }
             } else {
-                // 长按可以选中文字
-                SelectionContainer {
-                    Text(
-                        msg.content,
-                        fontSize = 15.sp,
-                        lineHeight = 23.sp,
-                        color = colorScheme.onSurface,
-                    )
-                }
+                // 轻量 Markdown 渲染（标题 / 代码块 / 列表 / 粗体…）
+                com.yike.focus.ui.component.AiMarkdown(msg.content)
                 // 待办导入：独立的实心主色按钮
                 if (onImport != null) {
                     val n = AiTodo.extract(msg.content).size
@@ -948,3 +1069,12 @@ private fun sessionTime(ts: Long): String {
         zdt.format(java.time.format.DateTimeFormatter.ofPattern("M月d日"))
     }
 }
+
+
+/** 取系统文件选择返回的显示名 */
+private fun queryDisplayName(context: android.content.Context, uri: Uri): String =
+    runCatching {
+        context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)) else null
+        }
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "文件"

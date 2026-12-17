@@ -303,9 +303,18 @@ object AiTools {
             else -> "DAILY"
         }
         val days = args.optString("days").trim()
-        val date = args.optString("date").trim().ifEmpty { null }
+        val today = LocalDate.now()
+        var date = args.optString("date").trim().ifEmpty { null }
         if (repeat == "WEEKLY" && days.isBlank()) return errorJson("repeat=WEEKLY 要填 days，例如 1,3,5") to null
-        if (repeat == "ONCE" && date == null) return errorJson("repeat=ONCE 要填 date，例如 2026-12-20") to null
+        if (repeat == "ONCE") {
+            // 模型常常看不到当前时间，日期填错（甚至填到过去）就会永远不响 —— 这里兜一下
+            if (date == null) date = today.toString()
+            val parsed = runCatching { LocalDate.parse(date) }.getOrNull()
+                ?: return errorJson("date 格式不对，要用 yyyy-MM-dd，今天是 $today") to null
+            if (parsed.isBefore(today)) {
+                return errorJson("date=$date 已经过去了，今天是 $today，请用今天的日期或更晚的") to null
+            }
+        }
         val saved = AiReminders.upsert(
             AiReminders.Item(
                 name = name,

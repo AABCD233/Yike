@@ -150,32 +150,26 @@ fun AiRemindersDialog(onDismiss: () -> Unit) {
 /** 新建 / 编辑一条 AI 定时提醒 */
 @Composable
 fun AiReminderEditDialog(initial: AiReminders.Item?, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var prompt by remember { mutableStateOf(initial?.prompt ?: "") }
-    var hourText by remember { mutableStateOf((initial?.hour ?: 8).toString()) }
-    var minuteText by remember { mutableStateOf((initial?.minute ?: 0).let { "%02d".format(it) }) }
+    var hour by remember { mutableIntStateOf(initial?.hour ?: 8) }
+    var minute by remember { mutableIntStateOf(initial?.minute ?: 0) }
     var repeat by remember { mutableStateOf(initial?.repeat?.uppercase() ?: "DAILY") }
     var days by remember { mutableStateOf(initial?.days ?: "") }
-    var date by remember { mutableStateOf(initial?.date ?: "") }
+    var date by remember { mutableStateOf(initial?.date ?: java.time.LocalDate.now().toString()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var pickDate by remember { mutableStateOf(false) }
+
+    fun daySet(): Set<Int> = days.split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it in 1..7 }.toSet()
 
     fun save() {
-        val hour = hourText.toIntOrNull()
-        val minute = minuteText.toIntOrNull()
         if (prompt.isBlank()) {
             error = "先写一句到点要发给 AI 的提示词"
             return
         }
-        if (hour == null || hour !in 0..23 || minute == null || minute !in 0..59) {
-            error = "时间填 0-23 时、0-59 分"
-            return
-        }
-        if (repeat == "WEEKLY" && days.split(',').mapNotNull { it.trim().toIntOrNull() }.none { it in 1..7 }) {
-            error = "每周模式要填 1-7，比如 1,3,5"
-            return
-        }
-        if (repeat == "ONCE" && date.isBlank()) {
-            error = "只一次要填日期，比如 2026-12-20"
+        if (repeat == "WEEKLY" && daySet().isEmpty()) {
+            error = "每周模式要点一下星期几"
             return
         }
         AiReminders.upsert(
@@ -185,8 +179,8 @@ fun AiReminderEditDialog(initial: AiReminders.Item?, onDismiss: () -> Unit) {
                 hour = hour,
                 minute = minute,
                 repeat = repeat,
-                days = if (repeat == "WEEKLY") days.trim() else "",
-                date = if (repeat == "ONCE") date.trim() else null,
+                days = if (repeat == "WEEKLY") daySet().sorted().joinToString(",") else "",
+                date = if (repeat == "ONCE") date else null,
             )
         )
         onDismiss()
@@ -198,46 +192,35 @@ fun AiReminderEditDialog(initial: AiReminders.Item?, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            Caption("通知标题")
             TextField(
                 value = name,
                 onValueChange = { name = it },
-                label = "提醒名字（通知标题）",
+                label = "例如：早读提醒",
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
+            Caption("提示词（到点把这句话发给 AI，它写的内容就是通知正文）")
             TextField(
                 value = prompt,
                 onValueChange = { prompt = it },
-                label = "到点发给 AI 的提示词",
+                label = "例如：用一句话提醒我今天最重要的一件事",
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = false,
                 maxLines = 4,
             )
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("时间", fontSize = 13.sp, color = colorScheme.onSurface)
-                Spacer(Modifier.width(10.dp))
-                TextField(
-                    value = hourText,
-                    onValueChange = { new ->
-                        if (new.length <= 2 && new.all { it.isDigit() }) hourText = new
-                    },
-                    modifier = Modifier.width(80.dp),
-                    singleLine = true,
-                )
-                Text(" : ", fontSize = 15.sp, color = colorScheme.onSurface)
-                TextField(
-                    value = minuteText,
-                    onValueChange = { new ->
-                        if (new.length <= 2 && new.all { it.isDigit() }) minuteText = new
-                    },
-                    modifier = Modifier.width(80.dp),
-                    singleLine = true,
-                )
-            }
             Spacer(Modifier.height(10.dp))
+            Caption("提醒时间")
+            PickerRow("%02d:%02d".format(hour, minute)) {
+                com.yike.focus.ui.component.showSystemTimePicker(context, hour, minute) { h, m ->
+                    hour = h
+                    minute = m
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Caption("重复")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("DAILY" to "每天", "WEEKLY" to "每周", "ONCE" to "只一次").forEach { (key, label) ->
                     val on = repeat == key
@@ -254,39 +237,46 @@ fun AiReminderEditDialog(initial: AiReminders.Item?, onDismiss: () -> Unit) {
                 }
             }
             if (repeat == "WEEKLY") {
-                Spacer(Modifier.height(8.dp))
-                TextField(
-                    value = days,
-                    onValueChange = { days = it },
-                    label = "星期几（1=周一 … 7=周日，逗号分隔）",
-                    useLabelAsPlaceholder = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
+                Spacer(Modifier.height(10.dp))
+                Caption("星期几")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (1..7).forEach { d ->
+                        val on = d in daySet()
+                        Text(
+                            listOf("一", "二", "三", "四", "五", "六", "日")[d - 1],
+                            fontSize = 13.sp,
+                            color = if (on) colorScheme.onPrimary else colorScheme.onSurface,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (on) colorScheme.primary else colorScheme.surfaceContainer)
+                                .clickable {
+                                    val cur = daySet().toMutableSet()
+                                    if (on) cur.remove(d) else cur.add(d)
+                                    days = cur.sorted().joinToString(",")
+                                }
+                                .padding(horizontal = 11.dp, vertical = 7.dp),
+                        )
+                    }
+                }
             }
             if (repeat == "ONCE") {
-                Spacer(Modifier.height(8.dp))
-                TextField(
-                    value = date,
-                    onValueChange = { date = it },
-                    label = "日期（yyyy-MM-dd）",
-                    useLabelAsPlaceholder = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
+                Spacer(Modifier.height(10.dp))
+                Caption("哪一天")
+                PickerRow(date) { pickDate = true }
             }
             error?.let {
                 Spacer(Modifier.height(6.dp))
                 Text(it, fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFFC8432B))
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 TextButton(
                     text = "取消",
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.textButtonColors(),
                 )
-                Spacer(Modifier.width(20.dp))
+                Spacer(Modifier.width(16.dp))
                 TextButton(
                     text = "保存",
                     onClick = { save() },
@@ -295,5 +285,40 @@ fun AiReminderEditDialog(initial: AiReminders.Item?, onDismiss: () -> Unit) {
                 )
             }
         }
+    }
+
+    if (pickDate) {
+        com.yike.focus.ui.component.YikeDatePickerDialog(
+            onDismiss = { pickDate = false },
+            onPick = { date = it },
+        )
+    }
+}
+
+/** 字段上方的小字说明 */
+@Composable
+private fun Caption(text: String) {
+    Text(
+        text,
+        fontSize = 12.sp,
+        color = colorScheme.onSurfaceVariantSummary,
+        modifier = Modifier.padding(start = 2.dp, bottom = 4.dp),
+    )
+}
+
+/** 点开系统选择器的一行 */
+@Composable
+private fun PickerRow(value: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(colorScheme.surfaceContainer)
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(value, fontSize = 14.sp, color = colorScheme.onSurface, modifier = Modifier.weight(1f))
+        Text("›", fontSize = 16.sp, color = colorScheme.onSurfaceVariantSummary)
     }
 }

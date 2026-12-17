@@ -8,7 +8,14 @@ import org.json.JSONObject
 /** 本地对话记录（支持多个会话）+ 发送前的上下文裁剪 */
 object AiChat {
 
-    data class Msg(val role: String, val content: String)
+    /** 消息带的附件：文本文件或图片，path 是 filesDir 下的绝对路径 */
+    data class FileRef(val name: String, val path: String, val kind: String = "text")
+
+    data class Msg(
+        val role: String,
+        val content: String,
+        val files: List<FileRef> = emptyList(),
+    )
 
     /** 一个会话 */
     data class Session(
@@ -45,7 +52,9 @@ object AiChat {
                             val m = ma.optJSONObject(j) ?: continue
                             val role = m.optString("role")
                             val content = m.optString("content")
-                            if (role.isNotBlank() && content.isNotBlank()) messages += Msg(role, content)
+                            if (role.isNotBlank() && (content.isNotBlank() || m.has("files"))) {
+                                messages += Msg(role, content, readFiles(m))
+                            }
                         }
                     }
                     out += Session(
@@ -91,7 +100,15 @@ object AiChat {
         list.forEach { s ->
             val ma = JSONArray()
             s.messages.takeLast(200).forEach { m ->
-                ma.put(JSONObject().put("role", m.role).put("content", m.content))
+                val o = JSONObject().put("role", m.role).put("content", m.content)
+                if (m.files.isNotEmpty()) {
+                    val fa = JSONArray()
+                    m.files.forEach { f ->
+                        fa.put(JSONObject().put("name", f.name).put("path", f.path).put("kind", f.kind))
+                    }
+                    o.put("files", fa)
+                }
+                ma.put(o)
             }
             arr.put(
                 JSONObject()
@@ -169,6 +186,18 @@ object AiChat {
             list += Session(id = id, title = autoTitle(messages), updatedAt = now, messages = messages)
         }
         writeAll(list)
+    }
+
+    private fun readFiles(o: JSONObject): List<FileRef> {
+        val arr = o.optJSONArray("files") ?: return emptyList()
+        val out = mutableListOf<FileRef>()
+        for (i in 0 until arr.length()) {
+            val f = arr.optJSONObject(i) ?: continue
+            val path = f.optString("path")
+            if (path.isBlank()) continue
+            out += FileRef(f.optString("name").ifBlank { "文件" }, path, f.optString("kind").ifBlank { "text" })
+        }
+        return out
     }
 
     /** 用第一条用户消息自动起个标题 */

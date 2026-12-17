@@ -26,6 +26,8 @@ object AiClient {
         val toolCallId: String? = null,
         /** role = assistant 时，本轮要求调用的工具 */
         val toolCalls: List<ToolCall>? = null,
+        /** 图片（data:image/jpeg;base64,... 形式），只有支持视觉的模型能看 */
+        val images: List<String> = emptyList(),
     )
 
     data class ToolCall(val id: String, val name: String, val args: JSONObject)
@@ -106,6 +108,17 @@ object AiClient {
                     }
                     o.put("tool_calls", calls)
                 }
+                m.images.isNotEmpty() -> {
+                    val parts = JSONArray()
+                    if (m.content.isNotBlank()) parts.put(JSONObject().put("type", "text").put("text", m.content))
+                    m.images.forEach { url ->
+                        parts.put(
+                            JSONObject().put("type", "image_url")
+                                .put("image_url", JSONObject().put("url", url))
+                        )
+                    }
+                    o.put("content", parts)
+                }
                 else -> o.put("content", m.content)
             }
             arr.put(o)
@@ -179,6 +192,23 @@ object AiClient {
                         )
                     }
                     arr.put(JSONObject().put("role", "assistant").put("content", blocks))
+                }
+                m.images.isNotEmpty() -> {
+                    val blocks = JSONArray()
+                    m.images.forEach { url ->
+                        val comma = url.indexOf(',')
+                        val meta = if (comma > 0) url.substring(0, comma) else "data:image/jpeg;base64"
+                        val media = meta.substringAfter("data:").substringBefore(";").ifBlank { "image/jpeg" }
+                        val data = if (comma > 0) url.substring(comma + 1) else url
+                        blocks.put(
+                            JSONObject().put("type", "image").put(
+                                "source",
+                                JSONObject().put("type", "base64").put("media_type", media).put("data", data)
+                            )
+                        )
+                    }
+                    if (m.content.isNotBlank()) blocks.put(JSONObject().put("type", "text").put("text", m.content))
+                    arr.put(JSONObject().put("role", m.role).put("content", blocks))
                 }
                 else -> arr.put(JSONObject().put("role", m.role).put("content", m.content))
             }
