@@ -107,7 +107,7 @@ private fun inline(src: String): AnnotatedString = buildAnnotatedString {
                 SpanStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
             ) { append(g[3]) }
             g[4].isNotEmpty() -> withStyle(
-                androidx.compose.ui.text.TextDecoration.LineThrough.let { SpanStyle(textDecoration = it) }
+                SpanStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
             ) { append(g[4]) }
             g[5].isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(g[5]) }
             g[6].isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(g[6]) }
