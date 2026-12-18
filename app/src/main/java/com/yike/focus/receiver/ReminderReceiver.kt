@@ -26,40 +26,15 @@ class ReminderReceiver : BroadcastReceiver() {
 
         if (!busy) {
             Reminders.dueNow().forEach { todo ->
-                notify(context, todo.id, todo.title)
+                Reminders.notifyNow(context, todo.id, todo.title)
                 Reminders.markFired(todo.id)
+            }
+            // 点了「10 分钟后」的也一起补上
+            Reminders.snoozedDue().forEach { todo ->
+                Reminders.notifyNow(context, todo.id, todo.title)
             }
         }
         Reminders.rescheduleAll(context)
-    }
-
-    private fun notify(context: Context, todoId: Long, title: String) {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "每日提醒", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "待办的每日定时提醒"
-                }
-            )
-        }
-        val contentIntent = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("今天的待办")
-            .setContentText(title)
-            .setAutoCancel(true)
-            .setContentIntent(contentIntent)
-            .build()
-        runCatching {
-            NotificationManagerCompat.from(context).notify(todoId.toInt().let { if (it <= 0) 3001 else it }, notification)
-        }
     }
 
     private companion object {

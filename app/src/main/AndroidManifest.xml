@@ -140,6 +140,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".receiver.ReminderActionReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.YikeWidgetProvider"
             android:exported="false">
             <intent-filter>

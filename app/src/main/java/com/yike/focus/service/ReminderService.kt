@@ -87,6 +87,10 @@ class ReminderService : Service() {
             Reminders.notifyNow(this, todo.id, todo.title)
             Reminders.markFired(todo.id)
         }
+        // 通知上点了「10 分钟后」的，到点再响一次
+        Reminders.snoozedDue().forEach { todo ->
+            Reminders.notifyNow(this, todo.id, todo.title)
+        }
         com.yike.focus.data.Countdowns.dueNow().forEach { (c, _) ->
             com.yike.focus.ui.util.Notify.countdown(this, c.title, c.daysLeft())
         }
