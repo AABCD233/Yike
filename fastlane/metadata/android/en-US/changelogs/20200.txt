@@ -1,0 +1,8 @@
+v2.2.0
+- AI assistant can manage todos and show stats
+- AI scheduled reminders with AI-written notifications
+- AI reads text files and images; Markdown rendering
+- Responses API protocol support
+- Redesigned share card
+- AI chats included in backups
+- Sharper background images
