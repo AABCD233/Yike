@@ -5,7 +5,7 @@ import com.yike.focus.templateApp
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** 本地对话记录（支持多个会话）+ 发送前的上下文裁剪 */
+/** 本地对话记录（支持多个会话）+ 发送前的模型上下文压缩 */
 object AiChat {
 
     /** 消息带的附件：文本文件或图片，path 是 filesDir 下的绝对路径 */
@@ -23,10 +23,19 @@ object AiChat {
         val title: String,
         val updatedAt: Long,
         val messages: List<Msg>,
+        /** 已经写入 summary 的消息数量；消息本身仍完整保留在 messages 中 */
+        val summarizedMessages: Int = 0,
+        val summary: String = "",
     )
 
     /** 一次请求最多带多少字符的上下文（粗估，约 1 万 token 上下） */
     const val MAX_CONTEXT_CHARS = 24000
+
+    /** 触发压缩的阈值，给系统提示词、工具定义和附件留空间 */
+    const val SUMMARY_TRIGGER_CHARS = 18000
+    const val RECENT_CONTEXT_CHARS = 12000
+    const val SUMMARY_BATCH_CHARS = 10000
+    const val MAX_SUMMARY_CHARS = 6000
 
     private const val KEY_SESSIONS = "ai_sessions"
     private const val KEY_ACTIVE = "ai_active_session"
@@ -65,6 +74,8 @@ object AiChat {
                         title = o.optString("title").ifBlank { "新对话" },
                         updatedAt = o.optLong("updatedAt", 0L),
                         messages = messages,
+                        summarizedMessages = o.optInt("summarizedMessages", 0),
+                        summary = o.optString("summary"),
                     )
                 }
                 if (out.isNotEmpty()) return out
@@ -103,7 +114,7 @@ object AiChat {
         val arr = JSONArray()
         list.forEach { s ->
             val ma = JSONArray()
-            s.messages.takeLast(200).forEach { m ->
+            s.messages.forEach { m ->
                 val o = JSONObject().put("role", m.role).put("content", m.content)
                 if (m.files.isNotEmpty()) {
                     val fa = JSONArray()
@@ -119,6 +130,8 @@ object AiChat {
                     .put("id", s.id)
                     .put("title", s.title)
                     .put("updatedAt", s.updatedAt)
+                    .put("summarizedMessages", s.summarizedMessages)
+                    .put("summary", s.summary)
                     .put("messages", ma)
             )
         }
@@ -154,6 +167,8 @@ object AiChat {
                 title = o.optString("title").ifBlank { "新对话" },
                 updatedAt = o.optLong("updatedAt", 0L),
                 messages = messages,
+                summarizedMessages = o.optInt("summarizedMessages", 0),
+                summary = o.optString("summary"),
             )
         }
         return out
@@ -227,6 +242,83 @@ object AiChat {
         writeAll(list)
     }
 
+    /** 保存摘要覆盖范围；完整消息仍保留，后续只压缩新增的旧消息。 */
+    fun saveSummary(id: String, summary: String, summarizedMessages: Int) {
+        val list = readAll()
+        val idx = list.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        val old = list[idx]
+        list[idx] = old.copy(
+            summary = summary.trim().take(MAX_SUMMARY_CHARS),
+            summarizedMessages = summarizedMessages.coerceIn(0, old.messages.size),
+            updatedAt = System.currentTimeMillis(),
+        )
+        writeAll(list)
+    }
+
+    data class ContextPlan(
+        val recent: List<Msg>,
+        val toSummarize: List<Msg>,
+        val summarizedMessages: Int,
+        val hasSummary: Boolean,
+    )
+
+    /**
+     * 计算请求上下文：摘要覆盖的旧消息不再重复发送，只保留摘要和最近消息。
+     * 这里只做纯计算，真正的摘要由当前配置的模型生成。
+     */
+    fun contextPlan(
+        messages: List<Msg>,
+        summary: String = "",
+        summarizedMessages: Int = 0,
+        triggerChars: Int = SUMMARY_TRIGGER_CHARS,
+        recentChars: Int = RECENT_CONTEXT_CHARS,
+    ): ContextPlan {
+        if (messages.isEmpty()) return ContextPlan(emptyList(), emptyList(), 0, false)
+        val validCount = summarizedMessages.coerceIn(0, messages.size)
+        val hasSummary = summary.isNotBlank() && validCount > 0
+        val start = if (hasSummary) validCount else 0
+        var total = messages.subList(start, messages.size).sumOf { it.content.length }
+        if (total <= triggerChars) {
+            return ContextPlan(messages.subList(start, messages.size), emptyList(), start, hasSummary)
+        }
+
+        var boundary = start
+        while (boundary < messages.size - 1 && total > recentChars) {
+            total -= messages[boundary].content.length
+            boundary++
+        }
+        // 尽量从用户消息开始，避免上下文从助手半句话接起。
+        while (boundary < messages.size - 1 && messages[boundary].role != "user") {
+            total -= messages[boundary].content.length
+            boundary++
+        }
+        return ContextPlan(
+            recent = messages.subList(boundary, messages.size),
+            toSummarize = messages.subList(start, boundary),
+            summarizedMessages = boundary,
+            hasSummary = hasSummary,
+        )
+    }
+
+    /** 给摘要请求使用的文本格式；上限只限制单次摘要请求，不影响本地完整历史。 */
+    fun summarySource(previous: String, batch: List<Msg>, maxChars: Int = SUMMARY_BATCH_CHARS): String {
+        val prefix = if (previous.isNotBlank()) "已有摘要：\n${previous.trim()}\n\n" else ""
+        val batchText = buildString {
+            batch.forEach { m ->
+                append(if (m.role == "user") "用户：" else "助手：")
+                    .append(m.content).append("\n")
+            }
+        }
+        if (prefix.length + batchText.length <= maxChars) return prefix + batchText
+        if (prefix.isBlank()) {
+            return batchText.take(maxChars) + "\n（本次摘要输入已达到单次上限）"
+        }
+        val available = (maxChars - prefix.length).coerceAtLeast(0)
+        val tail = batchText.takeLast(available)
+        return prefix.take(maxChars) + tail + "\n（本次摘要输入已达到单次上限）"
+    }
+
     /** 保存某个会话的消息（同时更新时间和自动标题） */
     fun saveMessages(id: String, messages: List<Msg>) {
         val list = readAll()
@@ -262,10 +354,7 @@ object AiChat {
         return if (oneLine.length <= 18) oneLine else oneLine.take(18) + "…"
     }
 
-    /**
-     * 上下文超长时裁掉最早的消息（不额外花钱调模型）。
-     * 返回裁剪后的列表 + 被丢掉的条数（界面可以提示一句）。
-     */
+    /** 兼容旧调用的字符裁剪工具；聊天页现在优先使用 contextPlan + 模型摘要。 */
     fun trim(list: List<Msg>, maxChars: Int = MAX_CONTEXT_CHARS): Pair<List<Msg>, Int> {
         if (list.isEmpty()) return emptyList<Msg>() to 0
         var total = list.sumOf { it.content.length }

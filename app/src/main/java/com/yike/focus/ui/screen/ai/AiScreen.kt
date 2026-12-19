@@ -99,6 +99,8 @@ private const val MAX_ATTACH_CHARS = 20000
 
 private data class Suggestion(val title: String, val desc: String, val prompt: String)
 
+private data class PreparedContext(val messages: List<AiChat.Msg>, val summary: String, val compressedCount: Int)
+
 private val SUGGESTIONS = listOf(
     Suggestion(
         "规划今天的时间表",
@@ -141,6 +143,8 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     var sending by remember { mutableStateOf(false) }
     var importItems by remember { mutableStateOf<List<TodoTxt.Item>?>(null) }
     var trimNote by remember { mutableStateOf<String?>(null) }
+    var summaryText by remember { mutableStateOf<String?>(null) }
+    var compressing by remember { mutableStateOf(false) }
     var confirmNewChat by remember { mutableStateOf(false) }
     var depth by remember { mutableStateOf(AiSettings.thinkingDepth) }
     var undoBar by remember { mutableStateOf<UndoBar?>(null) }
@@ -290,8 +294,11 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         sessions = AiChat.sessions()
     }
 
-    fun systemWithTime(): String {
+    fun systemWithTime(summary: String = ""): String {
         val base = AiSettings.systemPrompt.trim()
+        val summaryPart = summary.trim().takeIf { it.isNotBlank() }?.let {
+            "此前对话摘要（完整历史仍保存在本地）：\n$it"
+        }
         val now = java.time.LocalDateTime.now()
         val wd = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[now.dayOfWeek.value - 1]
         val stamp = now.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
@@ -302,7 +309,8 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             "改或删之前先用 list_todos 拿到 id；删除会被用户确认一次，别重复尝试。" +
             "建一次性提醒时 date 要填准确日期（用上面这个当前时间算）。" +
             "回答直接写 Markdown 正文，不要把整段回答包在代码块里；代码块只在确实给代码时用。"
-        return if (base.isBlank()) extra else base + "\n\n" + extra
+        val prompt = listOfNotNull(base.takeIf { it.isNotBlank() }, summaryPart).joinToString("\n\n")
+        return if (prompt.isBlank()) extra else prompt + "\n\n" + extra
     }
 
     suspend fun askConfirm(summary: String): Boolean {
@@ -311,6 +319,48 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         val r = runCatching { d.await() }.getOrDefault(false)
         confirmReq = null
         return r
+    }
+
+    suspend fun prepareContext(): PreparedContext {
+        val all = messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content, it.files) }
+        val stored = AiChat.find(sessionId)
+        val plan = AiChat.contextPlan(
+            messages = all,
+            summary = stored?.summary.orEmpty(),
+            summarizedMessages = stored?.summarizedMessages ?: 0,
+        )
+        var rollingSummary = stored?.summary.orEmpty()
+        if (plan.toSummarize.isNotEmpty()) {
+            var offset = 0
+            while (offset < plan.toSummarize.size) {
+                var end = offset
+                var chars = 0
+                while (end < plan.toSummarize.size &&
+                    (end == offset || chars + plan.toSummarize[end].content.length <= AiChat.SUMMARY_BATCH_CHARS)
+                ) {
+                    chars += plan.toSummarize[end].content.length
+                    end++
+                }
+                val batch = plan.toSummarize.subList(offset, end)
+                val source = AiChat.summarySource(rollingSummary, batch)
+                val next = AiClient.chat(
+                    messages = listOf(AiClient.ChatMessage("user", source)),
+                    systemPrompt = "你负责压缩一段聊天记录。请用中文写一份准确、紧凑的工作摘要，保留用户明确的需求、偏好、已做决定、关键事实、待办和未解决问题。不要编造，不要寒暄，不要丢掉数字、名称和限制条件。只输出摘要正文。",
+                ).trim()
+                if (next.isBlank()) error("模型没有返回上下文摘要")
+                rollingSummary = next.take(AiChat.MAX_SUMMARY_CHARS)
+                offset = end
+            }
+            AiChat.saveSummary(sessionId, rollingSummary, plan.summarizedMessages)
+            trimNote = "已压缩最早的 ${plan.toSummarize.size} 条消息，完整记录仍保留"
+        } else if (plan.hasSummary) {
+            trimNote = "已使用会话摘要，完整记录仍保留"
+        } else {
+            trimNote = null
+        }
+        // 极端情况下摘要可能覆盖到不留剩余窗口（比如重新生成删掉最后一条），至少保留最后一条消息。
+        val recent = if (plan.recent.isEmpty() && all.isNotEmpty()) all.takeLast(1) else plan.recent
+        return PreparedContext(recent, rollingSummary, plan.toSummarize.size)
     }
 
     fun requestReply() {
@@ -322,14 +372,12 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             var failure: String? = null
             val undos = mutableListOf<AiTools.Undo>()
             try {
-                // 带上下文：把本地对话记录一起发过去；太长就先裁掉最早的
-                val all = messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content, it.files) }
-                val (trimmedMsgs, dropped) = AiChat.trim(all)
-                trimNote = if (dropped > 0) "上下文较长，已省略最早的 $dropped 条消息" else null
-                // 把附件展开成模型能看的内容：文本拼进正文，图片转 base64
+                val prepared = prepareContext()
+                // 把最近消息的附件展开成模型能看的内容：文本拼进正文，图片转 base64。
+                val contextMessages = prepared.messages
                 var turns: List<AiClient.ChatMessage> =
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        trimmedMsgs.map { m ->
+                        contextMessages.map { m ->
                             if (m.files.isEmpty()) {
                                 AiClient.ChatMessage(m.role, m.content)
                             } else {
@@ -356,7 +404,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                             }
                         }
                     }
-                val sys = systemWithTime()
+                val sys = systemWithTime(prepared.summary)
                 var text = ""
                 var round = 0
                 while (true) {
@@ -500,14 +548,50 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             }
         }
 
-        trimNote?.let {
-            Text(
-                it,
-                fontSize = 11.sp,
-                color = colorScheme.onSurfaceVariantSummary,
-                textAlign = TextAlign.Center,
+        if (trimNote != null || messages.isNotEmpty()) {
+            val note = trimNote ?: "需要时自动压缩上下文"
+            Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    note,
+                    fontSize = 11.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.clickable {
+                        summaryText = AiChat.find(sessionId)?.summary?.takeIf { it.isNotBlank() }
+                            ?: "当前会话还没有摘要。"
+                    },
+                )
+                if (!sending && !compressing) {
+                    TextButton(
+                        text = "立即压缩",
+                        onClick = {
+                            if (!configured) {
+                                tip = "还没配置 AI 服务，先去设置里填一下"
+                            } else {
+                                compressing = true
+                                scope.launch {
+                                    try {
+                                        val result = prepareContext()
+                                        tip = if (result.compressedCount > 0) {
+                                            "已压缩 ${result.compressedCount} 条消息"
+                                        } else {
+                                            "当前没有需要压缩的旧消息"
+                                        }
+                                    } catch (t: Throwable) {
+                                        tip = "上下文压缩失败：${t.message ?: "请稍后重试"}"
+                                    } finally {
+                                        compressing = false
+                                    }
+                                }
+                            }
+                        },
+                        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                }
+            }
         }
 
         if (messages.isEmpty()) {
@@ -787,6 +871,14 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
 
     tip?.let { msg ->
         TipDialog(show = true, text = msg, onDismiss = { tip = null })
+    }
+
+    summaryText?.let { text ->
+        TipDialog(
+            show = true,
+            text = "会话摘要\n\n$text",
+            onDismiss = { summaryText = null },
+        )
     }
 
     if (showReminders) {
