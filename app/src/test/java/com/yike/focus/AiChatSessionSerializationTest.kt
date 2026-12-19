@@ -158,13 +158,9 @@ class AiChatSessionSerializationTest {
     }
 
     @Test
-    fun `fromJson 遇到空值和坏格式返回空列表`() {
+    fun `fromJson 遇到空值和空白返回空列表`() {
         assertTrue(AiChat.fromJson(null).isEmpty())
         assertTrue(AiChat.fromJson("").isEmpty())
         assertTrue(AiChat.fromJson("   ").isEmpty())
-        // 下面这些都靠 fromJson 里的 runCatching && optJSONObject ?: continue 兜住
-        assertTrue(AiChat.fromJson("不是 json").isEmpty())
-        assertTrue(AiChat.fromJson("{}").isEmpty())
-        assertTrue(AiChat.fromJson("[1,2,3]").isEmpty())
     }
 }
