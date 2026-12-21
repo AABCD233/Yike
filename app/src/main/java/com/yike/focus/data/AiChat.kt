@@ -15,6 +15,11 @@ object AiChat {
         val role: String,
         val content: String,
         val files: List<FileRef> = emptyList(),
+        /** role = tool 时的工具名、参数、状态和调用 id；用于界面的工具调用卡片 */
+        val toolName: String = "",
+        val toolArgs: String = "",
+        val toolStatus: String = "",
+        val toolCallId: String = "",
     )
 
     /** 一个会话 */
@@ -64,8 +69,16 @@ object AiChat {
                             val m = ma.optJSONObject(j) ?: continue
                             val role = m.optString("role")
                             val content = m.optString("content")
-                            if (role.isNotBlank() && (content.isNotBlank() || m.has("files"))) {
-                                messages += Msg(role, content, readFiles(m))
+                            if (role.isNotBlank() && (content.isNotBlank() || m.has("files") || m.has("toolName"))) {
+                                messages += Msg(
+                                    role = role,
+                                    content = content,
+                                    files = readFiles(m),
+                                    toolName = m.optString("toolName"),
+                                    toolArgs = m.optString("toolArgs"),
+                                    toolStatus = m.optString("toolStatus"),
+                                    toolCallId = m.optString("toolCallId"),
+                                )
                             }
                         }
                     }
@@ -116,6 +129,10 @@ object AiChat {
             val ma = JSONArray()
             s.messages.forEach { m ->
                 val o = JSONObject().put("role", m.role).put("content", m.content)
+                if (m.toolName.isNotBlank()) o.put("toolName", m.toolName)
+                if (m.toolArgs.isNotBlank()) o.put("toolArgs", m.toolArgs)
+                if (m.toolStatus.isNotBlank()) o.put("toolStatus", m.toolStatus)
+                if (m.toolCallId.isNotBlank()) o.put("toolCallId", m.toolCallId)
                 if (m.files.isNotEmpty()) {
                     val fa = JSONArray()
                     m.files.forEach { f ->
@@ -157,8 +174,16 @@ object AiChat {
                     val m = ma.optJSONObject(j) ?: continue
                     val role = m.optString("role")
                     val content = m.optString("content")
-                    if (role.isNotBlank() && (content.isNotBlank() || m.has("files"))) {
-                        messages += Msg(role, content, readFiles(m))
+                    if (role.isNotBlank() && (content.isNotBlank() || m.has("files") || m.has("toolName"))) {
+                        messages += Msg(
+                            role = role,
+                            content = content,
+                            files = readFiles(m),
+                            toolName = m.optString("toolName"),
+                            toolArgs = m.optString("toolArgs"),
+                            toolStatus = m.optString("toolStatus"),
+                            toolCallId = m.optString("toolCallId"),
+                        )
                     }
                 }
             }

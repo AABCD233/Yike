@@ -38,9 +38,17 @@ object AiClient {
     private fun isResponses() = AiSettings.protocol == AiSettings.PROTOCOL_RESPONSES
 
     /** 流式里正在拼的函数调用 */
-    private class FnCall(val callId: String, val name: String) {
+    private class FnCall(var callId: String, var name: String) {
         val args = StringBuilder()
     }
+
+    /** 流式回调：只转发正文和工具调用，不转发思考/推理内容 */
+    class StreamCallbacks(
+        val onText: suspend (String) -> Unit = {},
+        val onToolCall: suspend (id: String, name: String, args: String, done: Boolean) -> Unit = { _, _, _, _ -> },
+    )
+
+    private data class StreamOutcome(val code: Int, val reply: ChatReply, val err: String)
 
     /** 返回 AI 的回复文本；抛异常时 message 是用户能看懂的中文 */
     suspend fun chat(
@@ -56,13 +64,15 @@ object AiClient {
         messages: List<ChatMessage>,
         systemPrompt: String? = null,
         tools: List<AiTools.Spec> = emptyList(),
+        stream: StreamCallbacks? = null,
     ): ChatReply = withContext(Dispatchers.IO) {
         if (!AiSettings.configured()) error("还没配置 AI 服务，点右上角设置填一下")
         val base = AiSettings.baseUrl.trimEnd('/')
         val depth = AiSettings.thinkingDepth
 
         // Responses 接口（Codex 风格）是另一套报文格式，而且只能流式
-        if (isResponses()) return@withContext responsesChat(base, messages, systemPrompt, depth, tools)
+        if (isResponses()) return@withContext responsesChat(base, messages, systemPrompt, depth, tools, stream)
+        if (stream != null) return@withContext streamChat(base, messages, systemPrompt, depth, tools, stream)
 
         fun build(useTools: Boolean): Request =
             if (isAnthropic()) buildAnthropic(base, messages, systemPrompt, depth, if (useTools) tools else emptyList())
@@ -83,12 +93,53 @@ object AiClient {
         reply
     }
 
+    /** ChatGPT/Claude 兼容协议的流式工具调用；Responses 协议走自己的流式实现 */
+    private suspend fun streamChat(
+        base: String,
+        messages: List<ChatMessage>,
+        systemPrompt: String?,
+        depth: Int,
+        tools: List<AiTools.Spec>,
+        cb: StreamCallbacks,
+    ): ChatReply {
+        val anthropic = isAnthropic()
+        fun build(useTools: Boolean, streamFlag: Boolean): Request =
+            if (anthropic) {
+                buildAnthropic(base, messages, systemPrompt, depth, if (useTools) tools else emptyList(), streamFlag)
+            } else {
+                buildOpenAi(base, messages, systemPrompt, depth, if (useTools) tools else emptyList(), streamFlag)
+            }
+
+        val first = if (anthropic) streamAnthropic(build(true, true), cb) else streamOpenAi(build(true, true), cb)
+        if (first.code in 200..299) {
+            if (first.reply.text.isBlank() && first.reply.toolCalls.isEmpty()) {
+                val msg = runCatching { JSONObject(first.err).optJSONObject("error")?.optString("message") }
+                    .getOrNull()?.takeIf { it.isNotBlank() }
+                error(if (msg != null) "AI 返回错误：${shorten(msg)}" else "AI 没返回内容")
+            }
+            return first.reply
+        }
+        if (tools.isNotEmpty()) {
+            // 服务商不支持流式工具时，退回原来的非流式 + 无工具重试
+            val (c2, t2) = execute(build(false, false))
+            if (c2 in 200..299) {
+                val reply = if (anthropic) parseAnthropic(t2) else parseOpenAi(t2)
+                if (reply.text.isBlank() && reply.toolCalls.isEmpty()) error("AI 没返回内容")
+                return reply
+            }
+        }
+        val msg = runCatching { JSONObject(first.err).optJSONObject("error")?.optString("message") }
+            .getOrNull()?.takeIf { it.isNotBlank() }
+        error(if (msg != null) "AI 返回错误：${shorten(msg)}" else "AI 请求失败（HTTP ${first.code}）")
+    }
+
     private fun buildOpenAi(
         base: String,
         messages: List<ChatMessage>,
         systemPrompt: String?,
         depth: Int,
         tools: List<AiTools.Spec>,
+        stream: Boolean = false,
     ): Request {
         val arr = JSONArray()
         systemPrompt?.takeIf { it.isNotBlank() }?.let {
@@ -132,7 +183,7 @@ object AiClient {
             }
             arr.put(o)
         }
-        val body = JSONObject().put("model", AiSettings.model).put("messages", arr).put("stream", false)
+        val body = JSONObject().put("model", AiSettings.model).put("messages", arr).put("stream", stream)
         if (depth > 0) body.put("reasoning_effort", listOf("low", "medium", "high")[depth - 1])
         if (tools.isNotEmpty()) {
             val ta = JSONArray()
@@ -164,6 +215,7 @@ object AiClient {
         systemPrompt: String?,
         depth: Int,
         tools: List<AiTools.Spec>,
+        stream: Boolean = false,
     ): Request {
         val arr = JSONArray()
         var i = 0
@@ -245,6 +297,7 @@ object AiClient {
         } else {
             body.put("max_tokens", 2048)
         }
+        if (stream) body.put("stream", true)
         return Request.Builder()
             .url(base + "/messages")
             .addHeader("x-api-key", AiSettings.apiKey)
@@ -296,14 +349,191 @@ object AiClient {
         ChatReply(sb.toString(), calls)
     }.getOrNull() ?: ChatReply("")
 
+    // ---------- OpenAI / Anthropic 流式工具调用 ----------
+
+    private suspend fun streamOpenAi(req: Request, cb: StreamCallbacks): StreamOutcome {
+        try {
+            client.newCall(req).execute().use { resp ->
+                val code = resp.code
+                val src = resp.body?.source() ?: return StreamOutcome(code, ChatReply(""), "")
+                if (code !in 200..299) {
+                    val t = runCatching { src.readUtf8() }.getOrNull().orEmpty()
+                    return StreamOutcome(code, ChatReply(""), t)
+                }
+                val text = StringBuilder()
+                val calls = LinkedHashMap<Int, FnCall>()
+                var err = ""
+                while (true) {
+                    val line = src.readUtf8Line() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val payload = line.removePrefix("data:").trim()
+                    if (payload.isEmpty() || payload == "[DONE]") continue
+                    val d = runCatching { JSONObject(payload) }.getOrNull() ?: continue
+                    if (d.has("error")) { err = payload; continue }
+                    val choices = d.optJSONArray("choices") ?: continue
+                    for (ci in 0 until choices.length()) {
+                        val ch = choices.optJSONObject(ci) ?: continue
+                        val delta = ch.optJSONObject("delta") ?: continue
+                        val td = if (delta.isNull("content")) "" else delta.optString("content")
+                        if (td.isNotEmpty()) {
+                            text.append(td)
+                            cb.onText(td)
+                        }
+                        val tcs = delta.optJSONArray("tool_calls") ?: continue
+                        for (ti in 0 until tcs.length()) {
+                            val tc = tcs.optJSONObject(ti) ?: continue
+                            val idx = tc.optInt("index", ti)
+                            val fc = calls.getOrPut(idx) { FnCall("", "") }
+                            var changed = false
+                            val id = tc.optString("id")
+                            if (id.isNotBlank() && fc.callId != id) {
+                                fc.callId = id
+                                changed = true
+                            }
+                            val fn = tc.optJSONObject("function")
+                            if (fn != null) {
+                                val nm = fn.optString("name")
+                                if (nm.isNotBlank() && fc.name != nm) {
+                                    fc.name = nm
+                                    changed = true
+                                }
+                                val a = fn.optString("arguments")
+                                if (a.isNotEmpty()) {
+                                    fc.args.append(a)
+                                    changed = true
+                                }
+                            }
+                            if (changed && fc.name.isNotBlank()) {
+                                cb.onToolCall(fc.callId.ifBlank { "call_$idx" }, fc.name, fc.args.toString(), false)
+                            }
+                        }
+                    }
+                }
+                val toolCalls = mutableListOf<ToolCall>()
+                for ((idx, fc) in calls.entries.sortedBy { it.key }) {
+                    if (fc.name.isBlank()) continue
+                    val args = runCatching { JSONObject(fc.args.toString()) }.getOrNull() ?: JSONObject()
+                    toolCalls += ToolCall(fc.callId.ifBlank { "call_$idx" }, fc.name, args)
+                }
+                for ((idx, fc) in calls.entries.sortedBy { it.key }) {
+                    if (fc.name.isNotBlank()) {
+                        cb.onToolCall(fc.callId.ifBlank { "call_$idx" }, fc.name, fc.args.toString(), true)
+                    }
+                }
+                return StreamOutcome(code, ChatReply(text.toString(), toolCalls), err)
+            }
+        } catch (e: java.net.UnknownHostException) {
+            error("连不上服务器，检查 Base URL 是否写错、手机网络是否正常")
+        } catch (e: java.net.SocketTimeoutException) {
+            error("请求超时，检查网络或换一个服务商/模型")
+        } catch (e: javax.net.ssl.SSLException) {
+            error("HTTPS 握手失败，检查 Base URL 的 http(s) 和端口")
+        } catch (e: java.io.IOException) {
+            error("网络请求失败：${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    private suspend fun streamAnthropic(req: Request, cb: StreamCallbacks): StreamOutcome {
+        try {
+            client.newCall(req).execute().use { resp ->
+                val code = resp.code
+                val src = resp.body?.source() ?: return StreamOutcome(code, ChatReply(""), "")
+                if (code !in 200..299) {
+                    val t = runCatching { src.readUtf8() }.getOrNull().orEmpty()
+                    return StreamOutcome(code, ChatReply(""), t)
+                }
+                val text = StringBuilder()
+                val calls = LinkedHashMap<Int, FnCall>()
+                var err = ""
+                while (true) {
+                    val line = src.readUtf8Line() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val payload = line.removePrefix("data:").trim()
+                    if (payload.isEmpty() || payload == "[DONE]") continue
+                    val d = runCatching { JSONObject(payload) }.getOrNull() ?: continue
+                    when (d.optString("type")) {
+                        "error" -> err = payload
+                        "content_block_start" -> {
+                            val idx = d.optInt("index", 0)
+                            val block = d.optJSONObject("content_block") ?: continue
+                            when (block.optString("type")) {
+                                "text" -> {
+                                    val s = block.optString("text")
+                                    if (s.isNotEmpty()) {
+                                        text.append(s)
+                                        cb.onText(s)
+                                    }
+                                }
+                                "tool_use" -> {
+                                    val id = block.optString("id").ifBlank { "toolu_$idx" }
+                                    val name = block.optString("name")
+                                    val fc = FnCall(id, name)
+                                    calls[idx] = fc
+                                    if (name.isNotBlank()) cb.onToolCall(id, name, "", false)
+                                }
+                            }
+                        }
+                        "content_block_delta" -> {
+                            val idx = d.optInt("index", 0)
+                            val delta = d.optJSONObject("delta") ?: continue
+                            when (delta.optString("type")) {
+                                "text_delta" -> {
+                                    val s = delta.optString("text")
+                                    if (s.isNotEmpty()) {
+                                        text.append(s)
+                                        cb.onText(s)
+                                    }
+                                }
+                                "input_json_delta" -> {
+                                    val fc = calls[idx] ?: continue
+                                    val partial = delta.optString("partial_json")
+                                    if (partial.isNotEmpty()) {
+                                        fc.args.append(partial)
+                                        if (fc.name.isNotBlank()) {
+                                            cb.onToolCall(fc.callId, fc.name, fc.args.toString(), false)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        "content_block_stop" -> {
+                            val idx = d.optInt("index", 0)
+                            val fc = calls[idx] ?: continue
+                            if (fc.name.isNotBlank()) cb.onToolCall(fc.callId, fc.name, fc.args.toString(), true)
+                        }
+                    }
+                }
+                val toolCalls = mutableListOf<ToolCall>()
+                for (fc in calls.toSortedMap().values) {
+                    if (fc.name.isBlank()) continue
+                    val args = runCatching { JSONObject(fc.args.toString()) }.getOrNull() ?: JSONObject()
+                    toolCalls += ToolCall(fc.callId, fc.name, args)
+                }
+                for (fc in calls.toSortedMap().values) {
+                    if (fc.name.isNotBlank()) cb.onToolCall(fc.callId, fc.name, fc.args.toString(), true)
+                }
+                return StreamOutcome(code, ChatReply(text.toString(), toolCalls), err)
+            }
+        } catch (e: java.net.UnknownHostException) {
+            error("连不上服务器，检查 Base URL 是否写错、手机网络是否正常")
+        } catch (e: java.net.SocketTimeoutException) {
+            error("请求超时，检查网络或换一个服务商/模型")
+        } catch (e: javax.net.ssl.SSLException) {
+            error("HTTPS 握手失败，检查 Base URL 的 http(s) 和端口")
+        } catch (e: java.io.IOException) {
+            error("网络请求失败：${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
     // ---------- Responses 接口（openminds / Codex 风格，只支持 stream） ----------
 
-    private fun responsesChat(
+    private suspend fun responsesChat(
         base: String,
         messages: List<ChatMessage>,
         systemPrompt: String?,
         depth: Int,
         tools: List<AiTools.Spec>,
+        cb: StreamCallbacks? = null,
     ): ChatReply {
         fun build(useTools: Boolean): Request {
             val input = JSONArray()
@@ -373,9 +603,9 @@ object AiClient {
                 .build()
         }
 
-        var (code, reply, err) = streamResponses(build(tools.isNotEmpty()))
+        var (code, reply, err) = streamResponses(build(tools.isNotEmpty()), cb)
         if (code !in 200..299 && tools.isNotEmpty()) {
-            val second = streamResponses(build(false))
+            val second = streamResponses(build(false), cb)
             if (second.first in 200..299) {
                 code = second.first
                 reply = second.second
@@ -393,7 +623,7 @@ object AiClient {
     }
 
     /** 读 Responses 的 SSE 流，拼出文本和函数调用 */
-    private fun streamResponses(req: Request): Triple<Int, ChatReply, String> {
+    private suspend fun streamResponses(req: Request, cb: StreamCallbacks? = null): Triple<Int, ChatReply, String> {
         val call = client.newCall(req)
         try {
             call.execute().use { resp ->
@@ -413,23 +643,42 @@ object AiClient {
                     if (payload.isEmpty() || payload == "[DONE]") continue
                     val d = runCatching { JSONObject(payload) }.getOrNull() ?: continue
                     when (d.optString("type")) {
-                        "response.output_text.delta" -> text.append(d.optString("delta"))
+                        "response.output_text.delta" -> {
+                            val delta = d.optString("delta")
+                            if (delta.isNotEmpty()) {
+                                text.append(delta)
+                                cb?.onText?.invoke(delta)
+                            }
+                        }
                         "response.output_item.added" -> {
                             val item = d.optJSONObject("item") ?: JSONObject()
                             if (item.optString("type") == "function_call") {
                                 val callId = item.optString("call_id").ifBlank { item.optString("id") }
+                                    .ifBlank { "call_${calls.size}" }
                                 val key = item.optString("id").ifBlank { callId }
-                                calls[key] = FnCall(callId, item.optString("name"))
+                                val name = item.optString("name")
+                                calls[key] = FnCall(callId, name)
+                                if (name.isNotBlank()) cb?.onToolCall?.invoke(callId, name, "", false)
                             }
                         }
                         "response.function_call_arguments.delta" -> {
-                            calls[d.optString("item_id")]?.args?.append(d.optString("delta"))
+                            val fc = calls[d.optString("item_id")] ?: continue
+                            val delta = d.optString("delta")
+                            if (delta.isNotEmpty()) {
+                                fc.args.append(delta)
+                                if (fc.name.isNotBlank()) {
+                                    cb?.onToolCall?.invoke(fc.callId, fc.name, fc.args.toString(), false)
+                                }
+                            }
                         }
                         "response.function_call_arguments.done" -> {
                             val fc = calls[d.optString("item_id")]
                             if (fc != null) {
                                 fc.args.setLength(0)
                                 fc.args.append(d.optString("arguments"))
+                                if (fc.name.isNotBlank()) {
+                                    cb?.onToolCall?.invoke(fc.callId, fc.name, fc.args.toString(), false)
+                                }
                             }
                         }
                         "error", "response.failed" -> failText = payload
@@ -439,6 +688,11 @@ object AiClient {
                     if (fc.name.isBlank()) return@mapNotNull null
                     val args = runCatching { JSONObject(fc.args.toString()) }.getOrNull() ?: JSONObject()
                     ToolCall(fc.callId.ifBlank { "call" }, fc.name, args)
+                }
+                for (fc in calls.values) {
+                    if (fc.name.isNotBlank()) {
+                        cb?.onToolCall?.invoke(fc.callId.ifBlank { "call" }, fc.name, fc.args.toString(), true)
+                    }
                 }
                 return Triple(code, ChatReply(text.toString(), toolCalls), failText)
             }

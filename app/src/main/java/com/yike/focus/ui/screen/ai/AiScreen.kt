@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Settings
@@ -87,6 +88,11 @@ private data class Msg(
     val pending: Boolean = false,
     /** 附带的文件（文本 / 图片） */
     val files: List<AiChat.FileRef> = emptyList(),
+    /** 工具调用卡片（role = tool） */
+    val toolName: String = "",
+    val toolArgs: String = "",
+    val toolStatus: String = "",
+    val toolCallId: String = "",
 )
 
 /** 底部 10 秒撤销条 */
@@ -97,6 +103,9 @@ private class ToolConfirm(val title: String, val summary: String, val deferred: 
 
 /** 带进对话的文本文件最多带多少字 */
 private const val MAX_ATTACH_CHARS = 20000
+
+/** 工具记录里最多保留多少字的输出（发给模型的完整结果不受影响） */
+private const val TOOL_CARD_MAX_CHARS = 4000
 
 private data class Suggestion(val title: String, val desc: String, val prompt: String)
 
@@ -147,6 +156,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     var summaryText by remember { mutableStateOf<String?>(null) }
     var compressing by remember { mutableStateOf(false) }
     var extStatus by remember { mutableStateOf("") }
+    var streamingText by remember { mutableStateOf("") }
     var confirmNewChat by remember { mutableStateOf(false) }
     var depth by remember { mutableStateOf(AiSettings.thinkingDepth) }
     var undoBar by remember { mutableStateOf<UndoBar?>(null) }
@@ -161,7 +171,18 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     fun loadSession(id: String) {
         sessionId = id
         messages.clear()
-        AiChat.find(id)?.messages?.forEach { messages += Msg(it.role, it.content, files = it.files) }
+        streamingText = ""
+        AiChat.find(id)?.messages?.forEach {
+            messages += Msg(
+                role = it.role,
+                content = it.content,
+                files = it.files,
+                toolName = it.toolName,
+                toolArgs = it.toolArgs,
+                toolStatus = it.toolStatus,
+                toolCallId = it.toolCallId,
+            )
+        }
         trimNote = null
     }
 
@@ -278,7 +299,17 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         if (sessionId.isBlank()) return
         AiChat.saveMessages(
             sessionId,
-            messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content, it.files) },
+            messages.filter { !it.pending }.map {
+                AiChat.Msg(
+                    role = it.role,
+                    content = it.content,
+                    files = it.files,
+                    toolName = it.toolName,
+                    toolArgs = it.toolArgs,
+                    toolStatus = it.toolStatus,
+                    toolCallId = it.toolCallId,
+                )
+            },
         )
         sessions = AiChat.sessions()
     }
@@ -325,7 +356,9 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     }
 
     suspend fun prepareContext(): PreparedContext {
-        val all = messages.filter { !it.pending }.map { AiChat.Msg(it.role, it.content, it.files) }
+        // 工具卡片只用于展示/存档，不进入模型上下文
+        val all = messages.filter { !it.pending && (it.role == "user" || it.role == "assistant") }
+            .map { AiChat.Msg(it.role, it.content, it.files) }
         val stored = AiChat.find(sessionId)
         val plan = AiChat.contextPlan(
             messages = all,
@@ -366,14 +399,39 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         return PreparedContext(recent, rollingSummary, plan.toSummarize.size)
     }
 
+    /** 更新/追加一张工具调用卡片。cardId 带本次请求前缀，避免和上一次调用的卡片撞。 */
+    fun upsertToolCard(id: String, name: String, args: String, status: String, content: String? = null) {
+        if (id.isBlank() || name.isBlank()) return
+        val idx = messages.indexOfLast { it.role == "tool" && it.toolCallId == id }
+        if (idx >= 0) {
+            messages[idx] = messages[idx].copy(
+                toolName = name,
+                toolArgs = args,
+                toolStatus = status,
+                content = content ?: messages[idx].content,
+            )
+        } else {
+            messages += Msg(
+                role = "tool",
+                content = content.orEmpty(),
+                toolName = name,
+                toolArgs = args,
+                toolStatus = status,
+                toolCallId = id,
+            )
+        }
+    }
+
     fun requestReply() {
         sending = true
-        val pending = Msg("assistant", "", pending = true)
-        messages += pending
+        streamingText = ""
         scope.launch {
             var answer: String? = null
             var failure: String? = null
             val undos = mutableListOf<AiTools.Undo>()
+            val requestTag = System.currentTimeMillis().toString(36)
+            val requestStart = messages.size
+            fun cardId(id: String) = "$requestTag:$id"
             try {
                 val prepared = prepareContext()
                 val externalTools = if (AiExternal.available && AiExternal.configured()) {
@@ -418,6 +476,19 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                         }
                     }
                 val sys = systemWithTime(prepared.summary, externalTools.isNotEmpty())
+                // 只转发正文与工具调用；思考/推理块在 AiClient 里丢弃，不显示。
+                val streamCallbacks = AiClient.StreamCallbacks(
+                    onText = { delta ->
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                            streamingText += delta
+                        }
+                    },
+                    onToolCall = { id, name, args, _ ->
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                            if (name.isNotBlank()) upsertToolCard(cardId(id), name, args, "calling")
+                        }
+                    },
+                )
                 var text = ""
                 var round = 0
                 while (true) {
@@ -425,20 +496,29 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                         messages = turns,
                         systemPrompt = sys,
                         tools = toolSpecs,
+                        stream = streamCallbacks,
                     )
                     if (reply.toolCalls.isEmpty()) {
                         text = reply.text
                         break
                     }
+                    // 工具轮里模型可能先说了句过渡话；这里只保留工具卡片，最终回答在最后一轮流式显示。
+                    streamingText = ""
                     turns = turns + AiClient.ChatMessage("assistant", reply.text, toolCalls = reply.toolCalls)
                     val results = mutableListOf<AiClient.ChatMessage>()
                     for (call in reply.toolCalls) {
+                        val argsText = call.args.toString()
+                        val cid = cardId(call.id)
+                        upsertToolCard(cid, call.name, argsText, "calling")
                         var out: String
+                        var uiText = ""
+                        var uiStatus = "ok"
                         if (AiExternal.isExternal(call.name)) {
                             val meta = externalTools.firstOrNull { it.name == call.name }
                             val reason = AiExternal.dangerReason(call.name, call.args)
                             val needConfirm = meta?.danger == true || reason != null
                             val ok = if (needConfirm) {
+                                upsertToolCard(cid, call.name, argsText, "confirm")
                                 askConfirm(
                                     AiExternal.describe(call.name, call.args),
                                     "AI 想执行本机操作" + (reason?.let { "（$it）" } ?: ""),
@@ -449,7 +529,10 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                                     .put("ok", false)
                                     .put("error", "用户取消了这一步，不要重复这个操作")
                                     .toString()
+                                uiStatus = "denied"
+                                uiText = "已取消，没有执行。"
                             } else {
+                                upsertToolCard(cid, call.name, argsText, "running")
                                 val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                     runCatching { AiExternal.call(call.name, call.args) }
                                 }
@@ -458,33 +541,48 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                                     { org.json.JSONObject().put("ok", false)
                                         .put("error", it.message ?: "本机工具执行失败").toString() },
                                 )
+                                uiStatus = if (r.isSuccess) "ok" else "error"
+                                uiText = r.fold({ it }, { it.message ?: "执行失败" })
                             }
                         } else if (AiTools.needsConfirm(call.name)) {
                             val desc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                 AiTools.describe(call.name, call.args)
                             }
+                            upsertToolCard(cid, call.name, argsText, "confirm")
                             val ok = askConfirm(desc)
                             if (!ok) {
                                 out = org.json.JSONObject()
                                     .put("ok", false)
                                     .put("error", "用户取消了这一步，不要重复这个操作")
                                     .toString()
+                                uiStatus = "denied"
+                                uiText = "已取消，没有执行。"
                             } else {
+                                upsertToolCard(cid, call.name, argsText, "running")
                                 val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                     runCatching { AiTools.execute(call.name, call.args) }
                                 }
                                 out = r.getOrNull()?.first ?: org.json.JSONObject()
                                     .put("ok", false).put("error", "执行失败").toString()
                                 r.getOrNull()?.second?.let { undos += it }
+                                uiStatus = if (r.isSuccess && r.getOrNull() != null) "ok" else "error"
+                                uiText = r.getOrNull()?.first ?: r.exceptionOrNull()?.message ?: "执行失败"
                             }
                         } else {
+                            upsertToolCard(cid, call.name, argsText, "running")
                             val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                 runCatching { AiTools.execute(call.name, call.args) }
                             }
                             out = r.getOrNull()?.first ?: org.json.JSONObject()
                                 .put("ok", false).put("error", "执行失败").toString()
                             r.getOrNull()?.second?.let { undos += it }
+                            uiStatus = if (r.isSuccess && r.getOrNull() != null) "ok" else "error"
+                            uiText = r.getOrNull()?.first ?: r.exceptionOrNull()?.message ?: "执行失败"
                         }
+                        val shown = if (uiText.length > TOOL_CARD_MAX_CHARS) {
+                            uiText.take(TOOL_CARD_MAX_CHARS) + "\n…（输出较长，已截断）"
+                        } else uiText
+                        upsertToolCard(cid, call.name, argsText, uiStatus, shown)
                         results += AiClient.ChatMessage("tool", out, toolCallId = call.id)
                     }
                     turns = turns + results
@@ -511,9 +609,15 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                 failure = t.message ?: "出错了"
             }
             sending = false
-            val idx = messages.indexOf(pending)
-            if (idx >= 0) messages.removeAt(idx)
+            streamingText = ""
             if (failure != null) {
+                // 中途失败时把仍在运行的工具卡片标成中断，避免保存一堆"运行中"
+                for (i in requestStart until messages.size) {
+                    val m = messages[i]
+                    if (m.role == "tool" && m.toolStatus in listOf("calling", "confirm", "running")) {
+                        messages[i] = m.copy(toolStatus = "error", content = "请求中断：${failure.take(200)}")
+                    }
+                }
                 messages += Msg("assistant", failure)
             } else {
                 messages += Msg("assistant", answer?.takeIf { it.isNotBlank() } ?: "（没返回内容）")
@@ -535,10 +639,10 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         requestReply()
     }
 
-    // 重新生成：把最后一条助手回复拿掉，重发上一条用户消息
+    // 重新生成：把最后一条助手回复（以及它前面的工具卡片）拿掉，重发上一条用户消息
     fun regenerate() {
         if (sending) return
-        while (messages.isNotEmpty() && messages.last().role == "assistant") {
+        while (messages.isNotEmpty() && messages.last().role != "user") {
             messages.removeAt(messages.size - 1)
         }
         if (messages.isEmpty()) return
@@ -546,9 +650,12 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         requestReply()
     }
 
-    // 用 size + 最后一条内容当 key：重新生成时 size 可能不变，光看 size 不会滚到底
-    LaunchedEffect(messages.size, messages.lastOrNull()?.content) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
+    // 消息、工具卡片或流式文字变化时滚到底（流式文字每 80 字触发一次，避免每个字都滚）
+    LaunchedEffect(messages.size, messages.lastOrNull()?.content, streamingText.length / 80) {
+        if (messages.isNotEmpty()) {
+            if (sending) listState.scrollToItem(messages.size)
+            else listState.animateScrollToItem(messages.size - 1)
+        }
     }
 
     fun tryImport(reply: String) {
@@ -723,6 +830,22 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                             { regenerate() }
                         } else null,
                     )
+                }
+                if (sending) {
+                    item(key = "ai-streaming") {
+                        if (streamingText.isNotBlank()) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                com.yike.focus.ui.component.AiMarkdown(streamingText)
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TypingDots()
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1008,6 +1131,10 @@ private fun Bubble(
     onCopy: (() -> Unit)?,
     onRegenerate: (() -> Unit)?,
 ) {
+    if (msg.role == "tool") {
+        ToolCallCard(msg)
+        return
+    }
     if (msg.role == "user") {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Column(horizontalAlignment = Alignment.End) {
@@ -1123,6 +1250,107 @@ private fun Bubble(
             }
         }
     }
+}
+
+/** 工具调用卡片：运行状态、参数摘要和输出记录（可展开） */
+@Composable
+private fun ToolCallCard(msg: Msg) {
+    var expanded by remember(msg.toolCallId) { mutableStateOf(false) }
+    val statusText = when (msg.toolStatus) {
+        "calling" -> "调用中…"
+        "confirm" -> "等待确认"
+        "running" -> "运行中…"
+        "ok" -> "完成"
+        "error" -> "失败"
+        "denied" -> "已取消"
+        else -> ""
+    }
+    val statusColor = when (msg.toolStatus) {
+        "error" -> colorScheme.error
+        "denied" -> colorScheme.onSurfaceVariantSummary
+        else -> colorScheme.primary
+    }
+    val args = toolArgSummary(msg.toolName, msg.toolArgs)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(colorScheme.surfaceContainer)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.Build,
+                contentDescription = null,
+                tint = colorScheme.primary,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                msg.toolName,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            if (statusText.isNotBlank()) {
+                Text(statusText, fontSize = 11.sp, color = statusColor)
+            }
+        }
+        if (args.isNotBlank()) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                args,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+                maxLines = if (expanded) 8 else 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        if (msg.content.isNotBlank()) {
+            Spacer(Modifier.height(5.dp))
+            Text(
+                msg.content,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+                maxLines = if (expanded) Int.MAX_VALUE else 4,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            if (msg.content.length > 150 || msg.content.count { it == '\n' } > 3) {
+                TextButton(
+                    text = if (expanded) "收起" else "查看输出",
+                    onClick = { expanded = !expanded },
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
+    }
+}
+
+/** 工具参数里最适合给用户看的一行 */
+private fun toolArgSummary(name: String, args: String): String {
+    if (args.isBlank()) return ""
+    val o = runCatching { org.json.JSONObject(args) }.getOrNull() ?: return args.take(600)
+    val raw = when (name) {
+        "ext_bash", "ext_phone_adb" -> o.optString("command")
+        "ext_read_file", "ext_write_file", "ext_replace_in_file", "ext_list_dir", "ext_glob" ->
+            o.optString("path").ifBlank { o.optString("pattern") }
+        "ext_grep" -> o.optString("pattern")
+        "ext_web_fetch" -> o.optString("url")
+        "ext_web_search" -> o.optString("query")
+        "list_todos" -> o.optString("filter")
+        "create_todo" -> o.optString("title")
+        "update_todo" -> listOf(o.optString("id"), o.optString("title")).filter { it.isNotBlank() }.joinToString(" ")
+        "delete_todo" -> o.optString("id")
+        "query_stats" -> "最近 " + o.optString("days").ifBlank { "7" } + " 天"
+        "create_reminder" -> o.optString("name")
+        "delete_reminder" -> o.optString("id")
+        else -> ""
+    }
+    return raw.ifBlank { args }.take(600)
 }
 
 /** DS 那种三个跳动的点，比「思考中…」文字轻 */
