@@ -157,6 +157,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     var compressing by remember { mutableStateOf(false) }
     var extStatus by remember { mutableStateOf("") }
     var streamingText by remember { mutableStateOf("") }
+    var replyJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var confirmNewChat by remember { mutableStateOf(false) }
     var depth by remember { mutableStateOf(AiSettings.thinkingDepth) }
     var undoBar by remember { mutableStateOf<UndoBar?>(null) }
@@ -350,7 +351,14 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     suspend fun askConfirm(summary: String, title: String = "AI 想改动你的待办"): Boolean {
         val d = CompletableDeferred<Boolean>()
         confirmReq = ToolConfirm(title, summary, d)
-        val r = runCatching { d.await() }.getOrDefault(false)
+        val r = try {
+            d.await()
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            confirmReq = null
+            throw ce
+        } catch (_: Throwable) {
+            false
+        }
         confirmReq = null
         return r
     }
@@ -422,10 +430,27 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         }
     }
 
+    /** 停止当前这一轮回复；已经跑过的工具卡片保留。 */
+    fun stopReply() {
+        replyJob?.cancel()
+        replyJob = null
+        sending = false
+        streamingText = ""
+        confirmReq?.let { it.deferred.complete(false) }
+        confirmReq = null
+        for (i in messages.indices) {
+            val m = messages[i]
+            if (m.role == "tool" && m.toolStatus in listOf("calling", "confirm", "running")) {
+                messages[i] = m.copy(toolStatus = "stopped", content = m.content.ifBlank { "已停止" })
+            }
+        }
+        persist()
+    }
+
     fun requestReply() {
         sending = true
         streamingText = ""
-        scope.launch {
+        replyJob = scope.launch {
             var answer: String? = null
             var failure: String? = null
             val undos = mutableListOf<AiTools.Undo>()
@@ -587,8 +612,8 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                     }
                     turns = turns + results
                     round++
-                    val maxRounds = if (externalTools.isNotEmpty()) AiExternal.maxRounds else AiTools.MAX_ROUNDS
-                    if (round >= maxRounds) {
+                    val maxRounds = if (AiExternal.available && AiExternal.configured()) AiExternal.maxRounds else AiTools.MAX_ROUNDS
+                    if (maxRounds > 0 && round >= maxRounds) {
                         // 不再把整轮进展丢掉：用现有工具结果让模型写一份阶段性总结。
                         val summaryPrompt = "本轮工具调用次数达到上限（$maxRounds 次）。请基于上面已有的工具结果，用中文简洁总结：已完成的进展、关键发现、下一步；不要编造，不要调用工具。"
                         val summaryTurns = turns +
@@ -627,6 +652,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                 val list = undos.toList()
                 undoBar = UndoBar(list.joinToString("；") { it.message }) { list.forEach { it.run() } }
             }
+            replyJob = null
         }
     }
 
@@ -1013,6 +1039,13 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                             modifier = Modifier.size(20.dp),
                         )
                     }
+                    if (sending) {
+                        TextButton(
+                            text = "停止",
+                            onClick = { stopReply() },
+                            colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                        )
+                    }
                     val canSend = !sending && input.isNotBlank()
                     Box(
                         modifier = Modifier
@@ -1263,6 +1296,7 @@ private fun ToolCallCard(msg: Msg) {
         "ok" -> "完成"
         "error" -> "失败"
         "denied" -> "已取消"
+        "stopped" -> "已停止"
         else -> ""
     }
     val statusColor = when (msg.toolStatus) {

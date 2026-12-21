@@ -95,7 +95,7 @@ fun AiPrivateAgentSection() {
             color = colorScheme.onSurfaceVariantSummary,
         )
         Spacer(Modifier.height(10.dp))
-        Text("每轮最多工具次数（4-200，默认 40）", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+        Text("每轮最多工具次数（0=不限制，默认 40）", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
         Spacer(Modifier.height(4.dp))
         TextField(
             value = maxRounds,
@@ -107,7 +107,7 @@ fun AiPrivateAgentSection() {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            "调大能一次做更多步骤，但会更慢、更耗模型额度。到上限时会先让模型总结当前进展。",
+            "填 0 不限制；不限制时模型若反复调用工具会一直耗额度，回复中可以点「停止」。到上限时会先让模型总结当前进展。",
             fontSize = 11.sp,
             lineHeight = 16.sp,
             color = colorScheme.onSurfaceVariantSummary,
