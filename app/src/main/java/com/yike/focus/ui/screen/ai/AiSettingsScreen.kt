@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yike.focus.BuildConfig
 import com.yike.focus.data.AiClient
 import com.yike.focus.data.AiSettings
 import kotlinx.coroutines.launch
@@ -450,6 +451,9 @@ fun AiSettingsScreen(onBack: () -> Unit) {
                     lineHeight = 17.sp,
                     color = if (tipError) ERROR_RED else colorScheme.primary,
                 )
+            }
+            if (BuildConfig.PRIVATE_AGENT) {
+                AiPrivateAgentSection()
             }
             Spacer(Modifier.height(24.dp))
         }

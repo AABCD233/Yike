@@ -145,6 +145,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
     var trimNote by remember { mutableStateOf<String?>(null) }
     var summaryText by remember { mutableStateOf<String?>(null) }
     var compressing by remember { mutableStateOf(false) }
+    var extStatus by remember { mutableStateOf("") }
     var confirmNewChat by remember { mutableStateOf(false) }
     var depth by remember { mutableStateOf(AiSettings.thinkingDepth) }
     var undoBar by remember { mutableStateOf<UndoBar?>(null) }
@@ -294,7 +295,7 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
         sessions = AiChat.sessions()
     }
 
-    fun systemWithTime(summary: String = ""): String {
+    fun systemWithTime(summary: String = "", externalTools: Boolean = false): String {
         val base = AiSettings.systemPrompt.trim()
         val summaryPart = summary.trim().takeIf { it.isNotBlank() }?.let {
             "此前对话摘要（完整历史仍保存在本地）：\n$it"
@@ -308,14 +309,15 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             "（到点把你写的 prompt 发给 AI 生成通知）。" +
             "改或删之前先用 list_todos 拿到 id；删除会被用户确认一次，别重复尝试。" +
             "建一次性提醒时 date 要填准确日期（用上面这个当前时间算）。" +
-            "回答直接写 Markdown 正文，不要把整段回答包在代码块里；代码块只在确实给代码时用。"
+            "回答直接写 Markdown 正文，不要把整段回答包在代码块里；代码块只在确实给代码时用。" +
+            if (externalTools) "另外，你可以调用 ext_ 开头的本机工具（在 proot 里执行命令、读写文件、抓网页、搜索或通过 ADB 操控手机）。危险操作会先让用户确认；不要编造工具结果。" else ""
         val prompt = listOfNotNull(base.takeIf { it.isNotBlank() }, summaryPart).joinToString("\n\n")
         return if (prompt.isBlank()) extra else prompt + "\n\n" + extra
     }
 
-    suspend fun askConfirm(summary: String): Boolean {
+    suspend fun askConfirm(summary: String, title: String = "AI 想改动你的待办"): Boolean {
         val d = CompletableDeferred<Boolean>()
-        confirmReq = ToolConfirm("AI 想改动你的待办", summary, d)
+        confirmReq = ToolConfirm(title, summary, d)
         val r = runCatching { d.await() }.getOrDefault(false)
         confirmReq = null
         return r
@@ -373,6 +375,16 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
             val undos = mutableListOf<AiTools.Undo>()
             try {
                 val prepared = prepareContext()
+                val externalTools = if (AiExternal.available && AiExternal.configured()) {
+                    runCatching { AiExternal.listTools() }.getOrElse { e ->
+                        extStatus = "本机工具桥：${e.message ?: "连接失败"}"
+                        emptyList()
+                    }
+                } else emptyList()
+                if (externalTools.isNotEmpty()) extStatus = "本机工具：${externalTools.size} 个"
+                val toolSpecs = AiTools.specs() + externalTools.map {
+                    AiTools.Spec(it.name, it.description, it.parameters)
+                }
                 // 把最近消息的附件展开成模型能看的内容：文本拼进正文，图片转 base64。
                 val contextMessages = prepared.messages
                 var turns: List<AiClient.ChatMessage> =
@@ -404,14 +416,14 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                             }
                         }
                     }
-                val sys = systemWithTime(prepared.summary)
+                val sys = systemWithTime(prepared.summary, externalTools.isNotEmpty())
                 var text = ""
                 var round = 0
                 while (true) {
                     val reply = AiClient.chatWithTools(
                         messages = turns,
                         systemPrompt = sys,
-                        tools = AiTools.specs(),
+                        tools = toolSpecs,
                     )
                     if (reply.toolCalls.isEmpty()) {
                         text = reply.text
@@ -421,7 +433,32 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                     val results = mutableListOf<AiClient.ChatMessage>()
                     for (call in reply.toolCalls) {
                         var out: String
-                        if (AiTools.needsConfirm(call.name)) {
+                        if (AiExternal.isExternal(call.name)) {
+                            val meta = externalTools.firstOrNull { it.name == call.name }
+                            val reason = AiExternal.dangerReason(call.name, call.args)
+                            val needConfirm = meta?.danger == true || reason != null
+                            val ok = if (needConfirm) {
+                                askConfirm(
+                                    AiExternal.describe(call.name, call.args),
+                                    "AI 想执行本机操作" + (reason?.let { "（$it）" } ?: ""),
+                                )
+                            } else true
+                            if (!ok) {
+                                out = org.json.JSONObject()
+                                    .put("ok", false)
+                                    .put("error", "用户取消了这一步，不要重复这个操作")
+                                    .toString()
+                            } else {
+                                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    runCatching { AiExternal.call(call.name, call.args) }
+                                }
+                                out = r.fold(
+                                    { org.json.JSONObject().put("ok", true).put("content", it).toString() },
+                                    { org.json.JSONObject().put("ok", false)
+                                        .put("error", it.message ?: "本机工具执行失败").toString() },
+                                )
+                            }
+                        } else if (AiTools.needsConfirm(call.name)) {
                             val desc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                 AiTools.describe(call.name, call.args)
                             }
@@ -451,7 +488,8 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                     }
                     turns = turns + results
                     round++
-                    if (round >= AiTools.MAX_ROUNDS) {
+                    val maxRounds = if (externalTools.isNotEmpty()) 8 else AiTools.MAX_ROUNDS
+                    if (round >= maxRounds) {
                         text = "（这一步操作次数有点多，我先停一下，你说要不要继续）"
                         break
                     }
@@ -592,6 +630,15 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                     )
                 }
             }
+        }
+        if (extStatus.isNotBlank()) {
+            Text(
+                extStatus,
+                fontSize = 10.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+            )
         }
 
         if (messages.isEmpty()) {

@@ -36,6 +36,7 @@ android {
         }
     }
     val isPrBuild = project.findProperty("IS_PR_BUILD")?.toString()?.toBoolean() ?: false
+    val privateAgent = project.findProperty("PRIVATE_AGENT")?.toString()?.toBoolean() ?: false
 
     buildTypes {
         debug {
@@ -93,6 +94,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("boolean", "IS_PR_BUILD", isPrBuild.toString())
+        // 私人功能开关：正式 release 构建默认 false，不显示本机工具入口
+        buildConfigField("boolean", "PRIVATE_AGENT", privateAgent.toString())
     }
 
     lint {
