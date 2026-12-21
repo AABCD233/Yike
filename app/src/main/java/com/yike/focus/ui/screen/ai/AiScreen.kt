@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yike.focus.data.AiChat
 import com.yike.focus.data.AiClient
+import com.yike.focus.data.AiExternal
 import com.yike.focus.data.AiSettings
 import com.yike.focus.data.AiReminders
 import com.yike.focus.data.AiTodo
