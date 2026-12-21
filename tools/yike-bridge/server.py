@@ -579,6 +579,7 @@ class Handler(BaseHTTPRequestHandler):
             fn = TOOL_FUNCS.get(name)
             if fn is None:
                 raise ValueError(f"未知工具：{name}")
+            log(f"call {name}")
             result = fn(args)
             self._json(200, {"ok": True, "content": result})
         except Exception as e:

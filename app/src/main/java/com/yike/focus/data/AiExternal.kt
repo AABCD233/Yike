@@ -21,6 +21,14 @@ import java.util.concurrent.TimeUnit
 object AiExternal {
 
     const val DEFAULT_URL = "http://127.0.0.1:18765"
+    const val DEFAULT_MAX_ROUNDS = 40
+
+    /** 每轮回复最多调用多少次外部工具；0/负数按默认值算 */
+    var maxRounds: Int
+        get() = prefs().getInt("ai_ext_max_rounds", DEFAULT_MAX_ROUNDS).let {
+            if (it <= 0) DEFAULT_MAX_ROUNDS else it.coerceIn(4, 200)
+        }
+        set(v) = prefs().edit().putInt("ai_ext_max_rounds", v.coerceIn(4, 200)).apply()
 
     /** 只有 PRIVATE_AGENT=true 的私人构建才会启用 */
     val available: Boolean

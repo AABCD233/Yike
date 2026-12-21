@@ -33,6 +33,7 @@ fun AiPrivateAgentSection() {
     var enabled by remember { mutableStateOf(AiExternal.enabled) }
     var url by remember { mutableStateOf(AiExternal.baseUrl) }
     var token by remember { mutableStateOf(AiExternal.token) }
+    var maxRounds by remember { mutableStateOf(AiExternal.maxRounds.toString()) }
     var testing by remember { mutableStateOf(false) }
     var tip by remember { mutableStateOf<String?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -93,6 +94,24 @@ fun AiPrivateAgentSection() {
             fontSize = 11.sp,
             color = colorScheme.onSurfaceVariantSummary,
         )
+        Spacer(Modifier.height(10.dp))
+        Text("每轮最多工具次数（4-200，默认 40）", fontSize = 12.sp, color = colorScheme.onSurfaceVariantSummary)
+        Spacer(Modifier.height(4.dp))
+        TextField(
+            value = maxRounds,
+            onValueChange = { maxRounds = it.filter { c -> c.isDigit() }.take(3) },
+            label = "40",
+            useLabelAsPlaceholder = maxRounds.isBlank(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "调大能一次做更多步骤，但会更慢、更耗模型额度。到上限时会先让模型总结当前进展。",
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+            color = colorScheme.onSurfaceVariantSummary,
+        )
         Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
             TextButton(
@@ -101,6 +120,7 @@ fun AiPrivateAgentSection() {
                 onClick = {
                     AiExternal.baseUrl = url
                     AiExternal.token = token
+                    AiExternal.maxRounds = maxRounds.toIntOrNull() ?: AiExternal.DEFAULT_MAX_ROUNDS
                     testing = true
                     tip = null
                     scope.launch {
@@ -122,6 +142,8 @@ fun AiPrivateAgentSection() {
                     AiExternal.baseUrl = url
                     AiExternal.token = token
                     AiExternal.enabled = enabled
+                    AiExternal.maxRounds = maxRounds.toIntOrNull() ?: AiExternal.DEFAULT_MAX_ROUNDS
+                    maxRounds = AiExternal.maxRounds.toString()
                     tip = "已保存"
                 },
                 modifier = Modifier.weight(1f),

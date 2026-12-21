@@ -489,9 +489,18 @@ fun AiScreen(bottomPadding: androidx.compose.ui.unit.Dp = 0.dp, onOpenSettings: 
                     }
                     turns = turns + results
                     round++
-                    val maxRounds = if (externalTools.isNotEmpty()) 8 else AiTools.MAX_ROUNDS
+                    val maxRounds = if (externalTools.isNotEmpty()) AiExternal.maxRounds else AiTools.MAX_ROUNDS
                     if (round >= maxRounds) {
-                        text = "（这一步操作次数有点多，我先停一下，你说要不要继续）"
+                        // 不再把整轮进展丢掉：用现有工具结果让模型写一份阶段性总结。
+                        val summaryPrompt = "本轮工具调用次数达到上限（$maxRounds 次）。请基于上面已有的工具结果，用中文简洁总结：已完成的进展、关键发现、下一步；不要编造，不要调用工具。"
+                        val summaryTurns = turns +
+                            AiClient.ChatMessage("assistant", "（本轮工具调用达到上限，下面转入总结。）") +
+                            AiClient.ChatMessage("user", summaryPrompt)
+                        val progress = runCatching {
+                            AiClient.chat(messages = summaryTurns, systemPrompt = sys)
+                        }.getOrNull()?.trim()
+                        text = progress?.takeIf { it.isNotBlank() }
+                            ?: "（这一轮工具步骤较多，先停一下。已执行的工具结果没有保存；你可以把当前进展告诉我，或说「继续」。）"
                         break
                     }
                 }

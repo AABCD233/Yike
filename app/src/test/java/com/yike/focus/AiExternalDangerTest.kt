@@ -75,4 +75,9 @@ class AiExternalDangerTest {
     fun `默认桥地址是本机回环`() {
         assertEquals("http://127.0.0.1:18765", AiExternal.DEFAULT_URL)
     }
+
+    @Test
+    fun `默认每轮工具上限足够做多步任务`() {
+        assertEquals(40, AiExternal.DEFAULT_MAX_ROUNDS)
+    }
 }
